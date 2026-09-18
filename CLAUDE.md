@@ -1,0 +1,589 @@
+# CLAUDE.md — pr-toolkit
+
+## Czym to jest
+
+Panel CEP do Adobe Premiere Pro. Narzedzia do wlasnego montazu: easing
+keyframe'ow, wklejanie, emoji, grid, napisy. Jeden uzytkownik, macOS i Windows.
+
+Szczegoly techniczne kazdego ekranu i decyzje juz podjete: `README.md`.
+Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
+
+## Zasady
+
+- Bez diakrytykow w UI i w kodzie. Akcent `#fff700`.
+- CEP = Chromium 99. ExtendScript to ES3 - zadnego `let`, `const`, `=>`,
+  `JSON` po stronie host.jsx poza wlasnym serializatorem.
+- Kazda funkcja w `jsx/host.jsx` zwraca STRING z JSON-em (`ptStr` / `ptFail`).
+- Logika czysta w osobnym pliku bez DOM i bez Premiere (`js/subs.js`,
+  `js/grid.js`, `js/extras.js`), ekran w `*-ui.js`. Testy node na logice.
+- Roznice miedzy macOS a Windows tylko w `js/cep.js` (`platform`, `isWin`,
+  `tempDir`, `slash`, `resolveBin`, `restartHint`). Zadnych sciezek do
+  programow na sztywno w ekranach.
+- Kazde wywolanie ExtendScript blokuje Premiere. Petle robimy WEWNATRZ
+  jednego wywolania, nie wysylamy setki wywolan z panelu.
+
+## Ekrany
+
+| Ekran | Stan |
+|---|---|
+| Easing, Wklejanie, Szkice | dziala |
+| Napisy (Groq + SRT) | dziala, sprawdzone w Premiere 2026 na macOS |
+| Auto-cut | dziala, sprawdzone w Premiere 2026 na macOS |
+| Emoji | dziala; od 2026-09-18 obrazki z paczki PNG, nie z czcionki |
+| Grid v2 | zbudowany, NIEPRZETESTOWANY w Premiere |
+| YouTube (MP4 / MP3) | zbudowany 2026-09-19; yt-dlp + ffmpeg sprawdzone na zywo, ekran w atrapie; NIEPRZETESTOWANY w Premiere |
+| Windows (caly panel) | zbudowany, NIEPRZETESTOWANY na Windowsie |
+
+## Audyt wszystkich ekranow (2026-09-18)
+
+Sprawdzone w atrapie, nie w Premiere. Co poprawione i dlaczego:
+
+| Zmiana | Powod |
+|---|---|
+| Globalne `[hidden] { display: none !important }` | Klasy z `display` nadpisywaly `hidden`; wczesniej latane osobno per klasa. |
+| Easing: podswietlenie chipa liczone po pokazaniu ekranu | Mierzone w ukrytym ekranie mialo rozmiar 0 - aktywna krzywa byla niewidoczna. |
+| Zestawy: ekran przed `globalBar`, dolny pasek jak w innych ekranach | Ekran lezal w HTML za paskiem "Reload" - pasek wisial u gory, status bez paska. Jeden status `zsStatus`, przyciski Stworz / Zapisz / Anuluj na dole. |
+| Auto-cut: zmiana ustawien lub zakresu kasuje wynik Sprawdz | "Potnij" cial wedlug starych liczb. |
+| Auto-cut: przed cieciem porownanie sekwencji (nazwa, dlugosc, fps) | Plan z jednej sekwencji mogl pojsc na inna. |
+| Auto-cut: prog do -10 dB | Prosba uzytkownika. |
+| Auto-cut: wynik nad "Zaawansowane", przyciski z `.busy` | Wynik byl pod zwinietymi ustawieniami, brak znaku, ze cos trwa. |
+| Grid: `grid-presets.json` w `CEP.configDir()` | Ten sam powod co `sets.json`: robocopy przy aktualizacji na Windowsie. Stary plik czytany awaryjnie. |
+| Emoji: dlugosc w wierszu szukajki, wynik wstawienia trzyma sie 2,5 s | Pusty wiersz na jedno pole; najechanie na emoji zaslanialo blad. |
+| Windows: `Cmd+` w komunikatach zamieniane na `Ctrl+` w `ExtrasUI.say` | Jeden punkt dla panelu i bledow z host.jsx. |
+
+---
+
+# Aktualizacje z GitHuba
+
+Ustalenia z wywiadu 2026-09-19. Status: SPECYFIKACJA, nie zbudowane.
+
+## Cel
+
+Nowa wersja panelu trafia na Windowsa (i na inne Maki) jednym klikiem
+w panelu, bez rozpakowywania zipa i bez `install.bat`. Pelna instalacja
+reczna jeszcze tylko raz: wersja 0.3.0, ktora ma juz updater.
+
+## Wejscie
+
+- Prywatne repo GitHub `pr-toolkit` na koncie uzytkownika. Zrodlo: ten folder.
+- Wydanie (release) z tagiem `vX.Y.Z` i plikiem `pr-toolkit-X.Y.Z.zip`.
+  Zawartosc zipa taka sama jak dzisiejsza paczka (bez `test/`, `tools/`, `.env`).
+- Token GitHub fine-grained: tylko to repo, uprawnienie Contents: read-only.
+  Uzytkownik tworzy go sam i wkleja raz w panelu. Zapis w
+  `CEP.configDir()/update.json`, nie w folderze panelu i nie w repo.
+
+## Wyjscie
+
+Pliki panelu podmienione w folderze, z ktorego Premiere go laduje
+(`CEP.extensionPath()`). Komunikat: "Zaktualizowano do X.Y.Z - zrestartuj Premiere".
+
+## Przebieg
+
+1. Start panelu: jedno ciche zapytanie o `releases/latest` (curl + token).
+   Blad sieci lub brak tokenu = cisza, bez komunikatu przy starcie.
+2. Nowsza wersja niz w `CSXS/manifest.xml` = pasek u gory:
+   "Jest 0.3.1 - Aktualizuj". Przycisk "Sprawdz aktualizacje" dziala zawsze
+   i wtedy bledy sa pokazane wprost (401 = zly/wygasly token).
+3. Klik "Aktualizuj": zip do temp (curl), rozpakowanie (macOS `ditto -x -k`,
+   Windows `tar -xf`), kopia na folder panelu (macOS `ditto`, Windows
+   `robocopy /E`) z pominieciem `.env`. Sprzatanie temp.
+4. Komunikat o restarcie. Panel nie restartuje Premiere sam.
+
+Wydanie nowej wersji: na slowo uzytkownika. Skrypt `tools/release.sh`
+podbija wersje w manifescie, buduje zip, commit + tag + push, `gh release create`.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| GitHub, repo prywatne | Wybor uzytkownika. Kod niewidoczny publicznie; wersje i historia za darmo. |
+| Token w panelu, tylko odczyt jednego repo | Prywatne repo nie da sie pobrac bez tokenu. Zakres minimalny: wyciek = tylko odczyt kodu panelu. |
+| Sprawdzanie przy starcie + przycisk | Wybor uzytkownika. Instalacja zawsze na klik. |
+| Updater wylaczony, gdy w folderze panelu jest `.git` | Ten Mac pracuje na folderze roboczym przez link - aktualizacja nadpisalaby kod w trakcie pracy. Inny Mac z paczki: updater dziala. Bez recznej flagi. |
+| Caly zip przy kazdej wersji (~50 MB) | Najprostsze i zawsze spojne. Paczka roznicowa to osobny mechanizm do utrzymania dla oszczednosci kilkunastu sekund pobierania. |
+| curl + systemowe rozpakowanie | curl juz uzywany (Napisy). `tar` jest w Windows 10 1803+, `ditto` na kazdym macOS. Zero nowych zaleznosci. |
+| Wydanie tylko na slowo uzytkownika | Wybor uzytkownika. Nic nie idzie na GitHub samo. |
+| Logika czysta w `js/update.js` | Zasada projektu: porownanie wersji, wybor pliku z wydania, argumenty curl i kopii, wykrycie `.git` - testy node bez sieci. |
+
+## Zakres odciety
+
+- Automatyczna instalacja bez klikniecia.
+- Cofanie do starszej wersji z panelu (mozliwe recznie: zip z GitHuba).
+- Usuwanie plikow, ktorych nie ma w nowej wersji. Zostaja, nie przeszkadzaja.
+- Aktualizacja programow zewnetrznych (ffmpeg, yt-dlp, deno).
+- Kanaly beta/stable.
+
+## Kryterium sukcesu
+
+1. Windows z 0.3.0: po wydaniu 0.3.1 panel po starcie pokazuje pasek,
+   jeden klik + restart Premiere = 0.3.1 w panelu.
+2. `.env` z kluczem Groq, `sets.json` i presety Grid przezywaja aktualizacje.
+3. Ten Mac (folder z `.git`): brak paska, brak zapytan do GitHuba.
+4. Zly token: przycisk pokazuje czytelny blad, start panelu nie.
+
+## Pliki (plan)
+
+    js/update.js        czysta logika: wersje, wydanie, argumenty curl/rozpakowania/kopii
+    js/update-ui.js     pasek, przycisk, pole tokenu
+    tools/release.sh    wydanie: wersja, zip, tag, gh release
+    .gitignore          .env, .DS_Store, tools/cache
+    test/test-update.js testy logiki bez sieci
+
+---
+
+# YouTube — pobieranie MP4 i MP3
+
+Ustalenia z wywiadu 2026-09-18. Zbudowane 2026-09-19. Sprawdzone:
+- `test/test-youtube.js` - logika bez sieci (80+ asercji),
+- `YT_LIVE=1 node test/test-youtube.js` - prawdziwe yt-dlp i ffmpeg z argumentami
+  z `youtube.js`: fragment 4K Max = dokladnie 10 s H.264 3840x2160, MP3 15 s,
+  caly film Szybko = MP4 1080p60 H.264 + AAC (ok. 30 s na calosc),
+- `CEP.spawn` + `kill()` na zywym yt-dlp: brak procesow w tle,
+- ekran w atrapie: kolejka trzech pozycji, Anuluj, bledy, sprzatanie.
+Czeka na test w Premiere (import do binu, `ptYtDir`, PATH przy starcie z Findera).
+
+## Cel
+
+Link do filmu z YouTube wklejony w panelu daje plik w projekcie Premiere:
+MP4 w najwyzszej jakosci albo MP3 320 kbps. Bez przechodzenia przez strony
+typu "YouTube downloader" i bez recznego importu.
+
+Ryzyko nazwane uzytkownikowi: pobieranie lamie regulamin YouTube, a cudzy
+material w filmie grozi Content ID albo strikiem. Decyzja, co pobierac, jest
+po stronie uzytkownika.
+
+## Wejscie
+
+Link wklejony w pole na ekranie. Link z `&list=` bierze tylko film z `v=`
+(`--no-playlist`). Obslugiwane: `youtube.com/watch`, `youtu.be`, `/shorts/`.
+
+## Wyjscie
+
+Plik w folderze `YouTube` obok `.prproj` (jak `ToolkitImports` przy
+Wklejaniu), zaimportowany do binu `YouTube` w projekcie. Nazwa:
+`<tytul> [<id>].mp4` / `.mp3`, znaki niedozwolone wyciete. Na timeline nic
+nie trafia.
+
+## Przebieg
+
+1. Wklejenie linku: `yt-dlp -J --no-playlist` (ok. 3 s). Podglad: miniatura,
+   tytul, kanal, dlugosc, najwyzsza rozdzielczosc H.264 i najwyzsza w ogole.
+2. Ustawienia tej pozycji:
+   - Format: MP4 / MP3.
+   - Jakosc MP4 (przelacznik przy kazdym pobraniu):
+     **Szybko** - H.264 bez przekodowania, zwykle do 1080p.
+     **Max** - najwyzsza rozdzielczosc i fps (4K60 = AV1/VP9), przekodowanie
+     do H.264.
+   - Fragment od-do (opcjonalnie, `m:ss` albo `h:mm:ss`).
+3. "Dodaj do kolejki". Kazda pozycja ma wlasne ustawienia. Kolejka idzie po
+   kolei, jedna pozycja naraz.
+4. Pobieranie: yt-dlp z `--newline`, panel czyta procent, predkosc, ETA.
+5. Obrobka ffmpeg (tez z paskiem postepu, `-progress pipe:1`):
+   - MP4 Szybko bez fragmentu: yt-dlp sam skleja avc1 + m4a do MP4, bez ffmpeg.
+   - MP4 Szybko z fragmentem / MP4 Max: dokladne ciecie + H.264.
+   - Fragment w ogole nie idzie przez pobieranie calosci: `yt-dlp -J -f ...`
+     daje adresy strumieni i naglowki, ffmpeg czyta je wprost z `-ss/-to`
+     przed kazdym `-i`. Zmierzone: 10 s 4K w 13 s razem z siecia.
+   - MP3: ciecie (gdy fragment) + libmp3lame 320 kbps.
+6. Import do binu `YouTube` (`ptYtImport`, jedno wywolanie na plik).
+7. Pliki posrednie w folderze tymczasowym, sprzatane zawsze, tez po bledzie
+   i po Anuluj.
+
+Anuluj: zabija yt-dlp albo ffmpeg razem z procesami potomnymi, pozycja
+wraca jako "anulowana". Pozycje czekajace mozna usunac z kolejki.
+
+## Integracje
+
+| Co | Skad | Uwagi |
+|---|---|---|
+| yt-dlp | macOS: jest (`/opt/homebrew/bin`, 2026.08.19). Windows: `winget install yt-dlp.yt-dlp` | Szukany przez `CEP.resolveBin`, brak = podpowiedz instalacji. |
+| deno | macOS: jest. Windows: `winget install DenoLand.Deno` | yt-dlp potrzebuje runtime JS do czesci formatow. Bez niego moze zabraknac najwyzszych jakosci - podpowiedz, nie blokada. |
+| ffmpeg | jest (Napisy, Auto-cut) | Ten sam `ExtrasUI.ffmpegPath()`. |
+| Premiere | `ptYtImport` w host.jsx | Import do binu po nazwie, jak `ptImportOne`. |
+
+Bez kluczy API, bez kont, bez kosztow.
+
+## Zmierzone, nie zalozone (2026-09-18, Big Buck Bunny 4K60, M2 Pro)
+
+- H.264 (avc1) YouTube daje maksymalnie 1080p60. 1440p i 2160p tylko VP9 i AV1.
+- Najlepsze audio: Opus 251 ok. 129 kbps albo AAC 140 ok. 129 kbps.
+  Warianty `-drc` (kompresja dynamiki) pomijamy.
+- `--download-sections` bez `--force-keyframes-at-cuts` tnie po keyframe'ach:
+  prosba o 10 s dala 20 s. Z `--force-keyframes-at-cuts` yt-dlp przekodowuje
+  libx264 na ok. 1,6 Mb/s - jakosc do niczego. Dlatego: yt-dlp pobiera
+  szerszy kawalek, ffmpeg tnie dokladnie.
+- `h264_videotoolbox` 60 Mb/s: 20 s 4K60 AV1 w 12,6 s, czyli ok. 0,6x czasu
+  filmu. 10 min 4K60 = ok. 6 min przekodowania.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| Nowy ekran w panelu, nie skrypt | Wybor uzytkownika. Plik od razu w projekcie. |
+| Import do binu, nie na timeline | Wybor uzytkownika. Pobrany film to zwykle material, nie gotowy kawalek osi. |
+| Przelacznik Szybko / Max przy kazdym pobraniu | Wybor uzytkownika. Max 4K = minuty przekodowania, 1080p H.264 = od razu. |
+| Max przekodowany sprzetowo do H.264 w MP4 | Wybor uzytkownika. Premiere nie czyta VP9, AV1 zalezy od sprzetu. Mac: `h264_videotoolbox`, Windows: `h264_nvenc` gdy dziala (proba jednej klatki), inaczej `libx264 -crf 18`. Bitrate z tabeli rozdzielczosc x fps. |
+| MP3 320 kbps | Wybor uzytkownika. Zrodlo ma ok. 129 kbps - 320 nie doda jakosci, ale nie odejmie przy drugim kodowaniu. |
+| Folder `YouTube` obok projektu, bin `YouTube` | Wybor uzytkownika. Projekt i media razem, osobno od wklejek. |
+| Macos i Windows | Wybor uzytkownika, jak reszta panelu. |
+| Tylko jeden film z linku z playlista | Wybor uzytkownika. Bez przypadkowego pobrania 200 plikow. |
+| Kolejka z ustawieniami na pozycje | Wybor uzytkownika. |
+| Procesy przez `child_process.spawn`, nie `CEP.exec` | `exec` oddaje wynik dopiero na koncu - bez postepu i bez Anuluj. Nowy `CEP.spawn` w cep.js: linie stdout na biezaco, `kill()` z procesami potomnymi (macOS: grupa procesow, Windows: `taskkill /T /F`). |
+| Fragment: ffmpeg na adresach strumieni, nie `--download-sections` | Plik z `--download-sections` zaczyna sie na keyframe'ie, a znaczniki czasu sa wyzerowane - nie wiadomo, o ile przyciac. Adresy z `-J` + `-ss/-to` na wejsciu daja ciecie co do klatki. |
+| Logika czysta w `js/youtube.js` | Zasada projektu: parsowanie linku, linii postepu, czasu `m:ss`, nazwy pliku, argumenty yt-dlp i ffmpeg, tabela bitrate - testy node bez sieci. |
+
+## Zakres odciety
+
+- Playlisty i kanaly w calosci.
+- Napisy, miniatura jako plik, opis filmu.
+- Filmy wymagajace logowania: prywatne, dla czlonkow, 18+ (cookies z
+  przegladarki). Panel pokazuje blad yt-dlp wprost.
+- Transmisje na zywo w trakcie.
+- Wstawianie na timeline, wybor toru.
+- Formaty inne niz MP4 H.264 i MP3 (WAV, ProRes, WebM).
+- Pobieranie rownolegle.
+- Automatyczna aktualizacja yt-dlp. Gdy YouTube cos zmieni, blad mowi:
+  `brew upgrade yt-dlp` / `winget upgrade yt-dlp.yt-dlp`.
+
+## Kryterium sukcesu
+
+1. Link do filmu 4K daje w binie MP4 H.264 2160p w trybie Max i 1080p
+   w trybie Szybko. Oba odtwarzaja sie w Premiere bez renderu audio.
+2. MP3 320 kbps z tego samego linku.
+3. Fragment 1:20-1:45 daje plik 25 s (+/- 1 klatka).
+4. Anuluj w trakcie pobierania i w trakcie przekodowania: brak procesow
+   yt-dlp/ffmpeg w tle, brak plikow posrednich.
+5. Trzy linki w kolejce schodza po kolei bez klikania.
+
+## Pliki (plan)
+
+    js/youtube.js       czysta logika: link, postep, czas, nazwa, argumenty, bitrate
+    js/youtube-ui.js    ekran: podglad, ustawienia, kolejka, postep, Anuluj
+    js/cep.js           spawn (strumien linii + kill drzewa procesow)
+    jsx/host.jsx        ptYtImport
+    test/test-youtube.js  testy logiki bez sieci
+    test/mock-premiere.js  atrapa: udawane yt-dlp -J i linie postepu
+
+---
+
+# Auto-cut — wycinanie ciszy
+
+Ustalenia z wywiadu 2026-09-17. Zbudowane tego samego dnia.
+Logika i ekran sprawdzone (36 testow + przeklikane w atrapie na obu
+systemach). Krok 6 - samo ciecie w Premiere - czeka na test na zywym
+programie. Szczegoly dzialania: README.md, sekcja "Auto-cut".
+
+## Cel
+
+Surowka po nagraniu ma przestoje: zaciecia, przerwy na mysl, poprawki.
+Dzisiaj uzytkownik wycina je recznie. Panel ma to zrobic za niego.
+
+Lokalnie, bez AI. Wykrywanie robi ffmpeg (`silencedetect`), ciecia robi
+Premiere. Nic nie wychodzi do sieci.
+
+## Wejscie
+
+Aktywna sekwencja. Dzwiek bierzemy z **mixdownu calej sekwencji** -
+tym samym eksportem, ktorego uzywa ekran Napisy (`ptSubsExportAudio`,
+preset WAV mono 16 kHz). Dziala juz na zywym Premiere.
+
+Gdy sa ustawione In/Out, liczymy tylko ten zakres.
+
+## Wyjscie
+
+Pocieta **ta sama** sekwencja: ciche fragmenty usuniete, reszta zsunieta
+w lewo. Zadnych nowych sekwencji, zadnych plikow na dysku.
+
+## Przebieg
+
+1. `ptAutoCutInfo` - sekwencja, fps, In/Out, liczba torow.
+2. Eksport dzwieku (wspolny kod z Napisami). Panel czeka, az plik
+   przestanie rosnac.
+3. ffmpeg: `silencedetect=noise=<prog>dB:d=<min>` plus
+   `ametadata=mode=print:file=<plik>`. Wykrycia laduja w pliku, nie na
+   stderr - `CEP.exec` stderr przy sukcesie wyrzuca.
+4. `js/autocut.js` (czysta logika): parsowanie, oddech, laczenie,
+   przyciecie do klatek, odwrocenie na liste zakresow do wyciecia, statystyki.
+5. Panel pokazuje: ile ciec, ile czasu wylatuje, nowa dlugosc. **Przycisk
+   "Sprawdz" konczy tutaj** - nic nie tnie.
+6. `ptAutoCutApply(zakresy)` - JEDNO wywolanie, petla w srodku ExtendScript.
+   Idzie od konca do poczatku, zeby wczesniejsze czasy zostaly wazne.
+7. Sprzata plik WAV i plik z wykryciami. Zawsze, tez po bledzie.
+
+## Parametry
+
+| Co | Domyslnie | Dlaczego |
+|---|---|---|
+| Prog ciszy | -30 dB | Lapie szum pokoju, nie lapie cichej mowy. Wyzej = wiecej wycietego. |
+| Minimalna cisza | 1,5 s | Uzytkownik chce tylko dluzsze przestoje, nie pauzy miedzy zdaniami. |
+| Oddech | 0,15 s | Ciecie tuz przy slowie, bez ucinania koncowek i wdechow. |
+| Minimalny fragment | 0,3 s | Cisza krotsza od tego po dodaniu oddechu nie jest warta ciecia. |
+
+Wszystko zapamietane w `localStorage` pod `prtoolkit.cut*` i schowane pod
+"Zaawansowane" - domyslnie widac tylko sekwencje, wynik i dwa przyciski.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| `silencedetect` zamiast dekodowania PCM w JS | 30 minut dzwieku to 79 MB probek przez `execFile`. ffmpeg robi DSP w C i oddaje same granice. |
+| Wykrycia do pliku (`ametadata`), nie ze stderr | `CEP.exec` na sukcesie oddaje tylko stdout. Dziala tez bez Node. |
+| Ciecie na miejscu, nie XML do nowej sekwencji | Auto-cut jest pierwszym krokiem na surowce - nie ma jeszcze montazu, ktory mialby przezyc import. |
+| Jedno wywolanie z cala lista zakresow | Koszt siedzi w liczbie wywolan, nie operacji. 150 ciec po jednym = minuty zamrozenia. |
+| Bez duplikatu sekwencji | Decyzja uzytkownika - polega na Cmd+Z. |
+| Analiza z mixdownu calej sekwencji | Decyzja uzytkownika, mimo ograniczenia przy gameplayu (nizej). |
+| Przycisk "Sprawdz" osobno od "Potnij" | Dobranie progu na 30-minutowym materiale musi byc tanie i bez skutkow. |
+
+## Zakres odciety
+
+- **Wskazywanie toru do analizy.** Przy gameplayu z komentarzem dzwiek gry
+  zamaskuje pauzy i auto-cut bedzie tam bezuzyteczny. Uzytkownik wybral
+  mixdown swiadomie. Dolozenie wyboru toru (wyciszenie reszty na czas
+  eksportu, potem przywrocenie) nie wymaga przebudowy - mozna dodac pozniej.
+- Podgladu fali w panelu nie ma. Podglad to liczby: ile ciec, ile wylatuje.
+- Nie wykrywamy wypelniaczy ("yyy", "eee") - to juz nie jest cisza.
+- Nie ruszamy muzyki ani efektow na osobnych torach: ripple tnie cala os.
+
+## Niewiadome do sprawdzenia w Premiere
+
+Auto-cut przeszedl prawdziwy test w Premiere 2026 na macOS (2026-09-17) -
+tnie poprawnie. Ponizsze ustalenia zostaja jako zapis tego, co i dlaczego
+bylo sprawdzane; nie sa juz otwartymi pytaniami.
+
+1. **Rozstrzygniete w Premiere 2026 (macOS).** `razor(String(ticks))` nie
+   rzuca bledu i nie tnie; `razor(String(sekundy))` tnie. Dlatego `secs` jest
+   pierwsza w `ptCutForms`. Zasada dla calego ekranu: kazda proba sprawdzana
+   po skutku, nigdy po braku wyjatku - a przy razorze nie tylko po liczbie
+   klipow, ale i po tym, czy granica klipu powstala w zadanym punkcie
+   (tolerancja 1.5 klatki).
+   Drugi fakt z tej samej sesji: razor klei ciecie do kratki klatek, wiec
+   granice klipu i zakres ciszy roznia sie nawet o klatke. Kwalifikacja klipu
+   do usuniecia idzie po jego **srodku**, zakresy zaokraglamy do klatek, a
+   przesuwanie startuje **tylko** gdy wszystkie usuniecia sie udaly - shift
+   po nieudanym usunieciu nadpisuje material (raz sie tak stalo).
+2. Czy `remove(ripple, shift)` w QE przesuwa **wszystkie** tory rowno.
+   Jesli przesuwa tylko swoj, synchron obrazu z dzwiekiem sie rozjedzie
+   i trzeba bedzie: pociac, usunac bez ripple, potem przesunac reszte recznie.
+3. Klipy zlinkowane (obraz + dzwiek z kamery) - czy usuniecie jednego
+   zabiera drugi.
+4. Tory zablokowane i wyciszone - czy ripple je pomija.
+5. Ile naprawde trwa 150 ciec w jednym wywolaniu.
+
+## Pliki
+
+    js/autocut.js      czysta logika: parsowanie silencedetect, oddech,
+                       przyciecie do klatek, zakresy do wyciecia, statystyki
+    js/autocut-ui.js   ekran: eksport, ffmpeg, podglad, zastosowanie
+    jsx/host.jsx       ptAutoCutInfo, ptAutoCutProbe, ptAutoCutApply
+    test/test-autocut.js  testy logiki na wygenerowanym dzwieku
+
+Atrapa (`test/mock-premiere.js`) dostaje `MOCK.cut`: sekwencja, fps,
+udawane wyjscie ffmpeg, liczba torow i wynik ciecia.
+
+---
+
+# Emoji — paczka PNG zamiast czcionki
+
+Do 2026-09-17 ekran rysowal emoji czcionka systemowa na canvasie. Na Windowsie
+dawalo to emoji Segoe UI, czyli inny wyglad niz na Macu. Od 2026-09-18 panel
+czyta gotowe PNG z `assets/emoji/`, generowane raz na macOS.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| Paczka PNG, nie czcionka skopiowana na Windows | Czcionka to 183 MB i nieznane wsparcie tabeli `sbix` w Chromium 99 na Windowsie — test wymagalby maszyny uzytkownika, a porazka oznaczalaby stracona robote. Paczka dziala na pewno. |
+| Jeden rozmiar: 160 px | Tyle ma najwieksza bitmapa w czcionce Apple. Zmierzone: paczka 1024 px wazylaby 684 MB (sr. 366 KB/plik) i nie miala ani jednego detalu wiecej, a siatka pickera z kafelkami 1024 px zjadlaby ~4 MB pamieci na kafelek. |
+| macOS tez czyta z paczki | Jedna sciezka kodu, identyczny PNG na obu systemach, wypadlo sprawdzanie czcionki (`fontChecker`) przy kazdym wejsciu na ekran. |
+| Bez odcieni skory | 1650 wariantow potroiloby paczke do ~90 MB przy marginalnym zysku. Kolumna zostaje w `emoji-data.js`, panel jej nie czyta. |
+| Generator w JXA (Cocoa), nie w Node | Render bitmap Apple wymaga `NSFont` i `NSBitmapImageRep`. W Node trzeba by natywnego modulu; `osascript -l JavaScript` jest na kazdym Macu, tak jak `bin/clipboard.js`. |
+| Adres paczki z tagu `<script>`, nie z `CEP.extensionPath()` | Panel lezy w korzeniu, atrapa w `test/`. Odczyt `src` tagu, ktory zaladowal `pack.js`, daje poprawna baze w obu miejscach bez wiedzy o atrapie w kodzie produkcyjnym. |
+
+## Sprawdzone, nie zalozone
+
+- Glif Apple zajmuje dokladnie kwadrat `rozmiar x rozmiar`, osadzony
+  `rozmiar * 0.1875` nad punktem rysowania — zmierzone alfa-bboxem na 20 emoji
+  z roznych grup (ZWJ, flagi, keycapy, symbole). Stad brak przycinania po alfa.
+- `coveredCharacterSet` + szerokosc `<= 1.35 * rozmiar` wylapuja emoji, ktorych
+  czcionka nie ma. Na macOS 26.6.2 nie odpadlo **nic** — 1914 z 1914.
+- W JXA `$.NSGraphicsContext.setCurrentContext(ctx)` dziala, a przypisanie
+  `.currentContext = ctx` daje pusty obraz. `NSAttributedString.alloc
+  .initWithStringAttributes` jest w JXA `undefined` — trzeba `NSString
+  .drawAtPointWithAttributes`.
+
+## Zakres odciety
+
+- Odcienie skory (patrz wyzej).
+- Automatyczna regeneracja paczki. Uruchamia sie ja recznie po aktualizacji
+  macOS; panel bez paczki mowi wprost, jaka komende wpisac.
+
+---
+
+# Zestawy Efektow — skrot na presety i efekty
+
+Ustalenia z wywiadu 2026-09-18. Zbudowane. Pierwszy test w Premiere
+(2026-09-18): Transform "nie wchodzil", keyframe'y sie psuly. Przyczyna
+znaleziona w pliku, nie w Premiere: parser czytal `CurrentValue`, ktore
+w .prfpset jest smieciem (Skala 0, Krycie 0 - klip znikal). Druga wersja
+(2026-09-18, po poludniu): wartosci z `StartKeyframe`, punkty `x:y`,
+przelaczniki, kolory, kotwica presetu (IN/OUT/skalowany), krzywe bezier
+wypalane co klatke, zrzut z klipu probkowany co klatke. Czeka na test
+w Premiere.
+
+Drugi test (2026-09-18): czas kluczy dobry (`base.first` = `clipIn`), ale
+Transform i blur popsute. Przyczyna z logu: QE wstawia nowy efekt na GORE
+listy, a kod bral "ostatni komponent o tej nazwie", czyli stary efekt. Klucze
+kilku presetow ladowaly w jednym Transformie, reszta zostawala pusta.
+Poprawka: nowy efekt poznajemy po roznicy odciskow komponentow przed i po
+dodaniu, efekty dodajemy od konca. Sprawdzone na atrapie
+(`test/test-sets-host.js`), czeka na test w Premiere. Log pokazuje
+`at` (gdzie wszedl kazdy efekt) i `order` (kolejnosc na klipie).
+
+## Cel
+
+Uzytkownik naklada na klipy te same rzeczy w kolko: kilka swoich presetow plus
+kilka zwyklych efektow, po kolei, recznie. Zestaw to skrot: raz zlozony, potem
+jeden klik i wszystko wchodzi na wszystkie zaznaczone klipy.
+
+Zestaw jest lista wskaznikow, nie kopia klipu. Nie robimy zrzutu ustawien
+z timeline'u.
+
+## Wejscie
+
+1. **Preset z biblioteki Premiere** — szukajka po nazwie, takiej jak w panelu
+   Effects. Panel indeksuje `Effect Presets and Custom Items.prfpset`
+   strumieniem i trzyma w pamieci same nazwy z pozycja w pliku. Wybrany preset
+   czyta po zakresie bajtow i parsuje na miejscu.
+2. **Plik `.prfpset` z Findera** — upuszczony na strefe w ekranie. Ta sama
+   budowa, ten sam parser. Plik z kilkoma presetami daje pierwszy z nich.
+3. **Efekt** — z listy Premiere, z ta sama szukajka. Lista z QE
+   (`ptSetsEffectList`), nazwy wyswietlane.
+4. **Zrzut z klipu** — "Pobierz z klipu" czyta wszystkie efekty zaznaczonego
+   klipu z wartosciami i keyframe'ami (`ptSetsGrab`). Indeksy parametrow
+   pochodza z Premiere, wiec przy nakladaniu nic sie nie przesuwa. Dodane na
+   prosbe uzytkownika 2026-09-18 po pierwszym tescie: presety z pliku psuly
+   Transform i keyframe'y.
+
+## Wyjscie
+
+Zaznaczone klipy w aktywnej sekwencji z nalozonymi efektami. Na dysku tylko
+`sets.json`, nic do sieci.
+
+## Przebieg
+
+1. Panel wczytuje `sets.json` z katalogu uzytkownika, pokazuje liste zestawow.
+2. "Stworz zestaw" otwiera edytor: nazwa, szukajka, strefa na plik, lista
+   pozycji ze strzalkami i krzyzykiem.
+3. Dodanie pozycji parsuje preset od razu — blad widac w chwili dodania,
+   nie przy nakladaniu.
+4. "Zapisz" zapisuje caly `sets.json`. "Anuluj" odrzuca kopie robocza.
+5. "Naloz" wysyla zestaw jednym wywolaniem `ptSetsApply`. Petla po zaznaczonych
+   klipach i po pozycjach siedzi w ExtendScript.
+6. Panel pokazuje: ile klipow, ile efektow, co nie weszlo i dlaczego.
+
+## Format zapisu
+
+`~/Library/Application Support/pr-toolkit/sets.json` na macOS,
+`%APPDATA%\pr-toolkit\sets.json` na Windowsie. `CEP.configDir()`.
+
+    { "version": 1, "sets": [ {
+        "id": "...", "name": "Wejscie obrazu",
+        "items": [
+          { "kind": "effect", "displayName": "Gaussian Blur", "media": "video" },
+          { "kind": "preset", "name": "tiny jump",
+            "comps": [ { "matchName": "AE.ADBE Geometry2",
+              "displayName": "Transform", "media": "video",
+              "params": [ { "id": 3, "name": "Scale Height", "index": 1,
+                "value": 102, "keys": [ { "t": 0, "v": 95 },
+                                        { "t": 0.088, "v": 100 } ] } ] } ] }
+        ] } ] }
+
+## Budowa pliku .prfpset
+
+Zmierzone na bibliotece uzytkownika, nie zalozone.
+
+- Czysty XML, UTF-8, `<PremiereData Version="3">`. Obiekty leza w kolejnosci
+  zaleznosci: `TreeItem` z `<Name>`, potem `FilterPresetItem`, potem
+  `FilterPreset`, komponent i parametry. Wpis konczy sie tam, gdzie zaczyna
+  sie nastepny `TreeItem` albo `BinTreeItem` — dlatego wystarczy jeden przebieg.
+- Biblioteka: 69 423 040 bajtow, 2786 wpisow, 2421 presetow, 365 folderow.
+  Parser radzi sobie z 2383, odrzuca 38 z `PremiereFilterPrivateData`.
+- Wartosc stala: drugie pole `StartKeyframe`. `CurrentValue` to smiec
+  (w 22 704 z 60 202 parametrow inne niz StartKeyframe, np. Skala 0).
+  Formaty: `100.` liczba, `0.5:0.5` punkt znormalizowany, `true`/`false`,
+  typ kontrolki 5 = kolor 64-bit (po 16 bitow ARGB, wartosc = starszy bajt).
+  `Arb*Param` (maski, LUT, krzywe Lumetri) to bloby - pomijane z komunikatem.
+- Keyframe: `ticks,wartosc,interp,flagi,inPredkosc,inWplyw,outPredkosc,outWplyw`
+  plus dla punktu 2 flagi i styczne przestrzenne `inX,inY,outX,outY`.
+  interp: 0 liniowy, 4 hold, 5 bezier. Predkosc w jednostkach na sekunde
+  (sprawdzone wzgledem nachylenia odcinkow). Klucze tylko gdy `IsTimeVarying`.
+- `<Type>` presetu = kotwica: 1 do poczatku klipu (czas od `AnchorInPoint`),
+  2 do konca klipu (czas od `AnchorOutPoint`), 0 rozciagany na dlugosc klipu.
+  W bibliotece: 2152 / 145 / 1471. Presety Persona *_OUT to typ 2.
+- Indeks calej biblioteki w node: 347 ms. W panelu idzie strumieniem po 1 MB.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| Presety z indeksu biblioteki, nie z eksportu do pliku | Uzytkownik ma presety w panelu Effects, nie na dysku. Eksport kazdego z osobna to robota reczna przy kazdej pozycji. Indeks to jeden przebieg po pliku, 347 ms, a w pamieci zostaja same nazwy. Zmiana wczesniejszej decyzji "nie parsujemy biblioteki" — tamta zakladala parsowanie calosci w Chromium, a my parsujemy jeden wpis po zakresie bajtow. |
+| Strumien plus odczyt zakresu, nie `readFileSync` | 69 MB jako tekst w panelu to okolo 140 MB pamieci. Strumien po 1 MB oddaje watek miedzy kawalkami, a `CEP.readRange` czyta tylko wybrany wpis. |
+| Sonda skasowana | Ekran Zestawy Efektow sam mowi, co dostal i czego nie. Osobny ekran do rozpoznania byl droga naokolo. |
+| Zestaw nakladany klikiem, nie przeciagnieciem na timeline | CEP nie umie upuszczac na timeline Premiere. Nie ma na to API. |
+| Preset odtwarzany z XML, nie nakladany przez Premiere | Premiere nie ma funkcji "nalozy preset na klip". Jedyna droga: przeczytac plik, dodac efekt przez QE, wpisac wartosci. |
+| Presety z `PremiereFilterPrivateData` odrzucane przy dodaniu | Stan siedzi w nieprzezroczystym blobie base64 (Lumetri, Warp Stabilizer, Ultra Key). ExtendScript nie ma settera. Uzytkownik: "po prostu nie bedzie opcji dodania Lumetri". |
+| Kotwica presetu jak w Premiere | IN liczony od poczatku klipu, OUT od konca, typ 0 rozciagany. Bez tego wyjscia (SLIDE_OUT, 4.4-5.0 s) ladowaly poza krotkim klipem. |
+| Krzywa wypalana co klatke, potem odchudzana | ExtendScript nie ustawia uchwytow beziera (sprawdzone przy easingu). Panel liczy krzywa z uchwytow presetu i wstawia klucze liniowe; klucze lezace na prostej (odchylka < 1/5000 zakresu) wypadaja. SLIDE_IN: 19 kluczy. |
+| Klucze poza klipem obcinane | Presety 60 s (CS_FAST) mialy 3000 kluczy na klip 3 s. Zostaje po jednym za kazda krawedzia. Max na bibliotece przy klipie 3 s: 160. |
+| Nakladanie w dwoch wywolaniach | `ptSetsClips` daje dlugosci i fps, panel liczy klucze na klip (kotwica zalezy od dlugosci), `ptSetsApply` wpisuje. Klipy tej samej dlugosci dziela operacje. |
+| Czas w Premiere = czas mediow | `inPoint + czas_na_osi * predkosc`. Wniosek z pliku: `AnchorInPoint` presetu to in-point klipu zrodlowego, a pierwszy klucz lezy dokladnie na nim. Do potwierdzenia w Premiere (pole `base` w logu). Awaryjnie `set.timeBase` = "sekwencja" albo "klip". |
+| Zrzut z klipu probkowany co klatke | `getValueAtTime` miedzy kluczami - krzywa 1:1 bez znajomosci uchwytow. Kazdy efekt klipu to osobna pozycja. Ruch i Krycie tylko z parametrami z kluczami, Zmiana czasu pomijana. |
+| Nowy efekt po odcisku, nie po nazwie; dodawanie od konca | QE wstawia efekt na gore listy (log z 2026-09-18). Szukanie po nazwie trafialo w stary efekt. Od konca = kolejnosc na klipie jak w zestawie. |
+| Efekt inny niz wbudowany zawsze dodawany | Wczesniej istniejacy Transform na klipie byl nadpisywany zamiast dodania drugiego. |
+| Stare pozycje odswiezane po nazwie | Zestawy z pierwszej wersji (`fmt` != 2) przy "Naloz" parsuja sie jeszcze raz z biblioteki. Pozycje "Z klipu" w starym zapisie trzeba pobrac ponownie. |
+| Nakladanie dodaje na wierzch | Istniejace efekty zostaja. Efekty wbudowane (Ruch, Krycie, Zmiana czasu) nadpisuja wartosci — nie da sie ich dodac drugi raz. |
+| Wszystkie zaznaczone klipy naraz, jedno wywolanie | Ta sama zasada co w auto-cucie: koszt siedzi w liczbie wywolan. |
+| Zapis w katalogu uzytkownika, nie w katalogu panelu | `install.bat` robi `robocopy /E` — plik obok `index.html` zniknalby przy aktualizacji. |
+| Debugger na ekranie | Kazde wywolanie do Premiere (`ptSets*`) ladzie w logu w calosci, z przyciskiem Kopiuj. "Nie dziala" rozstrzygamy z logu, nie zgadywaniem. |
+| Kopia zestawu na czas edycji | "Anuluj" ma naprawde cofac, takze po przestawieniu pozycji. |
+| Plik .prfpset przez okno wyboru, drop jako dodatek | Drop z Findera w CEP (Chromium 99) niepewny. Przycisk "Z pliku .prfpset" otwiera `cep.fs.showOpenDialog`, a upuszczenie pliku na ten sam przycisk nadal dziala, jesli Premiere je przepusci. |
+| Usuwanie bez okien systemowych | Zestaw: drugie klikniecie "Na pewno?" jak w Grid. Pozycja: od razu, z "Cofnij" w statusie. `window.confirm` w CEP wyglada obco. |
+| "Naloz" blokuje liste do konca | Podwojny klik nakladal zestaw dwa razy. |
+
+## Zakres odciety
+
+- Przeciaganie zestawu z panelu na klip w timeline. Niemozliwe w CEP.
+- Przeciaganie presetu z panelu Effects do panelu. Sprawdzone w Premiere
+  2026-09-18: nie dochodzi do webview, Premiere nie ma API "naloz preset".
+  Zastepstwo: przeciagnac na klip w Premiere, "Pobierz z klipu".
+- Efekty z private data (Lumetri, Warp) z biblioteki. Ze zrzutu z klipu
+  wchodza te parametry, ktore `getValue` oddaje jako liczbe albo tablice.
+- Przejscia (transitions). Tylko efekty na klipach.
+
+## Niewiadome do sprawdzenia w Premiere
+
+Kazda konczy sie skutkiem w Premiere, nie brakiem wyjatku.
+
+1. **Baza czasu.** Czy klucz wpisany na `inPoint + t` lezy t sekund od
+   poczatku klipu na osi. Log: `base.first` vs `clipIn`.
+2. **Interpolacja nowych kluczy.** Panel wola `setInterpolationTypeAtKey(t, 0)`
+   (0 = liniowy wg enumu z pliku). Jesli enum inny - przy gestych kluczach
+   roznicy nie widac, przy odcinkach liniowych tak.
+3. **`setTimeVarying(false)`** czysci stare klucze na Ruchu/Krycie.
+   Nadmiarowe klucze (np. dorzucony przez Premiere) panel usuwa i liczy
+   w `extraKeys`.
+4. **`getValueAtTime`** przy zrzucie z klipu. Bez niego zostaja same klucze
+   (notatka w logu).
+5. **`setColorValue`** dla kolorow z presetu.
+
+## Pliki
+
+    js/sets.js         czysta logika: indeks, parser .prfpset, kotwice, krzywe,
+                       wypalanie i odchudzanie kluczy, zrzut z klipu, sets.json
+    js/sets-ui.js      ekran: lista zestawow, edytor, szukajka, drop
+    js/cep.js          configDir, writeText, readRange, readChunks, presetLibrary
+    jsx/host.jsx       ptSetsEffectList, ptSetsClips, ptSetsApply, ptSetsGrab, ptSetsDiag
+    test/test-sets.js  testy parsera na prawdziwej bibliotece
+    test/test-sets-host.js  ptSetsApply z host.jsx na atrapie Premiere
+                       (QE wstawia na gore albo na dol)
+    test/mock-lib.js   atrapa biblioteki: wyciety prawdziwy preset plus Lumetri

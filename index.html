@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>PR Toolkit</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="screenMenu" class="screen" data-screen="menu">
+  <header class="hero">
+    <img class="logo" src="LOGO.png" alt="Astemity">
+    <p class="tagline">Wszystko czego potrzebujesz</p>
+  </header>
+  <main class="menuMain">
+    <h2 class="menuGroup">Narzedzia</h2>
+    <div class="menuList">
+    <button class="menuCard" data-go="easing">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20C10 20 9 4 21 4"/><circle cx="3" cy="20" r="1.6" class="fill"/><circle cx="21" cy="4" r="1.6" class="fill"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Easing</span>
+        <span class="menuDesc">Wygladzanie keyframe&#39;ow na klipie</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="paste">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="M9 11h6M9 15h4"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Wklejanie</span>
+        <span class="menuDesc">Plik lub screenshot na timeline</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="emoji">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9.3" cy="10" r="1.1" class="fill"/><circle cx="14.7" cy="10" r="1.1" class="fill"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Emoji</span>
+        <span class="menuDesc">Emoji Apple na timeline</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="grid">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="8" y="13" width="8" height="7" rx="1.5"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Grid</span>
+        <span class="menuDesc">Kilka rzeczy na ekranie naraz</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="cut">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8.2 8.4 19 17M8.2 15.6 19 7"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Auto-cut</span>
+        <span class="menuDesc">Wycina cisze z calej osi</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="subs">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M6.5 13.5h5M14 13.5h3.5"/><path d="M6.5 16.5h3M12 16.5h5.5"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Napisy</span>
+        <span class="menuDesc">Napisy z mowy prosto na timeline</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="yt">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="M10.5 9.5v5l4-2.5z" class="fill"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">YouTube</span>
+        <span class="menuDesc">Link do filmu jako MP4 albo MP3 w projekcie</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="sets">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="13" rx="2"/><path d="M8 9h3M9.5 7.5v3"/><path d="M19 8v10a2 2 0 0 1-2 2H7"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Zestawy Efektow</span>
+        <span class="menuDesc">Kilka presetow i efektow jednym klikiem</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    </div>
+    <h2 class="menuGroup">Szkice <span class="badge">w budowie</span></h2>
+    <div class="menuList">
+    <button class="menuCard" data-go="chapters">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h10"/><path d="M17.5 4.5h3v4l-1.5-1-1.5 1z" class="fill"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Rozdzialy</span>
+        <span class="menuDesc">Markery jako rozdzialy YouTube</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="beats">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Beaty</span>
+        <span class="menuDesc">Markery na kazdym beacie muzyki</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="exports">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="5" height="12" rx="1.5"/><rect x="10" y="6" width="5" height="12" rx="1.5"/><path d="M17 12h4m-2-2 2 2-2 2"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Eksport shortow</span>
+        <span class="menuDesc">Bloki montazu z jednej sekwencji</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    <button class="menuCard" data-go="sfx">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">SFX</span>
+        <span class="menuDesc">Biblioteka dzwiekow z wyszukiwarka</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    </div>
+  </main>
+</div>
+
+<div id="screenEasing" class="screen" data-screen="easing" hidden>
+
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Easing</h1>
+  <label class="switch" title="Odswieza po kliknieciu w klip i po zmianie keyframe'ow">
+    <span class="switchText">Auto</span>
+    <input type="checkbox" id="auto" checked>
+    <span class="track"><span class="knob"></span></span>
+  </label>
+</header>
+
+<main>
+
+  <section class="card target">
+    <div class="clipline">
+      <span class="dot" id="clipDot"></span>
+      <div id="clipInfo">brak zaznaczonego klipu</div>
+      <button id="scan" class="icon" title="Odczytaj klip teraz" aria-label="Odczytaj klip">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M13.3 8a5.3 5.3 0 1 1-1.6-3.8" fill="none" stroke="currentColor"
+                stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M13.5 2.2v3.2h-3.2" fill="none" stroke="currentColor"
+                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="askLabel">Co wygladzamy?</div>
+    <div id="target"></div>
+  </section>
+
+  <section class="group">
+    <div class="card editor">
+      <div class="editorHead">
+        <span id="curveName">Smooth</span>
+        <span id="densityInfo">1 kf / klatka</span>
+      </div>
+      <div class="plot">
+        <canvas id="preview"></canvas>
+      </div>
+      <p class="hint" id="editHint">Kliknij uchwyt, przesun, kliknij · Shift poziomo · Alt pionowo</p>
+    </div>
+
+    <div class="chips" id="presets"></div>
+
+    <div id="myWrap" hidden>
+      <h2>Moje krzywe</h2>
+      <div class="chips mine" id="mine"></div>
+    </div>
+  </section>
+
+  <details class="advanced">
+    <summary>
+      <span>Zaawansowane</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <div class="card stack">
+        <div class="field">
+          <label for="bez">Bezier (x1, y1, x2, y2)</label>
+          <input type="text" id="bez" spellcheck="false" value="0.42, 0, 0.58, 1">
+        </div>
+        <div class="field row">
+          <input type="text" id="saveName" placeholder="Nazwa krzywej" spellcheck="false">
+          <button id="save" class="tinted">Zapisz</button>
+        </div>
+      </div>
+      <div class="diagHead">
+        <span>Diagnostyka</span>
+        <span>
+          <button id="mouseTest" class="plain small">Test myszy</button>
+          <button id="copyDump" class="plain small">Skopiuj test</button>
+          <button id="probe" class="plain small">Sprawdz API</button>
+        </span>
+      </div>
+      <pre id="dump">—</pre>
+    </div>
+  </details>
+
+</main>
+
+<footer class="bar">
+  <div id="status" class="status">Zaznacz klip z keyframe'ami.</div>
+  <div class="barRow">
+    <button id="apply" class="primary" disabled>Zastosuj easing</button>
+    <button id="reset" class="square" disabled title="Cofnij — usun posrednie keyframe'y"
+            aria-label="Cofnij">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M5.5 4H10a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M7.5 1.8 5.2 4l2.3 2.2" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+</footer>
+
+</div>
+
+<div id="screenPaste" class="screen" data-screen="paste" hidden>
+
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Wklejanie</h1>
+</header>
+
+<main>
+  <section class="card stack">
+    <ol class="steps">
+      <li><span data-win="Skopiuj plik w Eksploratorze (Ctrl+C) albo zrob zrzut ekranu do schowka (Win+Shift+S).">Skopiuj plik w Finderze (Cmd+C) albo zrob screenshot do schowka (Cmd+Ctrl+Shift+4).</span></li>
+      <li><span>Ustaw playhead w sekwencji.</span></li>
+      <li><span>Kliknij <b>Wklej ze schowka</b>.</span></li>
+    </ol>
+    <p class="hint">Najwyzszy tor wideo, a gdy jest zajety - nowy tor. Obraz 3 s, wideo bez audio.
+      Screenshoty laduja w folderze ToolkitImports obok projektu.</p>
+  </section>
+
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <div class="diagHead"><span></span><span><button id="probeImport" class="plain small">Sprawdz API wklejania</button></span></div>
+      <pre id="dumpPaste">—</pre>
+    </div>
+  </details>
+</main>
+
+<footer class="bar">
+  <div id="statusPaste" class="status">Skopiuj plik albo obraz, potem wklej.</div>
+  <div class="barRow">
+    <button id="paste" class="primary">Wklej ze schowka</button>
+  </div>
+</footer>
+
+</div>
+
+<div id="screenChapters" class="screen" data-screen="chapters" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Rozdzialy</h1>
+  <span class="badge">szkic</span>
+</header>
+<main>
+  <section class="card stack">
+    <p class="hint">Nazwa markera = tytul rozdzialu (pusta - komentarz). Czasy od poczatku sekwencji.</p>
+    <textarea id="chText" class="out" rows="8" readonly spellcheck="false">—</textarea>
+  </section>
+  <ul id="chProblems" class="problems"></ul>
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <div class="diagHead"><span></span><span><button id="chRead" class="plain small">Odczytaj markery</button></span></div>
+      <pre id="chDump">—</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusChapters" class="status">Dodaj markery w sekwencji.</div>
+  <div class="barRow">
+    <button id="chCopy" class="primary" disabled>Kopiuj rozdzialy</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenBeats" class="screen" data-screen="beats" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Beaty</h1>
+  <span class="badge">szkic</span>
+</header>
+<main>
+  <section class="card stack">
+    <div class="clipline"><span class="dot" id="btDot"></span><div id="btClip">zaznacz muzyke na timeline</div></div>
+    <div class="kv">
+      <span>Tempo</span><b id="btBpm">—</b>
+      <span class="seg" id="btScale">
+        <button data-scale="0.5" title="Polowa tempa">&#189;</button><button data-scale="1" class="on">1&#215;</button><button data-scale="2" title="Podwojne tempo">2&#215;</button>
+      </span>
+    </div>
+    <div class="kv">
+      <span>Marker co</span><b id="btCount">—</b>
+      <span class="seg" id="btEvery">
+        <button data-n="1" class="on">1</button><button data-n="2">2</button><button data-n="4">4</button>
+      </span>
+    </div>
+    <p class="hint">Nowe markery zastepuja poprzednie "Beat N". Analiza lokalna (ffmpeg).</p>
+  </section>
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <pre id="btDump">—</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusBeats" class="status">Zaznacz klip audio i kliknij Analizuj.</div>
+  <div class="barRow">
+    <button id="btAnalyze" class="primary">Analizuj</button>
+    <button id="btApply" class="primary" disabled>Wstaw markery</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenExports" class="screen" data-screen="exports" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Eksport shortow</h1>
+  <span class="badge">szkic</span>
+</header>
+<main>
+  <section class="card stack">
+    <div class="field row">
+      <label for="exGap" class="grow">Przerwa rozdzielajaca bloki (s)</label>
+      <input type="text" id="exGap" class="num" value="1" spellcheck="false">
+    </div>
+    <ol id="exList" class="blocks"></ol>
+  </section>
+  <p class="hint">Eksport do Media Encodera nie jest jeszcze podlaczony - brakuje decyzji: preset, folder, nazwy plikow.</p>
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <div class="diagHead"><span></span><span><button id="exRead" class="plain small">Wykryj bloki</button></span></div>
+      <pre id="exDump">—</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusExports" class="status">Ustaw shorty na timeline z przerwami.</div>
+  <div class="barRow">
+    <button id="exRun" class="primary" disabled title="Szkic - eksport niepodlaczony">Eksportuj</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenSfx" class="screen" data-screen="sfx" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>SFX</h1>
+  <span class="badge">szkic</span>
+</header>
+<main>
+  <section class="card stack">
+    <div class="clipline">
+      <div id="sfxDir">brak folderu</div>
+      <button id="sfxPick" class="plain small">Wybierz folder</button>
+    </div>
+    <input type="text" id="sfxQuery" placeholder="Szukaj: whoosh, hit, pop..." spellcheck="false">
+  </section>
+  <ul id="sfxList" class="sfxList"></ul>
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <pre id="sfxDump">—</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusSfx" class="status">Wybierz folder z dzwiekami.</div>
+  <div class="barRow">
+    <button id="sfxInsert" class="primary" disabled title="Szkic - wstawianie niepodlaczone">Wstaw na timeline</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenEmoji" class="screen" data-screen="emoji" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Emoji</h1>
+</header>
+<main>
+  <div class="emHead">
+  <section class="card emSearch">
+    <input type="text" id="emQuery" placeholder="Szukaj: serce, ogien, fire..." spellcheck="false" autocomplete="off">
+    <label class="emLen" title="Dlugosc klipu na timeline">
+      <input type="text" id="emLen" class="num" value="2" spellcheck="false"><span>s</span>
+    </label>
+  </section>
+  <nav id="emTabs" class="emTabs"></nav>
+  </div>
+  <div id="emBody" class="emBody"></div>
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <div class="diagHead"><span></span><span><button id="emPreview" class="plain small">Podglad PNG</button></span></div>
+      <img id="emPreviewImg" class="emPreviewImg" alt="" hidden>
+      <pre id="emDump">—</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusEmoji" class="status">Kliknij emoji, zeby wstawic je na playheadzie.</div>
+</footer>
+</div>
+
+<div id="screenSubs" class="screen" data-screen="subs" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Napisy</h1>
+  <span id="suSeq" class="badge" title="Aktywna sekwencja">—</span>
+</header>
+<main>
+  <section class="card suOpts">
+    <div class="kv">
+      <span>Zakres</span>
+      <span class="seg grow" id="suScope">
+        <button data-scope="all" class="on">Cala sekwencja</button><button data-scope="inout" title="Fragment miedzy znacznikami In i Out">In / Out</button>
+      </span>
+    </div>
+    <div class="kv"><span>Dlugosc</span><b id="suLen">—</b></div>
+    <div class="kv">
+      <span>Jezyk</span>
+      <span class="seg grow" id="suLang"></span>
+    </div>
+    <div class="kv">
+      <span>Model</span>
+      <span class="seg grow" id="suModel">
+        <button data-model="whisper-large-v3" class="on" title="Dokladniejszy dla polskiego, 0,111 USD za godzine">Dokladny</button><button data-model="whisper-large-v3-turbo" title="Szybszy i tanszy, 0,04 USD za godzine">Szybki</button>
+      </span>
+    </div>
+  </section>
+
+  <section class="card suOpts">
+    <div class="kv">
+      <span>Podzial</span>
+      <span class="seg grow" id="suMode">
+        <button data-mode="words" class="on" title="Kazdy napis ma najwyzej tyle slow">Po slowach</button><button data-mode="chars" title="Kazda linia ma najwyzej tyle znakow">Po znakach</button>
+      </span>
+    </div>
+    <div class="grOptRow">
+      <label class="grOpt" id="suWordsRow" title="Ile slow miesci jeden napis">
+        <span>Slowa</span><input type="text" id="suWords" class="num" spellcheck="false"><i></i></label>
+      <label class="grOpt" id="suCharsRow" title="Ile znakow miesci jedna linia" hidden>
+        <span>Znaki</span><input type="text" id="suChars" class="num" spellcheck="false"><i></i></label>
+    </div>
+    <div class="kv" id="suLinesRow" hidden>
+      <span>Linie</span>
+      <span class="seg grow" id="suLines">
+        <button data-lines="1">1</button><button data-lines="2" class="on">2</button>
+      </span>
+    </div>
+    <label class="switch" title="Wycina yyy, eee, hmm i podobne">
+      <input type="checkbox" id="suFillers">
+      <span class="track"><span class="knob"></span></span>
+      <span class="switchText">Usun wtracenia (yyy, eee)</span>
+    </label>
+    <label class="switch" title="Napisy bez kropek i przecinkow">
+      <input type="checkbox" id="suNoPunct">
+      <span class="track"><span class="knob"></span></span>
+      <span class="switchText">Bez interpunkcji</span>
+    </label>
+    <label class="switch" title="CALY TEKST WIELKIMI LITERAMI">
+      <input type="checkbox" id="suUpper">
+      <span class="track"><span class="knob"></span></span>
+      <span class="switchText">Wielkie litery</span>
+    </label>
+  </section>
+
+  <p class="hint">Napisy wchodza na nowa sciezke, stare zostaja. Plik SRT zapisuje sie obok projektu.</p>
+  <ul id="suNotes" class="problems"></ul>
+
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <pre id="suDump">—</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusSubs" class="status">Otworz sekwencje i kliknij Zrob napisy.</div>
+  <div class="barRow">
+    <button id="suRun" class="primary">Zrob napisy</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenCut" class="screen" data-screen="cut" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Auto-cut</h1>
+  <span id="cuSeq" class="badge" title="Aktywna sekwencja">&#8212;</span>
+</header>
+<main>
+  <section class="card cuOpts">
+    <div class="kv">
+      <span>Zakres</span>
+      <span class="seg grow" id="cuScope">
+        <button data-scope="all" class="on">Cala sekwencja</button><button data-scope="inout" title="Fragment miedzy znacznikami In i Out">In / Out</button>
+      </span>
+    </div>
+    <div class="kv"><span>Dlugosc</span><b id="cuLen">&#8212;</b></div>
+    <div class="kv"><span>Tory</span><b id="cuTracks">&#8212;</b></div>
+  </section>
+
+  <section class="card cuOpts" id="cuResult" hidden>
+    <div class="kv"><span>Ciec</span><b id="cuCount">&#8212;</b></div>
+    <div class="kv"><span>Wylatuje</span><b id="cuRemoved">&#8212;</b></div>
+    <div class="kv"><span>Po cieciu</span><b id="cuAfter">&#8212;</b></div>
+  </section>
+
+  <details class="advanced" id="cuAdv">
+    <summary>
+      <span>Zaawansowane</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <div class="cuAdvGrid">
+        <label class="cuSlide" title="Poziom, ponizej ktorego dzwiek liczy sie jako cisza">
+          <span>Prog</span><b id="cuDbVal">&#8212;</b>
+          <input type="range" id="cuDb">
+        </label>
+        <p class="hint">Od -60 do -10 dB. Wyzej (np. -15) wycina wiecej, nizej (-45) mniej.</p>
+        <label class="cuSlide" title="Krotsza cisza zostaje nietknieta">
+          <span>Cisza od</span><b id="cuMinSilVal">&#8212;</b>
+          <input type="range" id="cuMinSil">
+        </label>
+        <label class="cuSlide" title="Ile powietrza zostaje po obu stronach mowy">
+          <span>Oddech</span><b id="cuPadVal">&#8212;</b>
+          <input type="range" id="cuPad">
+        </label>
+        <label class="cuSlide" title="Krotszego fragmentu nie oplaca sie wycinac">
+          <span>Min. ciecie</span><b id="cuMinCutVal">&#8212;</b>
+          <input type="range" id="cuMinCut">
+        </label>
+        <button id="cuReset" class="plain small">Ustawienia domyslne</button>
+      </div>
+    </div>
+  </details>
+
+  <p class="hint" data-win="Tnie sekwencje, ktora masz otwarta. Cofasz przez Ctrl+Z. Sprawdz najpierw, ile ciec wychodzi.">Tnie sekwencje, ktora masz otwarta. Cofasz przez Cmd+Z. Sprawdz najpierw, ile ciec wychodzi.</p>
+  <ul id="cuNotes" class="problems"></ul>
+
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <pre id="cuDump">&#8212;</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusCut" class="status">Kliknij Sprawdz - nic jeszcze nie tnie.</div>
+  <div class="barRow">
+    <button id="cuCheck" class="secondary">Sprawdz</button>
+    <button id="cuRun" class="primary" disabled>Potnij</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenGrid" class="screen" data-screen="grid" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Grid</h1>
+  <span id="grFrameInfo" class="badge" title="Rozmiar aktywnej sekwencji">—</span>
+</header>
+<main>
+  <section class="card stack">
+    <div class="grAdd">
+      <button id="grFromSel" class="secondary" title="Zaznaczone klipy wideo zostaja w swoim miejscu na osi">Z zaznaczenia</button>
+      <button id="grFromClip" class="secondary" title="Pliki skopiowane w Finderze (Cmd+C)" data-win-title="Pliki skopiowane w Eksploratorze (Ctrl+C)">Ze schowka</button>
+      <button id="grFromDlg" class="secondary" title="Wybierz pliki z dysku">Pliki</button>
+    </div>
+    <p id="grEmpty" class="hint">Zaznacz klipy na osi albo dodaj pliki. Pliki mozna tez upuscic na panel.
+      Pliki trafiaja od playheada, kazdy na nowy tor.</p>
+    <ol id="grItems" class="grItems"></ol>
+    <div id="grListFoot" class="grListFoot" hidden><button id="grClear" class="plain small">Wyczysc liste</button></div>
+  </section>
+
+  <section class="card grOpts">
+    <div class="grOptRow">
+      <label class="grOpt" title="Odstep miedzy polami w pikselach sekwencji">
+        <span>Odstep</span><input type="text" id="grGap" class="num" spellcheck="false"><i>px</i></label>
+      <label class="grOpt" title="Margines od krawedzi kadru">
+        <span>Margines</span><input type="text" id="grMargin" class="num" spellcheck="false"><i>px</i></label>
+      <label class="grOpt" title="Dlugosc wstawianych obrazow (wideo ma swoja)">
+        <span>Obrazy</span><input type="text" id="grLen" class="num" spellcheck="false"><i>s</i></label>
+    </div>
+    <label class="switch grCropSwitch" title="Elementy wypelniaja pola, nadmiar przycina efekt Przyciecie">
+      <input type="checkbox" id="grCrop">
+      <span class="track"><span class="knob"></span></span>
+      <span class="switchText">Kadruj - elementy wypelniaja pola</span>
+    </label>
+  </section>
+
+  <div id="grPreview" hidden>
+    <h2>Propozycje</h2>
+    <div id="grTypes" class="grTypes"></div>
+    <div id="grLayouts" class="grLayouts"></div>
+    <div class="grStageHead">
+      <h2>Podglad</h2>
+      <button id="grRevert" class="plain small" hidden title="Porzuc reczne zmiany">Wroc do propozycji</button>
+    </div>
+    <div id="grStage" class="grStage"></div>
+    <p id="grStageHint" class="hint grStageHint"></p>
+
+    <section id="grInspect" class="card grInspect" hidden>
+      <div class="grInsHead">
+        <b class="grNum" id="grInsNum">1</b><span id="grInsName" class="name"></span>
+        <button id="grInsClose" class="grDel" title="Odznacz (Esc)" aria-label="Odznacz">×</button>
+      </div>
+      <div class="grOptRow">
+        <label class="grOpt" title="Srodek pola w poziomie"><span>X</span><input type="text" id="grX" class="num" spellcheck="false"><i>px</i></label>
+        <label class="grOpt" title="Srodek pola w pionie"><span>Y</span><input type="text" id="grY" class="num" spellcheck="false"><i>px</i></label>
+        <label class="grOpt" id="grScaleRow" title="Skala w efekcie Ruch"><span>Skala</span><input type="text" id="grScale" class="num" spellcheck="false"><i>%</i></label>
+        <label class="grOpt" id="grWRow" title="Szerokosc pola"><span>Szer.</span><input type="text" id="grW" class="num" spellcheck="false"><i>px</i></label>
+        <label class="grOpt" id="grHRow" title="Wysokosc pola"><span>Wys.</span><input type="text" id="grH" class="num" spellcheck="false"><i>px</i></label>
+      </div>
+      <div class="grInsActions">
+        <button id="grSwap" class="plain small">Zamien z...</button>
+        <button id="grPan" class="plain small" title="Albo podwojny klik w pole">Przesun kadr</button>
+        <button id="grPanReset" class="plain small">Srodek kadru</button>
+      </div>
+    </section>
+
+    <ul id="grNotes" class="problems"></ul>
+
+    <div id="grSaveRow" class="grSave">
+      <button id="grSaveOpen" class="plain small">Zapisz jako preset</button>
+      <div id="grSaveForm" class="grSaveForm" hidden>
+        <input type="text" id="grSaveName" placeholder="Nazwa presetu" maxlength="40" spellcheck="false">
+        <button id="grSaveOk" class="secondary">Zapisz</button>
+        <button id="grSaveCancel" class="plain small">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <pre id="grDump">—</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusGrid" class="status">Zaznacz klipy na osi albo dodaj pliki.</div>
+  <div class="barRow">
+    <button id="grApply" class="primary" disabled>Rozstaw</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenYt" class="screen" data-screen="yt" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>YouTube</h1>
+</header>
+<main>
+  <section class="card stack">
+    <input type="text" id="ytUrl" placeholder="Wklej link do filmu z YouTube" spellcheck="false" autocomplete="off">
+    <div id="ytPreview" class="ytPreview" hidden>
+      <img id="ytThumb" alt="">
+      <div class="ytInfo">
+        <b id="ytTitle"></b>
+        <span id="ytMeta"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card ytOpts" id="ytOpts" hidden>
+    <div class="kv">
+      <span>Format</span>
+      <span class="seg grow" id="ytFormat">
+        <button data-format="mp4" class="on">MP4</button><button data-format="mp3">MP3 320</button>
+      </span>
+    </div>
+    <div class="kv" id="ytModeRow">
+      <span>Jakosc</span>
+      <span class="seg grow" id="ytMode">
+        <button data-mode="fast" class="on" title="H.264 prosto z YouTube, bez przekodowania">Szybko</button><button data-mode="max" title="Najwyzsza rozdzielczosc i fps, przekodowanie do H.264">Max</button>
+      </span>
+    </div>
+    <div class="kv">
+      <span>Fragment</span>
+      <span class="ytRange">
+        <input type="text" id="ytFrom" class="num" placeholder="0:00" spellcheck="false" title="Od (m:ss) - puste = od poczatku">
+        <i>-</i>
+        <input type="text" id="ytTo" class="num" placeholder="koniec" spellcheck="false" title="Do (m:ss) - puste = do konca">
+      </span>
+    </div>
+    <p class="hint" id="ytHint"></p>
+  </section>
+
+  <h2 class="menuGroup ytQueueHead" id="ytQueueHead" hidden>Kolejka</h2>
+  <div id="ytQueue" class="ytQueue"></div>
+
+  <p class="hint">Pliki laduja w folderze YouTube obok projektu i w binie YouTube. Link z playlisty pobiera sam film.</p>
+
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <pre id="ytDump">&#8212;</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusYt" class="status">Wklej link do filmu.</div>
+  <div class="barRow">
+    <button id="ytAdd" class="primary" disabled>Dodaj do kolejki</button>
+  </div>
+</footer>
+</div>
+
+<div id="screenSets" class="screen" data-screen="sets" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Zestawy Efektow</h1>
+</header>
+<main>
+
+  <section id="zsListView" class="zsPane">
+    <div id="zsList" class="zsSets"></div>
+    <p class="hint">Zestaw naklada sie na wszystkie zaznaczone klipy naraz.</p>
+    <pre id="zsOut" class="pbOut" hidden></pre>
+  </section>
+
+  <section id="zsEditView" class="zsPane" hidden>
+    <div class="card stack">
+      <div class="askLabel" id="zsEditTitle">Nowy zestaw</div>
+      <input id="zsName" class="field" type="text" placeholder="Nazwa zestawu, np. Wejscie obrazu">
+    </div>
+
+    <div class="card stack">
+      <div class="askLabel">Dodaj efekt albo preset</div>
+      <div class="zsSearchRow">
+        <svg class="zsLens" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+        <input id="zsSearch" class="field" type="text" placeholder="Szukaj po nazwie">
+      </div>
+      <div id="zsHits" class="zsHits" hidden></div>
+      <div id="zsSource" class="hint"></div>
+      <div class="barRow">
+        <button id="zsGrab" class="secondary">Pobierz z klipu</button>
+        <button id="zsFile" class="secondary" title="Mozna tez upuscic plik na ten przycisk">Z pliku .prfpset</button>
+        <button id="zsDiag" class="plain small">Diagnostyka</button>
+      </div>
+      <div class="hint">Z panelu Effects: przeciagnij preset albo efekt na klip w Premiere,
+        zaznacz klip, kliknij Pobierz z klipu. Kazdy efekt klipu wchodzi osobno, z krzywa
+        keyframe'ow 1:1. Ruch i Krycie tylko wtedy, gdy maja keyframe'y.</div>
+    </div>
+
+    <div class="card stack">
+      <div class="askLabel">W zestawie <span id="zsCount" class="badge"></span></div>
+      <div id="zsItems" class="zsItems"></div>
+    </div>
+
+    <div class="card stack">
+      <div class="diagHead">
+        <span class="askLabel">Debugger</span>
+        <span><button id="zsDebugToggle" class="plain small">Pokaz / schowaj</button></span>
+      </div>
+      <div id="zsDebug" hidden>
+        <pre id="zsLog" class="pbOut"></pre>
+        <div class="barRow">
+          <button id="zsLogCopy" class="secondary">Kopiuj log</button>
+          <button id="zsLogClear" class="plain small">Wyczysc</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<footer class="bar">
+  <div id="zsStatus" class="status">Zaznacz klipy na osi i kliknij Naloz przy zestawie.</div>
+  <div class="barRow">
+    <button id="zsNew" class="primary">Stworz zestaw</button>
+    <button id="zsCancel" class="secondary" hidden>Anuluj</button>
+    <button id="zsSave" class="primary" hidden>Zapisz</button>
+  </div>
+</footer>
+</div>
+
+<footer class="globalBar">
+  <button id="reload" class="reloadBtn" title="Wczytaj panel i host.jsx od nowa">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M13.3 8a5.3 5.3 0 1 1-1.6-3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M13.5 2.2v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>Reload plugin</span>
+  </button>
+</footer>
+
+<script src="js/cep.js"></script>
+<script src="js/spring.js"></script>
+
+
+<script src="js/easing.js"></script>
+<script src="js/chips.js"></script>
+<script src="js/dropdown.js"></script>
+<script src="js/curve-editor.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/extras-ui.js"></script>
+<script src="assets/emoji/pack.js"></script>
+<script src="js/emoji-data.js"></script>
+<script src="js/emoji.js"></script>
+<script src="js/emoji-ui.js"></script>
+<script src="js/grid.js"></script>
+<script src="js/grid-edit.js"></script>
+<script src="js/grid-ui.js"></script>
+<script src="js/subs.js"></script>
+<script src="js/subs-ui.js"></script>
+<script src="js/autocut.js"></script>
+<script src="js/autocut-ui.js"></script>
+<script src="js/youtube.js"></script>
+<script src="js/youtube-ui.js"></script>
+<script src="js/sets.js"></script>
+<script src="js/sets-ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

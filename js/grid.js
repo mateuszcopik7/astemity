@@ -1,0 +1,600 @@
+/* Logika gridu: propozycje rozstawienia N elementow w kadrze sekwencji,
+   rozmieszczenie w polach (z kadrowaniem albo bez), przyciaganie przy edycji
+   i presety. Czysta - bez DOM i Premiere. Dziala w panelu i w Node (testy).
+   Wszystkie wymiary w pikselach sekwencji.
+
+   Uklad = lista pol (slots), jedno na element, w kolejnosci elementow.
+   Bez kadrowania element miesci sie w polu w pelnych proporcjach,
+   z kadrowaniem wypelnia pole, a nadmiar jest przyciety. */
+(function (root) {
+  'use strict';
+
+  var MAX = 12;
+  var FULL = 7;               // do tylu elementow mozaika sprawdza wszystkie drzewa
+  var MIN = 16;               // najmniejszy bok pola przy edycji
+  var PIP_AREA = 0.07;        // okno w obrazie: czesc powierzchni kadru
+  var TYPES = ['rows', 'cols', 'grid', 'hero', 'mosaic', 'pip'];
+  var NAMES = { rows: 'Rzedy', cols: 'Kolumny', grid: 'Siatka', hero: 'Duzy + male',
+                mosaic: 'Mozaika', pip: 'W obrazie' };
+
+  function sum(a) { return a.reduce(function (s, v) { return s + v; }, 0); }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function area(r) { return r.w * r.h; }
+
+  // Proporcja elementu z uwzglednieniem pikseli nie-kwadratowych.
+  function aspect(it) { return it.w * (it.par || 1) / it.h; }
+
+  // Wszystkie podzialy n na kolejne grupy: 5 -> [5], [4,1], [3,2], [3,1,1]...
+  function splits(n) {
+    var out = [];
+    (function go(left, acc) {
+      if (!left) { out.push(acc); return; }
+      for (var k = left; k >= 1; k--) go(left - k, acc.concat([k]));
+    })(n, []);
+    return out;
+  }
+
+  // ---------------------------------------------------------------
+  // Drzewa podzialu
+  // ---------------------------------------------------------------
+  /* Wezel H ustawia dzieci obok siebie (rowna wysokosc), V jedno pod drugim
+     (rowna szerokosc). Lisc = 1, liscie w kolejnosci elementow, orientacje
+     na kolejnych poziomach sie zmieniaja. Takie drzewo wypelnia swoj
+     prostokat dokladnie, bez kadrowania. Rzedy, kolumny, "duzy + male"
+     i mozaika to rozne drzewa. Zapis: "V(H(...)H(..))". */
+  function str(t) { return t === 1 ? '.' : t.o + '(' + t.c.map(str).join('') + ')'; }
+
+  function parse(s) {
+    var i = 0;
+    function node() {
+      var ch = s[i++], c = [];
+      if (ch === '.') return 1;
+      if ((ch !== 'H' && ch !== 'V') || s[i++] !== '(') throw 0;
+      while (s[i] !== ')') {
+        if (i >= s.length) throw 0;
+        var k = node();
+        if (k !== 1 && k.o === ch) throw 0;
+        c.push(k);
+      }
+      i++;
+      if (c.length < 2) throw 0;
+      return { o: ch, c: c };
+    }
+    try { var t = node(); return i === s.length ? t : null; } catch (e) { return null; }
+  }
+
+  function leaves(t) { return t === 1 ? 1 : sum(t.c.map(leaves)); }
+  function other(o) { return o === 'H' ? 'V' : 'H'; }
+
+  // Drzewa o n lisciach i korzeniu o, najwyzej depth poziomow wezlow.
+  var cache = {};
+  function trees(n, o, depth) {
+    if (n === 1) return [1];
+    var id = n + o + depth;
+    if (cache[id]) return cache[id];
+    var out = [];
+    if (depth >= 1) {
+      splits(n).forEach(function (parts) {
+        if (parts.length < 2) return;
+        var opts = parts.map(function (k) { return trees(k, other(o), depth - 1); });
+        (function go(i, acc) {
+          if (i === parts.length) { out.push({ o: o, c: acc }); return; }
+          opts[i].forEach(function (t) { go(i + 1, acc.concat([t])); });
+        })(0, []);
+      });
+    }
+    return (cache[id] = out);
+  }
+
+  // Rowne linie: 7 w 3 liniach -> [3, 2, 2]. Drzewo o korzeniu o.
+  function even(k, o) {
+    var out = [];
+    for (var lines = 2; lines <= k; lines++) {
+      var c = [], left = k;
+      for (var i = lines; i > 0; i--) { c.push(Math.ceil(left / i)); left -= c[c.length - 1]; }
+      out.push({ o: o, c: c.map(function (x) {
+        return x === 1 ? 1 : { o: other(o), c: new Array(x + 1).join('1').split('').map(Number) };
+      }) });
+    }
+    return out;
+  }
+
+  /* Zestaw drzew do sprawdzenia. Powyzej FULL wszystkich jest za duzo
+     (n=12: 5 mln), wtedy: rzedy i kolumny, "duzy + male" z rzedow/kolumn
+     i mozaika z dwoch blokow o rownych liniach. */
+  function candidates(n) {
+    if (n === 1) return [];
+    var out = [];
+    ['V', 'H'].forEach(function (o) {
+      if (n <= FULL) { out = out.concat(trees(n, o, n)); return; }
+      out = out.concat(trees(n, o, 2));
+      trees(n - 1, other(o), 2).forEach(function (t) {
+        out.push({ o: o, c: [1, t] }, { o: o, c: [t, 1] });
+      });
+      for (var k = 2; k <= n - 2; k++) {
+        even(k, other(o)).forEach(function (a) {
+          even(n - k, other(o)).forEach(function (b) {
+            if (a.c.length !== b.c.length) out.push({ o: o, c: [a, b], mosaic: true });
+          });
+        });
+      }
+    });
+    return out;
+  }
+
+  /* Szerokosc wezla jest liniowa wzgledem wysokosci: w = A*h + B
+     (B to odstepy). Dla lisca A = proporcja, B = 0. */
+  function measure(t, asp, at, gap) {
+    if (t === 1) return { A: asp[at], B: 0, n: 1 };
+    var kids = [], n = 0, g = gap * (t.c.length - 1), A, B;
+    t.c.forEach(function (c) {
+      var m = measure(c, asp, at + n, gap);
+      kids.push(m);
+      n += m.n;
+    });
+    if (t.o === 'H') {
+      A = sum(kids.map(function (k) { return k.A; }));
+      B = sum(kids.map(function (k) { return k.B; })) + g;
+    } else {
+      A = 1 / sum(kids.map(function (k) { return 1 / k.A; }));
+      B = (sum(kids.map(function (k) { return k.B / k.A; })) - g) * A;
+    }
+    return { o: t.o, A: A, B: B, n: n, kids: kids };
+  }
+
+  function assign(m, x, y, w, h, gap, out) {
+    m.w = w;
+    m.h = h;
+    if (!m.kids) { out.push({ x: x, y: y, w: w, h: h }); return w >= 1 && h >= 1; }
+    return m.kids.every(function (k) {
+      var ok;
+      if (m.o === 'H') {
+        var cw = k.A * h + k.B;
+        ok = assign(k, x, y, cw, h, gap, out);
+        x += cw + gap;
+      } else {
+        var ch = (w - k.B) / k.A;
+        ok = assign(k, x, y, w, ch, gap, out);
+        y += ch + gap;
+      }
+      return ok;
+    });
+  }
+
+  // Drzewo w prostokacie W x H, wysrodkowane. null = nie miesci sie.
+  function fitTree(t, asp, W, H, gap) {
+    var m = measure(t, asp, 0, gap);
+    var h = Math.min(H, (W - m.B) / m.A), w = m.A * h + m.B, out = [];
+    if (!(h > 0 && w > 0)) return null;
+    if (!assign(m, (W - w) / 2, (H - h) / 2, w, h, gap, out)) return null;
+    return { m: m, rects: out };
+  }
+
+  function balance(values) {
+    if (values.length < 2) return 1;
+    return Math.min.apply(null, values) / Math.max.apply(null, values);
+  }
+
+  var HERO_SIDE = { H0: 'z prawej', H1: 'z lewej', V0: 'pod spodem', V1: 'nad nim' };
+
+  /* Typ drzewa i jego ocena (bez pokrycia kadru).
+     Duzy + male: dwa dzieci korzenia, lisc na brzegu co najmniej 2x wiekszy
+     od kazdego innego pola. Rzedy/kolumny: korzen z rzedow samych lisci -
+     kara za rzedy bardzo roznej wysokosci. Reszta to mozaika. */
+  function classify(t, fit) {
+    var kids = t.c, m = fit.m, rects = fit.rects;
+    if (kids.every(function (k) { return k === 1; })) {
+      return { type: t.o === 'H' ? 'rows' : 'cols', label: t.o === 'H' ? '1 rzad' : '1 kolumna', fit: 1 };
+    }
+    if (kids.length === 2 && (kids[0] === 1 || kids[1] === 1)) {
+      var main = kids[0] === 1 ? 0 : rects.length - 1, big = area(rects[main]);
+      var rest = rects.filter(function (r, i) { return i !== main; }).map(area);
+      if (rest.every(function (a) { return a * 2 <= big; })) {
+        var small = kids[main ? 0 : 1];
+        var how = small.c.every(function (x) { return x === 1; }) ? String(rest.length)
+          : small.c.map(leaves).join('+');
+        return { type: 'hero', main: main, fit: balance(rest),
+                 label: 'Duzy, ' + how + ' ' + HERO_SIDE[t.o + (main ? 1 : 0)] };
+      }
+    }
+    if (kids.every(function (k) { return k === 1 || k.c.every(function (x) { return x === 1; }); })) {
+      var rows = t.o === 'V', sizes = m.kids.map(function (k) { return rows ? k.h : k.w; });
+      return { type: rows ? 'rows' : 'cols', fit: Math.pow(balance(sizes), 2),
+               label: (rows ? 'Rzedy ' : 'Kolumny ') + kids.map(leaves).join(' + ') };
+    }
+    return { type: 'mosaic', fit: balance(rects.map(area)),
+             label: 'Mozaika ' + kids.map(leaves).join(t.o === 'H' ? ' | ' : ' / ') };
+  }
+
+  // Stare klucze: "rows:3-2" = rzedy 3 i 2, "cols:2-3" = kolumny.
+  function treeOf(key) {
+    var p = key.split(':');
+    if (p[0] === 't') return parse(p[1] || '');
+    var counts = (p[1] || '').split('-').map(Number), o = p[0] === 'rows' ? 'V' : 'H';
+    if (counts.some(function (c) { return !(c >= 1); })) return null;
+    var line = function (c) { return c === 1 ? 1 : { o: other(o), c: new Array(c + 1).join('1').split('').map(Number) }; };
+    return counts.length === 1 ? line(counts[0]) : { o: o, c: counts.map(line) };
+  }
+
+  // ---------------------------------------------------------------
+  // Siatka i obraz w obrazie
+  // ---------------------------------------------------------------
+  // Liczby elementow w rzedach siatki: 5 przy 3 kolumnach -> [3, 2].
+  function gridRows(n, c) {
+    var out = [];
+    for (; n > 0; n -= c) out.push(Math.min(c, n));
+    return out;
+  }
+
+  /* c kolumn z komorkami o jednej proporcji (srednia elementow),
+     niepelny ostatni rzad wysrodkowany. Pola = komorki. */
+  function cells(asp, c, W, H, gap) {
+    var n = asp.length, rws = Math.ceil(n / c);
+    var A = Math.exp(sum(asp.map(Math.log)) / n);
+    var fw = W - gap * (c - 1), fh = H - gap * (rws - 1);
+    if (fw <= 0 || fh <= 0) return null;
+    var cw = Math.min(fw / c, fh / rws * A), ch = cw / A;
+    var bw = cw * c + gap * (c - 1), bh = ch * rws + gap * (rws - 1);
+    var x0 = (W - bw) / 2, y0 = (H - bh) / 2, out = [];
+    for (var i = 0; i < n; i++) {
+      var row = Math.floor(i / c), col = i % c;
+      var inRow = Math.min(c, n - row * c), shift = (c - inRow) * (cw + gap) / 2;
+      out.push({ x: x0 + shift + col * (cw + gap), y: y0 + row * (ch + gap), w: cw, h: ch });
+    }
+    return out;
+  }
+
+  var PIP = { br: 'prawy dol', bl: 'lewy dol', tr: 'prawa gora', tl: 'lewa gora',
+              b: 'dol', t: 'gora', r: 'prawa', l: 'lewa' };
+
+  /* Element 1 na caly kadr (bez marginesu), reszta jako okna przy brzegu.
+     Okna maja rowna powierzchnie; z kadrowaniem - proporcje kadru.
+     Rogi ukladaja okna w stos pionowy, najwyzej 3. */
+  function pip(asp, where, frame, m, gap, crop) {
+    var k = asp.length - 1, fa = frame.w / frame.h, A = PIP_AREA * frame.w * frame.h;
+    var corner = where.length === 2, vert = corner || where === 'r' || where === 'l';
+    if (k < 1 || (corner && k > 3)) return null;
+    var size = asp.slice(1).map(function (a) {
+      var r = crop ? fa : a;
+      return { w: Math.sqrt(A * r), h: Math.sqrt(A / r) };
+    });
+    var W = frame.w - 2 * m, H = frame.h - 2 * m;
+    var along = sum(size.map(function (s) { return vert ? s.h : s.w; })) + gap * (k - 1);
+    var cross = Math.max.apply(null, size.map(function (s) { return vert ? s.w : s.h; }));
+    var f = Math.min(1, ((vert ? H : W) - gap * (k - 1)) / (along - gap * (k - 1)), (vert ? W : H) / 2 / cross);
+    if (!(f > 0)) return null;
+    size = size.map(function (s) { return { w: s.w * f, h: s.h * f }; });
+    along = sum(size.map(function (s) { return vert ? s.h : s.w; })) + gap * (k - 1);
+    var right = /r/.test(where), bottom = /b/.test(where), out = [{ x: 0, y: 0, w: frame.w, h: frame.h }];
+    var pos = vert ? (corner ? (bottom ? frame.h - m : m) : (frame.h - along) / 2)
+                   : (frame.w - along) / 2;
+    size.forEach(function (s) {
+      var r = { w: s.w, h: s.h };
+      if (vert) {
+        r.x = right ? frame.w - m - s.w : m;
+        if (corner && bottom) { r.y = pos - s.h; pos -= s.h + gap; }
+        else { r.y = pos; pos += s.h + gap; }
+      } else {
+        r.y = bottom ? frame.h - m - s.h : m;
+        r.x = pos;
+        pos += s.w + gap;
+      }
+      out.push(r);
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------
+  // Rozmieszczenie elementu w polu
+  // ---------------------------------------------------------------
+  /* Wynik: rect = widoczna czesc w kadrze, x/y = srodek calego elementu
+     (Pozycja w efekcie Ruch), scale w %, crop w % zrodla (L, G, P, D).
+     pan (-1..1) przesuwa kadr: -1 = widac lewy/gorny brzeg. */
+  function place(it, s, crop, pan) {
+    var sw = it.w * (it.par || 1), sh = it.h;
+    var k = crop ? Math.max(s.w / sw, s.h / sh) : Math.min(s.w / sw, s.h / sh);
+    var dw = sw * k, dh = sh * k;
+    if (!crop) {
+      var r = { x: s.x + (s.w - dw) / 2, y: s.y + (s.h - dh) / 2, w: dw, h: dh };
+      return { rect: r, full: r, x: r.x + dw / 2, y: r.y + dh / 2, scale: k * 100, crop: null };
+    }
+    var ex = dw - s.w, ey = dh - s.h;
+    var l = ex * (1 + clamp((pan && pan.x) || 0, -1, 1)) / 2;
+    var t = ey * (1 + clamp((pan && pan.y) || 0, -1, 1)) / 2;
+    var pct = function (v, d) { var p = v / d * 100; return p < 1e-4 ? 0 : p; };
+    return {
+      rect: { x: s.x, y: s.y, w: s.w, h: s.h },
+      full: { x: s.x - l, y: s.y - t, w: dw, h: dh },
+      x: s.x - l + dw / 2, y: s.y - t + dh / 2, scale: k * 100,
+      crop: { l: pct(l, dw), t: pct(t, dh), r: pct(ex - l, dw), b: pct(ey - t, dh) },
+      excess: { x: ex, y: ey }
+    };
+  }
+
+  // Wartosci dla efektu Ruch: srodek w px sekwencji i skala w % (bez kadrowania).
+  function motion(item, rect) {
+    var p = place(item, rect, false);
+    return { x: p.x, y: p.y, scale: p.scale };
+  }
+
+  // ---------------------------------------------------------------
+  // Uklady
+  // ---------------------------------------------------------------
+  /* Ocena: ile kadru zajmuja elementy x kara wlasciwa dla typu.
+     Pola drzew sa wypelnione dokladnie, wiec pokrycie liczy sie z pol. */
+  function finish(key, type, label, slots, fit, items, frame, opts, exact) {
+    var rects = exact ? slots : slots.map(function (s, i) { return place(items[i], s, !!opts.crop).rect; });
+    var fa = frame.w * frame.h, cover = sum(rects.map(area)) / fa;
+    return { key: key, type: type, label: label, slots: slots,
+             score: type === 'pip' ? cover - area(rects[0]) / fa : cover * fit };
+  }
+
+  function ctx(items, frame, opts) {
+    var m = opts.margin || 0;
+    return { items: items, frame: frame, opts: opts, m: m, gap: opts.gap || 0,
+             W: frame.w - 2 * m, H: frame.h - 2 * m, asp: items.map(aspect) };
+  }
+
+  function offset(c) {
+    return function (q) { return { x: q.x + c.m, y: q.y + c.m, w: q.w, h: q.h }; };
+  }
+
+  function layoutTree(c, t) {
+    var fit = fitTree(t, c.asp, c.W, c.H, c.gap);
+    if (!fit) return null;
+    var cls = classify(t, fit);
+    // Poza pelnym przegladem mozaika tylko z wlasnego zestawu (reszta to przypadkowe drzewa).
+    if (cls.type === 'mosaic' && c.items.length > FULL && !t.mosaic) return null;
+    var l = finish('t:' + str(t), cls.type, cls.label, fit.rects.map(offset(c)), cls.fit,
+                   c.items, c.frame, c.opts, true);
+    if (cls.main !== undefined) l.main = cls.main;
+    return l;
+  }
+
+  function layoutOther(c, type, arg) {
+    var n = c.items.length, slots;
+    if (type === 'grid') {
+      if (!(arg >= 2 && arg <= n)) return null;
+      slots = cells(c.asp, arg, c.W, c.H, c.gap);
+      return slots && finish('grid:' + arg, 'grid', 'Siatka ' + gridRows(n, arg).join(' + '),
+                             slots.map(offset(c)), 1, c.items, c.frame, c.opts);
+    }
+    if (type === 'pip') {
+      if (!PIP[arg] || n < 2) return null;
+      slots = pip(c.asp, arg, c.frame, c.m, c.gap, !!c.opts.crop);
+      return slots && finish('pip:' + arg, 'pip', 'W obrazie, ' + PIP[arg], slots, 1, c.items, c.frame, c.opts);
+    }
+    if (type === 'one' && n === 1) {
+      return finish('one', 'rows', '1 element', fitTree(1, c.asp, c.W, c.H, 0).rects.map(offset(c)),
+                    1, c.items, c.frame, c.opts, true);
+    }
+    return null;
+  }
+
+  function usable(items, frame, opts) {
+    var m = opts.margin || 0;
+    return items.length >= 1 && items.length <= MAX && frame.w - 2 * m > 0 && frame.h - 2 * m > 0;
+  }
+
+  // Jeden uklad po kluczu ("t:V(H(..)H(..))", "rows:3-2", "grid:3", "pip:br", "one").
+  function layout(items, frame, opts, key) {
+    if (!usable(items, frame, opts)) return null;
+    var c = ctx(items, frame, opts), p = String(key).split(':');
+    if (p[0] === 'grid' || p[0] === 'pip' || p[0] === 'one') {
+      return layoutOther(c, p[0], p[0] === 'grid' ? Number(p[1]) : p[1]);
+    }
+    var t = treeOf(key);
+    if (!t || t === 1 || leaves(t) !== items.length) return null;
+    return layoutTree(c, t);
+  }
+
+  // Remis w granicach bledu obliczen to remis.
+  function byScore(a, b) {
+    var d = b.score - a.score;
+    return Math.abs(d) < 1e-9 ? 0 : d;
+  }
+
+  // Odcisk geometrii: zbior pol bez kolejnosci, z dokladnoscia do 4 px.
+  function sig(l) {
+    return l.slots.map(function (q) {
+      return [q.x, q.y, q.w, q.h].map(function (v) { return Math.round(v / 4 + 1e-6); }).join(',');
+    }).sort().join('|');
+  }
+
+  // Ten sam podzial w innej kolejnosci (3+2 i 2+3, duzy z lewej i z prawej).
+  function family(l) {
+    if (l.key.slice(0, 2) !== 't:') return l.key;
+    var canon = function (t) {
+      return t === 1 ? '.' : t.o + '(' + t.c.map(canon).sort().join('') + ')';
+    };
+    return l.type + canon(parse(l.key.slice(2)));
+  }
+
+  /* Wszystkie uklady od najlepszego, bez powtorzonych geometrii.
+     Liczone raz - filtr typow tylko wybiera z tej listy. */
+  function analyze(items, frame, opts) {
+    if (!usable(items, frame, opts)) return [];
+    var c = ctx(items, frame, opts), n = items.length, all = [], seen = {};
+    if (n === 1) all.push(layoutOther(c, 'one'));
+    candidates(n).forEach(function (t) {
+      var l = layoutTree(c, t);
+      if (l) all.push(l);
+    });
+    for (var k = 2; k <= n; k++) all.push(layoutOther(c, 'grid', k));
+    Object.keys(PIP).forEach(function (w) { all.push(layoutOther(c, 'pip', w)); });
+    // Sortowanie stabilne: przy remisie wygrywa kolejnosc powyzej (rzedy przed kolumnami).
+    return all.filter(Boolean).sort(byScore).filter(function (l) {
+      var s = sig(l);
+      if (seen[s]) return false;
+      return (seen[s] = true);
+    });
+  }
+
+  // Powtorzona nazwa (inna geometria) dostaje numer: "Mozaika 3 | 2 (2)".
+  function numbered(list) {
+    var n = {};
+    return list.map(function (l) {
+      n[l.label] = (n[l.label] || 0) + 1;
+      if (n[l.label] === 1) return l;
+      var c = {};
+      for (var k in l) c[k] = l[k];
+      c.label = l.label + ' (' + n[l.label] + ')';
+      return c;
+    });
+  }
+
+  /* Z listy analyze: jeden typ (do limit sztuk) albo wszystkie - najlepszy
+     z kazdego typu + reszta wg oceny (najwyzej PER_TYPE z typu; obraz
+     w obrazie raz - jego ocena nie jest porownywalna z reszta),
+     z permutacji tego samego podzialu tylko najlepsza. */
+  var PER_TYPE = { rows: 2, cols: 2, grid: 2, hero: 2, mosaic: 2, pip: 1 };
+  function pick(all, type, limit) {
+    var one = type && type !== 'all', seen = {}, per = {}, out = [];
+    limit = limit || (one ? 12 : 8);
+    if (one) return numbered(all.filter(function (l) { return l.type === type; }).slice(0, limit));
+    all = all.filter(function (l) {
+      var f = family(l);
+      if (seen[f] || seen[l.label]) return false;
+      return (seen[f] = seen[l.label] = true);
+    });
+    TYPES.forEach(function (t) {
+      var best = all.filter(function (l) { return l.type === t; })[0];
+      if (best) { out.push(best); per[t] = 1; }
+    });
+    all.forEach(function (l) {
+      if (out.length < limit && out.indexOf(l) < 0 && (per[l.type] || 0) < PER_TYPE[l.type]) {
+        out.push(l);
+        per[l.type] = (per[l.type] || 0) + 1;
+      }
+    });
+    return out.sort(byScore);
+  }
+
+  function suggest(items, frame, opts, limit) {
+    return pick(analyze(items, frame, opts), opts.type, limit);
+  }
+
+  // Ile propozycji ma kazdy typ - do filtra.
+  function counts(all) {
+    var out = {};
+    TYPES.forEach(function (t) { out[t] = Math.min(12, all.filter(function (l) { return l.type === t; }).length); });
+    return out;
+  }
+
+  // ---------------------------------------------------------------
+  // Edycja
+  // ---------------------------------------------------------------
+  /* Linie przyciagania: brzegi, srodek i margines kadru, brzegi i srodki
+     innych pol oraz linie w odleglosci odstepu od nich. */
+  function guides(frame, others, margin, gap) {
+    var g = { x: [0, margin, frame.w / 2, frame.w - margin, frame.w],
+              y: [0, margin, frame.h / 2, frame.h - margin, frame.h] };
+    others.forEach(function (r) {
+      g.x.push(r.x, r.x + r.w / 2, r.x + r.w, r.x - gap, r.x + r.w + gap);
+      g.y.push(r.y, r.y + r.h / 2, r.y + r.h, r.y - gap, r.y + r.h + gap);
+    });
+    return g;
+  }
+
+  // Najblizsza linia dla ktoregokolwiek z punktow. { d, line } albo null.
+  function nearest(points, lines, tol) {
+    var best = null;
+    points.forEach(function (p) {
+      lines.forEach(function (l) {
+        var d = l - p;
+        if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d: d, line: l };
+      });
+    });
+    return best;
+  }
+
+  function snapMove(r, g, tol) {
+    var sx = nearest([r.x, r.x + r.w / 2, r.x + r.w], g.x, tol);
+    var sy = nearest([r.y, r.y + r.h / 2, r.y + r.h], g.y, tol);
+    return {
+      rect: { x: r.x + (sx ? sx.d : 0), y: r.y + (sy ? sy.d : 0), w: r.w, h: r.h },
+      lines: { x: sx && sx.line, y: sy && sy.line }
+    };
+  }
+
+  /* Skalowanie za naroznik ('nw', 'ne', 'sw', 'se'), przeciwny stoi w miejscu.
+     lock = stale proporcje (bez kadrowania). p = kursor w px sekwencji. */
+  function resize(r, corner, p, lock, g, tol) {
+    var west = corner[1] === 'w', north = corner[0] === 'n';
+    var ax = west ? r.x + r.w : r.x, ay = north ? r.y + r.h : r.y;
+    var dx = west ? -1 : 1, dy = north ? -1 : 1, lines = { x: null, y: null };
+    var sx = g && nearest([p.x], g.x, tol), sy = g && nearest([p.y], g.y, tol);
+    var w = Math.max(MIN, (p.x + (sx ? sx.d : 0) - ax) * dx);
+    var h = Math.max(MIN, (p.y + (sy ? sy.d : 0) - ay) * dy);
+    if (lock) {
+      var a = r.w / r.h, rawW = Math.max(MIN, (p.x - ax) * dx), rawH = Math.max(MIN, (p.y - ay) * dy);
+      if (rawW / r.w >= rawH / r.h) { h = w / a; if (sx) lines.x = sx.line; }
+      else { w = h * a; if (sy) lines.y = sy.line; }
+      if (h < MIN) { h = MIN; w = h * a; }
+      if (w < MIN) { w = MIN; h = w / a; }
+    } else {
+      if (sx) lines.x = sx.line;
+      if (sy) lines.y = sy.line;
+    }
+    return { rect: { x: west ? ax - w : ax, y: north ? ay - h : ay, w: w, h: h }, lines: lines };
+  }
+
+  // Przesuniecie kadru o d px sekwencji (przeciaganie obrazu wewnatrz pola).
+  function panBy(start, excess, dx, dy) {
+    var f = function (v, ex, d) { return ex > 0.5 ? clamp(v - d * 2 / ex, -1, 1) : 0; };
+    return { x: f(start.x || 0, excess.x, dx), y: f(start.y || 0, excess.y, dy) };
+  }
+
+  // Pole w skali s wokol srodka (pole liczbowe Skala bez kadrowania).
+  function scaleAround(r, s) {
+    var cx = r.x + r.w / 2, cy = r.y + r.h / 2, w = r.w * s, h = r.h * s;
+    return { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
+  }
+
+  // ---------------------------------------------------------------
+  // Presety: pola w ulamkach kadru, wiec pasuja do kazdego rozmiaru sekwencji
+  // ---------------------------------------------------------------
+  function r5(v) { return Math.round(v * 1e5) / 1e5; }
+
+  function toPreset(name, frame, slots, pans, crop) {
+    return {
+      name: name, count: slots.length, crop: !!crop, frame: { w: frame.w, h: frame.h },
+      slots: slots.map(function (s) {
+        return { x: r5(s.x / frame.w), y: r5(s.y / frame.h), w: r5(s.w / frame.w), h: r5(s.h / frame.h) };
+      }),
+      pans: slots.map(function (s, i) {
+        var p = pans[i];
+        return { x: r5((p && p.x) || 0), y: r5((p && p.y) || 0) };
+      })
+    };
+  }
+
+  function fromPreset(p, frame) {
+    return p.slots.map(function (s) {
+      return { x: s.x * frame.w, y: s.y * frame.h, w: s.w * frame.w, h: s.h * frame.h };
+    });
+  }
+
+  // Plik presetow: odrzuca uszkodzone wpisy zamiast wywracac panel.
+  function validPreset(p) {
+    var num = function (v) { return typeof v === 'number' && isFinite(v); };
+    return !!p && typeof p.name === 'string' && p.name.length > 0 &&
+      Array.isArray(p.slots) && p.slots.length >= 1 && p.slots.length <= MAX && p.count === p.slots.length &&
+      p.slots.every(function (s) { return s && num(s.x) && num(s.y) && num(s.w) && num(s.h) && s.w > 0 && s.h > 0; });
+  }
+
+  function swap(list, i, j) {
+    var out = list.slice(), t = out[i];
+    out[i] = out[j];
+    out[j] = t;
+    return out;
+  }
+
+  var api = { MAX: MAX, MIN: MIN, TYPES: TYPES, NAMES: NAMES,
+              splits: splits, trees: trees, analyze: analyze, pick: pick, suggest: suggest, counts: counts, layout: layout,
+              place: place, motion: motion, swap: swap, aspect: aspect,
+              guides: guides, snapMove: snapMove, resize: resize, panBy: panBy, scaleAround: scaleAround,
+              toPreset: toPreset, fromPreset: fromPreset, validPreset: validPreset };
+  root.Grid = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(this);
