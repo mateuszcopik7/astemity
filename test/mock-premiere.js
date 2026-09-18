@@ -536,7 +536,7 @@
                has: { setInterpolationTypeAtKey: true }, live: { note: 'atrapa' } };
     },
 
-    ptImportDir: function () { return { ok: true, dir: '/Users/test/Projekt/ToolkitImports' }; },
+    ptImportDir: function () { return { ok: true, dir: '/Users/test/Projekt/AstemityImports' }; },
 
     // Ta sama regula co host.jsx: najwyzszy tor, zajety -> nowy tor na gorze.
     ptPasteImport: function (json, stillSec) {
@@ -714,7 +714,7 @@
     ptSubsImport: function (path) {
       subs.imported.push(path);
       files[path] = files[path] === undefined ? '' : files[path];
-      return { ok: true, name: String(path).split('/').pop(), bin: 'ToolkitImports',
+      return { ok: true, name: String(path).split('/').pop(), bin: 'AstemityImports',
                track: subs.captionTrack, how: subs.captionTrack ? 'createCaptionTrack(item, start)' : null,
                notes: subs.captionTrack ? [] : ['createCaptionTrack(item, start): nie ma takiej metody'] };
     },

@@ -357,15 +357,15 @@ function ptProbeImport() {
 }
 
 /* ---------------- Wklejanie ----------------
-   Panel czyta schowek (bin/clipboard.js), zapisuje obraz do ToolkitImports
+   Panel czyta schowek (bin/clipboard.js), zapisuje obraz do AstemityImports
    i podaje tu liste sciezek. Tu: import, wybor toru, overwrite.
    Kazdy krok, ktorego API jest niepewne, jest sprawdzany po wykonaniu. */
 
-var PT_IMPORT_NAME = 'ToolkitImports';
+var PT_IMPORT_NAME = 'AstemityImports';
 var PT_STILL_SEC = 3;
 var PT_STILL_EXT = /\.(png|jpe?g|gif|tiff?|bmp|psd|webp|heic|tga|exr)$/i;
 
-// Folder ToolkitImports obok pliku projektu. Panel zapisuje tam screenshoty.
+// Folder AstemityImports obok pliku projektu. Panel zapisuje tam screenshoty.
 function ptImportDir() {
     try {
         var p = app.project ? String(app.project.path) : '';
@@ -376,7 +376,7 @@ function ptImportDir() {
     } catch (e) { return ptFail(e); }
 }
 
-// Bin w panelu Project (domyslnie ToolkitImports) - znajdz albo zaloz.
+// Bin w panelu Project (domyslnie AstemityImports) - znajdz albo zaloz.
 function ptImportBin(name) {
     var root = app.project.rootItem, i, it;
     name = name || PT_IMPORT_NAME;

@@ -40,7 +40,7 @@ function mkdir(path) {
 // Dane
 // ---------------------------------------------------------------
 var src = readText(cwd + '/js/emoji-data.js');
-if (!src) die('Nie widze js/emoji-data.js - uruchom z katalogu panelu (pr-toolkit).');
+if (!src) die('Nie widze js/emoji-data.js - uruchom z katalogu panelu (astemity).');
 var DATA = (new Function(src + '\nreturn this.EMOJI_DATA;')).call({});
 var list = DATA.list;
 

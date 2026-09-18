@@ -38,6 +38,6 @@ if not exist "%DST%" echo BLAD: nie udalo sie zainstalowac panelu.
 
 echo.
 echo Gotowe. Zamknij Premiere calkowicie i odpal ponownie,
-echo potem: Okno ^> Rozszerzenia ^> PR Toolkit
+echo potem: Okno ^> Rozszerzenia ^> Astemity
 echo.
 pause

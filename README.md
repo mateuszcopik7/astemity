@@ -1,4 +1,4 @@
-# PR Toolkit
+# Astemity
 
 Panel CEP do Adobe Premiere Pro. Etap 1: easing keyframe'ow.
 
@@ -27,7 +27,7 @@ zamiast linku robi kopie):
 
     install.bat
 
-Restart Premiere, potem: **Okno > Rozszerzenia > PR Toolkit**.
+Restart Premiere, potem: **Okno > Rozszerzenia > Astemity**.
 Gdyby panel sie nie pojawil: `./install.sh copy` i restart jeszcze raz.
 
 Oba instalatory wlaczaja PlayerDebugMode (macOS: `defaults`, Windows: rejestr
@@ -210,12 +210,12 @@ w Finderze (Cmd+C) albo obraz ze schowka (screenshot Cmd+Ctrl+Shift+4).
 Wyzwalacz: przycisk "Wklej ze schowka", nie Cmd+V.
 
 Przebieg:
-1. `ptImportDir()` - folder `ToolkitImports` obok pliku .prproj (projekt
+1. `ptImportDir()` - folder `AstemityImports` obok pliku .prproj (projekt
    musi byc zapisany).
 2. Panel uruchamia przez Node `osascript -l JavaScript bin/clipboard.js <folder>`
    (asynchronicznie). Skrypt zwraca liste plikow z Findera albo zapisuje obraz
    jako `Wklejka RRRR-MM-DD GG.MM.SS.png` w tym folderze.
-3. `ptPasteImport(json, stillSec)` importuje do binu `ToolkitImports` (bez
+3. `ptPasteImport(json, stillSec)` importuje do binu `AstemityImports` (bez
    duplikatow) i wstawia pliki kolejno, kazdy za poprzednim. `stillSec` -
    dlugosc obrazow (brak = 3 s).
 
@@ -257,7 +257,7 @@ Ekran Emoji wstawia emoji Apple jako PNG na playheadzie. Dziala offline.
   osadzony `rozmiar * 0.1875` nad punktem rysowania - sprawdzone na 20 emoji
   z roznych grup (ZWJ, flagi, keycapy). Stad zero przycinania po alfa.
 - PNG na timeline: 1024x1024 z marginesem 32 px na efekty, powiekszane
-  w panelu (canvas, ~20 ms). Plik `ToolkitImports/Emoji/emoji-<hexcode>.png`
+  w panelu (canvas, ~20 ms). Plik `AstemityImports/Emoji/emoji-<hexcode>.png`
   obok projektu, istniejacy jest uzywany ponownie. Wstawianie jak przy
   Wklejaniu (`ptPasteImport` z dlugoscia z pola, domyslnie 2 s).
 - W Premiere zrodlo do powiekszenia czytamy z dysku na base64 i podajemy jako
@@ -286,7 +286,7 @@ dodaje efekt Przyciecie. Bez animacji (dodaje sie osobno).
 Elementy (maks. 12):
 - "Z zaznaczenia" - zaznaczone klipy wideo; zostaja w swoim miejscu na osi.
 - "Ze schowka" (pliki z Findera, Cmd+C), "Pliki" (okno wyboru) albo upuszczenie
-  na panel. Pliki sa od razu importowane do binu `ToolkitImports` (potrzebny
+  na panel. Pliki sa od razu importowane do binu `AstemityImports` (potrzebny
   rozmiar), a na os trafiaja dopiero przy "Rozstaw": od playheada, kazdy na
   nowym torze, obraz z dlugoscia z pola "Obrazy", wideo bez audio
   (`ptPlaceFile`, ta sama regula co Wklejanie).
@@ -408,7 +408,7 @@ Przebieg (jeden przycisk "Zrob napisy"):
    Klucz idzie plikiem konfiguracyjnym curla (`-K`), zeby nie wisial
    w argumentach widocznych dla calego systemu; plik znika po wywolaniu.
 5. `js/subs.js` sklada napisy i tekst SRT, panel zapisuje plik obok `.prproj`.
-6. `ptSubsImport(sciezka)` - import do binu `ToolkitImports` i nowa sciezka
+6. `ptSubsImport(sciezka)` - import do binu `AstemityImports` i nowa sciezka
    napisow (`seq.createCaptionTrack`). Zawsze nowa - stare napisy zostaja.
 
 Ustawienia na ekranie:
@@ -436,7 +436,7 @@ polskie "a", "o", "e" i angielskie "a" przezyly.
 
 ### Klucz i limity
 
-Klucz w `pr-toolkit/.env` jako `GROQ_API_KEY=` (wzor: `.env.example`).
+Klucz w `astemity/.env` jako `GROQ_API_KEY=` (wzor: `.env.example`).
 Zakladany na console.groq.com, wpisuje go uzytkownik.
 
 Limit Groq to 25 MB na plik, czyli okolo 2 godziny nagrania w Opusie. Dluzszy

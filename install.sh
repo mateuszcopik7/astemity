@@ -17,4 +17,4 @@ else
   ln -s "$SRC" "$DST"
   echo "Podlinkowano: $DST -> $SRC"
 fi
-echo "Zrestartuj Premiere Pro, potem: Okno > Rozszerzenia > PR Toolkit"
+echo "Zrestartuj Premiere Pro, potem: Okno > Rozszerzenia > Astemity"

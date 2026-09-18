@@ -1,9 +1,16 @@
-# CLAUDE.md — pr-toolkit
+# CLAUDE.md — Astemity
 
 ## Czym to jest
 
 Panel CEP do Adobe Premiere Pro. Narzedzia do wlasnego montazu: easing
 keyframe'ow, wklejanie, emoji, grid, napisy. Jeden uzytkownik, macOS i Windows.
+
+Nazwa od 2026-09-19: Astemity (wczesniej PR Toolkit). Zmienione wszystko,
+co widac: menu Premiere, instalatory, zip, folder `AstemityImports`, repo
+`mateuszcopik7/astemity`. Celowo BEZ zmian identyfikatory wewnetrzne:
+`pl.mateusz.prtoolkit` (ID rozszerzenia), klucze `prtoolkit.*` w localStorage,
+folder ustawien `pr-toolkit` w `CEP.configDir()`. Ich zmiana = nowe rozszerzenie
+dla Premiere i utrata zestawow, presetow i ustawien. Nie ruszac bez migracji.
 
 Szczegoly techniczne kazdego ekranu i decyzje juz podjete: `README.md`.
 Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
@@ -65,8 +72,8 @@ reczna jeszcze tylko raz: wersja 0.3.0, ktora ma juz updater.
 
 ## Wejscie
 
-- Prywatne repo GitHub `pr-toolkit` na koncie uzytkownika. Zrodlo: ten folder.
-- Wydanie (release) z tagiem `vX.Y.Z` i plikiem `pr-toolkit-X.Y.Z.zip`.
+- Prywatne repo GitHub `mateuszcopik7/astemity` na koncie uzytkownika. Zrodlo: ten folder.
+- Wydanie (release) z tagiem `vX.Y.Z` i plikiem `astemity-X.Y.Z.zip`.
   Zawartosc zipa taka sama jak dzisiejsza paczka (bez `test/`, `tools/`, `.env`).
 - Token GitHub fine-grained: tylko to repo, uprawnienie Contents: read-only.
   Uzytkownik tworzy go sam i wkleja raz w panelu. Zapis w
@@ -159,7 +166,7 @@ Link wklejony w pole na ekranie. Link z `&list=` bierze tylko film z `v=`
 
 ## Wyjscie
 
-Plik w folderze `YouTube` obok `.prproj` (jak `ToolkitImports` przy
+Plik w folderze `YouTube` obok `.prproj` (jak `AstemityImports` przy
 Wklejaniu), zaimportowany do binu `YouTube` w projekcie. Nazwa:
 `<tytul> [<id>].mp4` / `.mp3`, znaki niedozwolone wyciete. Na timeline nic
 nie trafia.

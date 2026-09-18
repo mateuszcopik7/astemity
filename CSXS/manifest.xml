@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="12.0" ExtensionBundleId="pl.mateusz.prtoolkit"
                    ExtensionBundleVersion="0.2.0"
-                   ExtensionBundleName="PR Toolkit"
+                   ExtensionBundleName="Astemity"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
     <Extension Id="pl.mateusz.prtoolkit.panel" Version="0.2.0"/>
@@ -31,7 +31,7 @@
         <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
         <UI>
           <Type>Panel</Type>
-          <Menu>PR Toolkit</Menu>
+          <Menu>Astemity</Menu>
           <Geometry><Size><Height>520</Height><Width>320</Width></Size>
             <MinSize><Height>300</Height><Width>260</Width></MinSize></Geometry>
         </UI>
