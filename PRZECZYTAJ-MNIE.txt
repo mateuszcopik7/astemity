@@ -1,0 +1,75 @@
+ASTEMITY - panel do Premiere Pro
+================================
+
+Reczna instalacja potrzebna tylko raz. Kolejne wersje panel pobiera sam
+(Menu > Panel > Sprawdz aktualizacje).
+
+
+1. INSTALACJA - WINDOWS
+-----------------------
+1. Rozpakuj zip. Folder astemity-X.Y.Z przenies w stale miejsce,
+   np. Dokumenty\Astemity. Nie zostawiaj go w Pobranych - panel moze
+   byc do niego podlinkowany.
+2. Zamknij Premiere.
+3. Dwuklik na install.bat. Okno pokaze "Gotowe" - nacisnij klawisz.
+4. Odpal Premiere: Okno > Rozszerzenia > Astemity.
+
+Klucz Groq (Napisy): w folderze panelu skopiuj .env.example jako .env
+i wpisz klucz. Folder panelu:
+  - install.bat zrobil link  -> folder z punktu 1,
+  - install.bat zrobil kopie -> %APPDATA%\Adobe\CEP\extensions\pl.mateusz.prtoolkit
+  Aktualizacje nie ruszaja pliku .env.
+
+Programy zewnetrzne (PowerShell albo Wiersz polecenia):
+  winget install Gyan.FFmpeg          Napisy, Auto-cut, YouTube
+  winget install yt-dlp.yt-dlp        YouTube
+  winget install DenoLand.Deno        YouTube, najwyzsze jakosci
+Po instalacji zrestartuj Premiere.
+
+
+2. INSTALACJA - MACOS
+---------------------
+1. Rozpakuj zip. Folder przenies w stale miejsce, np. ~/Documents/Astemity.
+2. Zamknij Premiere (Cmd+Q).
+3. Terminal:  bash ~/Documents/Astemity/install.sh copy
+4. Odpal Premiere: Okno > Rozszerzenia > Astemity.
+
+Programy zewnetrzne:  brew install ffmpeg yt-dlp deno
+
+
+3. TOKEN GITHUB (do aktualizacji, raz)
+--------------------------------------
+Repo z panelem jest prywatne. Panel potrzebuje tokenu tylko do odczytu.
+
+1. github.com - zaloguj sie na konto mateuszcopik7.
+2. Zdjecie profilowe (prawy gorny rog) > Settings.
+3. Na dole lewego menu: Developer settings.
+4. Personal access tokens > Fine-grained tokens > Generate new token.
+5. Wypelnij:
+   - Token name:         Astemity <nazwa komputera>
+   - Expiration:         najdluzszy dostepny termin
+   - Resource owner:     mateuszcopik7
+   - Repository access:  Only select repositories > astemity
+   - Permissions > Repository permissions > Contents: Read-only
+     (Metadata: Read-only dodaje sie sam). Nic wiecej.
+6. Generate token. Skopiuj go od razu - GitHub pokazuje go tylko raz.
+7. Premiere > Astemity > Menu, sekcja Panel: wklej token w pole
+   "Token GitHub" > Zapisz. Panel od razu sprawdzi aktualizacje.
+
+Token lezy tylko na tym komputerze:
+  Windows:  %APPDATA%\pr-toolkit\update.json
+  macOS:    ~/Library/Application Support/pr-toolkit/update.json
+Kazdy komputer moze miec wlasny token - latwiej wtedy odebrac dostep.
+Token wygasl albo zly: "Sprawdz aktualizacje" pokaze blad 401.
+Wtedy nowy token (kroki 1-7).
+
+
+4. AKTUALIZACJA
+---------------
+Przy starcie panel po cichu pyta GitHub o nowa wersje. Jest nowa:
+u gory menu pasek "Jest X.Y.Z - Aktualizuj". Klik > pobranie ok. 50 MB >
+"Zaktualizowano - zrestartuj Premiere". Do restartu dziala stara wersja.
+
+Zachowane przy aktualizacji: .env, zestawy efektow, presety Grid,
+ustawienia paneli. Pliki usuniete w nowej wersji zostaja na dysku -
+nie przeszkadzaja.

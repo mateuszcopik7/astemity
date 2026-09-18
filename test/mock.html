@@ -12,6 +12,10 @@
     <img class="logo" src="../LOGO.png" alt="Astemity">
     <p class="tagline">Wszystko czego potrzebujesz</p>
   </header>
+  <div id="upBar" class="upBar" hidden>
+    <span id="upText">Jest nowa wersja</span>
+    <button id="upGo" class="tinted">Aktualizuj</button>
+  </div>
   <main class="menuMain">
     <h2 class="menuGroup">Narzedzia</h2>
     <div class="menuList">
@@ -114,6 +118,18 @@
       </span>
       <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
     </button>
+    </div>
+    <h2 class="menuGroup">Panel</h2>
+    <div class="card stack">
+      <div class="upRow">
+        <span>Wersja <b id="upVer">?</b></span>
+        <button id="upCheck" class="plain small">Sprawdz aktualizacje</button>
+      </div>
+      <div id="upTokenRow" class="field row">
+        <input type="password" id="upToken" placeholder="Token GitHub (github_pat_...)" spellcheck="false" autocomplete="off">
+        <button id="upSave" class="tinted">Zapisz</button>
+      </div>
+      <div id="upStatus" class="status"></div>
     </div>
   </main>
 </div>
@@ -924,6 +940,8 @@
 <script src="../js/youtube-ui.js"></script>
 <script src="../js/sets.js"></script>
 <script src="../js/sets-ui.js"></script>
+<script src="../js/update.js"></script>
+<script src="../js/update-ui.js"></script>
 <script src="../js/main.js"></script>
   <script src="./drag-probe.js"></script>
 </body>

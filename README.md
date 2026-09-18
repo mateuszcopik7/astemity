@@ -618,6 +618,29 @@ yt-dlp moze nie widziec najwyzszych jakosci.
 Logika w `js/youtube.js` (testy `node test/test-youtube.js`, na zywo
 `YT_LIVE=1 node test/test-youtube.js`). Decyzje i pomiary: `CLAUDE.md`.
 
+## Aktualizacje
+
+Menu > Panel: wersja z manifestu, "Sprawdz aktualizacje", pole tokenu GitHub.
+Przy starcie panel po cichu pyta `releases/latest` prywatnego repo
+`mateuszcopik7/astemity`. Nowsza wersja = pasek u gory menu "Jest X.Y.Z -
+Aktualizuj". Klik: pobranie zipa, rozpakowanie, kopia na folder panelu,
+sprawdzenie wersji w manifescie, komunikat o restarcie Premiere.
+
+- Token fine-grained (tylko to repo, Contents: read-only) w
+  `CEP.configDir()/update.json`. Do curl idzie plikiem `-K`, nie argumentem.
+- Plik z wydania w dwoch krokach: z tokenem bez `-L` (tylko adres 302),
+  potem bez tokenu po podpisany adres. Token nie wychodzi poza api.github.com.
+- Rozpakowanie: `ditto -x -k` / `tar -xf` (Windows 10 1803+). Kopia: `ditto` /
+  `robocopy /E /XF .env` (kod 0-7 = sukces). Nic nie jest usuwane.
+- Folder panelu z `.git` (ten Mac, link do folderu roboczego): updater wylaczony,
+  zero zapytan do GitHuba.
+- Wydanie: `tools/release.sh X.Y.Z "notatki"` - testy, wersja w manifescie,
+  commit, tag, zip z tagu (bez `test/`, `tools/`, `CLAUDE.md`), push,
+  `gh release create`. Tylko swiadomie, na slowo.
+
+Instrukcja dla drugiego komputera (instalacja, token klik po kliku):
+`PRZECZYTAJ-MNIE.txt`, jest w zipie.
+
 ## Szkice (na wzor rozszerzen blinkl.io)
 
 Menu > Szkice. Odczyt i analiza dzialaja, kroki czekajace na decyzje sa
@@ -672,6 +695,10 @@ komend Premiere), Marker Stills (strona 404, do zrobienia przez QE
     js/autocut-ui.js  ekran Auto-cut: eksport, ffmpeg, podglad liczb, ciecie
     js/youtube.js  logika YouTube: link, argumenty yt-dlp i ffmpeg, postep, nazwy
     js/youtube-ui.js  ekran YouTube: podglad, kolejka, pobieranie, import
+    js/update.js   logika aktualizacji: wersje, wydanie, argumenty curl/tar/ditto/robocopy
+    js/update-ui.js  pasek aktualizacji, przycisk, token (menu > Panel)
+    tools/release.sh  wydanie nowej wersji na GitHub
+    PRZECZYTAJ-MNIE.txt  instalacja na innym komputerze + token GitHub
     .env           klucz GROQ_API_KEY (wzor: .env.example, nie trafia do repo)
     tools/build-emoji.js  generator listy emoji z tools/cache/{pl,en}.json
     bin/clipboard.js  JXA - odczyt schowka macOS (pliki / obraz -> PNG)
@@ -694,6 +721,10 @@ komend Premiere), Marker Stills (strona 404, do zrobienia przez QE
                    node test/test-platform.js - macOS i Windows: rozpoznanie
                                                 systemu, szukanie programow,
                                                 folder tymczasowy, sciezka panelu
+                   node test/test-update.js   - wersje, wydanie, argumenty, na
+                                                Macu prawdziwe ditto (zip, kopia,
+                                                .env zostaje); na zywo:
+                                                UPDATE_LIVE=1 GH_TOKEN=... node test/test-update.js
                    node test/make-mock.js     - przebuduj atrape po zmianie
                                                 index.html
                    w przegladarce na mock.html:
@@ -725,6 +756,9 @@ Z katalogu nadrzednego: `node tools/serve.js`.
   do konca nagrania), `fps`, `items`, `locked`, `fail` (komunikat zamiast
   odpowiedzi) i `applied` z lista zakresow, ktora poszla do ciecia.
   Atrapa wypisuje wykrycia w formacie `ametadata`, tak jak ffmpeg.
+  Aktualizacje: `MOCK.update` - `code` (np. `'401'`), `latest`, `size`;
+  `MOCK.setDev(true)` udaje folder z `.git` (przeladowuje). Token w atrapie:
+  dowolny `github_pat_` + 20 znakow.
   Sonda myszy blokuje prawdziwy kursor tylko na ekranie easingu - na Grid
   mozna klikac normalnie. Po zmianie index.html odswiez ja: `node test/make-mock.js`.
 

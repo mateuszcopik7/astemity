@@ -372,6 +372,16 @@
     };
   }
 
+  // Folder z zawartoscia. Bledy polykane - to sprzatanie.
+  function removeDir(p) {
+    var fs = node() && node()('fs');
+    if (!fs || !p) return;
+    try {
+      if (fs.rmSync) fs.rmSync(p, { recursive: true, force: true });
+      else fs.rmdirSync(p, { recursive: true });
+    } catch (e) {}
+  }
+
   // Przeniesienie pliku; miedzy dyskami rename nie dziala - wtedy kopia.
   function moveFile(a, b) {
     var fs = node() && node()('fs');
@@ -390,6 +400,6 @@
                homeDir: homeDir, configDir: configDir, makeDir: makeDir,
                writeText: writeText, readRange: readRange, readChunks: readChunks,
                presetLibrary: presetLibrary,
-               assetPath: assetPath, removeFile: removeFile,
+               assetPath: assetPath, removeFile: removeFile, removeDir: removeDir,
                stats: stats, busy: function () { return inFlight > 0; } };
 })(this);

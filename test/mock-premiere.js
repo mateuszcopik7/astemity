@@ -103,6 +103,40 @@
     imported: [],
     spawned: []
   };
+  /* Aktualizacje: udawany GitHub (curl), rozpakowanie i kopia.
+     MOCK.update.code = '401' - zly token, .latest - wersja na GitHubie,
+     .dev = true - folder roboczy z .git (ustaw i przeladuj). */
+  var upd = { code: '200', latest: '0.3.1', size: 52000000, dev: false };
+  try { upd.dev = localStorage.getItem('mock.updDev') === '1'; } catch (e) {}
+  var manifestOf = function (v) { return '<ExtensionManifest ExtensionBundleVersion="' + v + '">'; };
+  files[SYS.dir + '/CSXS/manifest.xml'] = manifestOf('0.3.0');
+  if (upd.dev) files[SYS.dir + '/.git'] = 'folder';
+  function fakeUpdate(file, args, steps) {
+    var o = args[args.indexOf('-o') + 1], joined = args.join(' '), i, src;
+    var slash = function (p) { return String(p).replace(/\\/g, '/'); };
+    if (/curl/.test(file) && /redirect_url/.test(joined)) {
+      files[o] = upd.code === '200' ? '' : '{"message":"Bad credentials"}';
+      steps.push(upd.code === '200' ? '302 https://objects.mock/astemity.zip?sig=1' : upd.code + ' ');
+    } else if (/curl/.test(file) && args.indexOf('-L') >= 0) {
+      for (i = 1; i <= 12; i++) steps.push((function (n) {
+        return function () { files[o] = { opusBytes: Math.round(upd.size * n / 12) }; };
+      })(i));
+    } else if (/curl/.test(file)) {
+      files[o] = upd.code === '200' ? JSON.stringify({ tag_name: 'v' + upd.latest, body: 'atrapa',
+        assets: [{ name: 'astemity-' + upd.latest + '.zip', size: upd.size,
+                   url: 'https://api.github.com/repos/mateuszcopik7/astemity/releases/assets/1' }] })
+        : '{"message":"Bad credentials"}';
+      steps.push(upd.code);
+    } else if (/tar\.exe$/.test(file) || args[0] === '-x') {
+      var dir = args[args.length - 1];
+      files[dir + '/astemity-' + upd.latest + '/CSXS/manifest.xml'] = manifestOf(upd.latest);
+    } else {                                   // ditto zrodlo cel / robocopy
+      src = slash(args[0]);
+      files[slash(args[1]) + '/CSXS/manifest.xml'] = files[src + '/CSXS/manifest.xml'];
+      return /robocopy/.test(file) ? 1 : 0;
+    }
+    return 0;
+  }
   var kids = {}, nextKid = 100;
   function fakeSpawn(file, args) {
     var pid = nextKid++, cbs = { out: {}, err: {}, me: {} }, timer = null, closed = false;
@@ -119,7 +153,9 @@
       delete kids[pid];
     }
     yt.spawned.push([file].concat(args).join(' '));
-    if (/taskkill/i.test(file)) {
+    if (/curl|tar\.exe$|ditto$|robocopy/.test(file)) {
+      code = fakeUpdate(file, args, steps);
+    } else if (/taskkill/i.test(file)) {
       var target = kids[Number(args[args.indexOf('/PID') + 1])];
       if (target) target.kill();
     } else if (/yt-dlp/.test(file) && args.indexOf('-J') >= 0) {
@@ -147,6 +183,7 @@
     setTimeout(function () {
       timer = setInterval(function () {
         var l = steps.shift();
+        if (typeof l === 'function') { l(); return; }
         if (l !== undefined) {
           if (cbs.out.data) cbs.out.data(l + '\n');
           var pf = /^PTFILE\|(.+)$/.exec(l);
@@ -222,6 +259,9 @@
         return { size: f && f.opusBytes ? f.opusBytes : String(f).length, mtimeMs: 1 };
       },
       unlinkSync: function (p) { delete files[p]; },
+      rmSync: function (p) {
+        Object.keys(files).forEach(function (k) { if (k === p || k.indexOf(p + '/') === 0) delete files[k]; });
+      },
       mkdirSync: function () {},
       writeFileSync: function (p, data) { files[p] = data; },
       readFileSync: function (p) {
@@ -381,6 +421,13 @@
 
   window.MOCK = {
     yt: yt,
+    update: upd,
+    files: files,
+    // MOCK.setDev(true) - folder roboczy z .git, przeladowuje panel.
+    setDev: function (on) {
+      try { localStorage.setItem('mock.updDev', on ? '1' : '0'); } catch (e) {}
+      location.reload();
+    },
     grid: grid,
     subs: subs,
     cut: cut,

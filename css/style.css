@@ -288,7 +288,7 @@ main { flex: 1; padding: 0.125rem var(--pad) 1rem; }
 .field.row input { flex: 1; }
 .field > label { font-size: 0.6875rem; color: var(--label-3); padding-left: 0.125rem; }
 
-input[type=text] {
+input[type=text], input[type=password] {
   width: 100%;
   font: inherit; color: var(--label);
   font-variant-numeric: tabular-nums;
@@ -299,7 +299,7 @@ input[type=text] {
   user-select: text;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
-input[type=text]:focus {
+input[type=text]:focus, input[type=password]:focus {
   outline: none;
   border-color: var(--accent-ink);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -856,6 +856,24 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
   :root { --edge: var(--hairline); --label-3: var(--label-2); }
   .card, input[type=text], .dd-trigger { border-color: var(--hairline); }
 }
+
+/* --- Aktualizacje --- */
+.upBar {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin: 0 var(--pad) 0.625rem; padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  font-size: 0.75rem; color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-radius: var(--r-card);
+}
+.upBar[hidden] { display: none; }
+#upText { flex: 1; min-width: 0; }
+.upRow { display: flex; align-items: center; justify-content: space-between;
+         font-size: 0.75rem; color: var(--label-2); padding-left: 0.125rem; }
+.upRow b { color: var(--label); font-weight: 600; font-variant-numeric: tabular-nums; }
+.upRow .plain.busy { pointer-events: none; animation: pulse 1s ease-in-out infinite; }
+.upRow .plain:disabled { color: var(--label-3); background: transparent; cursor: default; }
+#upStatus { margin-bottom: 0; }
+#upStatus:empty { display: none; }
 
 /* --- Zestawy Efektow --- */
 .pbDrop {

@@ -62,7 +62,18 @@ Sprawdzone w atrapie, nie w Premiere. Co poprawione i dlaczego:
 
 # Aktualizacje z GitHuba
 
-Ustalenia z wywiadu 2026-09-19. Status: SPECYFIKACJA, nie zbudowane.
+Ustalenia z wywiadu 2026-09-19. Zbudowane 2026-09-19. Sprawdzone:
+- `test/test-update.js` - logika bez sieci + prawdziwe ditto na Macu
+  (zip jak z release.sh, kopia na folder z `.env`: `.env` i stare pliki zostaja),
+- atrapa macOS i Windows: token, 401, pasek, pobranie z postepem, rozpakowanie,
+  kopia (robocopy kod 1 = sukces), sprzatanie temp, folder z `.git` = wylaczone,
+- paczka z `git archive`: 49 MB, bez `test/`, `tools/`, `.env`, `install.sh` z +x.
+Czeka na: pierwsze wydanie v0.3.0, token, test 0.3.0 -> 0.3.1 na Windowsie.
+
+Zmiana wzgledem planu: plik z wydania w dwoch krokach (z tokenem bez `-L`,
+potem podpisany adres bez tokenu) zamiast `curl -L` z tokenem. Stare curl
+(Windows 10 1803: 7.55) przekazywaly Authorization na inny host - token
+wyciekalby do S3, a S3 odrzuca zapytanie z dwoma metodami autoryzacji.
 
 ## Cel
 
@@ -128,13 +139,14 @@ podbija wersje w manifescie, buduje zip, commit + tag + push, `gh release create
 3. Ten Mac (folder z `.git`): brak paska, brak zapytan do GitHuba.
 4. Zly token: przycisk pokazuje czytelny blad, start panelu nie.
 
-## Pliki (plan)
+## Pliki
 
     js/update.js        czysta logika: wersje, wydanie, argumenty curl/rozpakowania/kopii
     js/update-ui.js     pasek, przycisk, pole tokenu
     tools/release.sh    wydanie: wersja, zip, tag, gh release
     .gitignore          .env, .DS_Store, tools/cache
     test/test-update.js testy logiki bez sieci
+    PRZECZYTAJ-MNIE.txt instalacja reczna, token klik po kliku (w zipie)
 
 ---
 
