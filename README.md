@@ -625,7 +625,9 @@ Przy starcie panel po cichu pyta `releases/latest` prywatnego repo
 `mateuszcopik7/astemity`. Nowsza wersja = pasek w menu > Panel, pod tokenem: "Jest X.Y.Z -
 Aktualizuj". Klik: pobranie zipa, rozpakowanie, kopia na folder panelu
 (kazdy etap z procentem w pasku),
-sprawdzenie wersji w manifescie, komunikat o restarcie Premiere.
+sprawdzenie wersji w manifescie, przycisk "Przeladuj" (`CEP.reload()`).
+Gdy manifest zmienil sie czyms poza wersja (`Update.manifestChanged`),
+zamiast przycisku komunikat o restarcie Premiere.
 
 - Token fine-grained (tylko to repo, Contents: read-only) w
   `CEP.configDir()/update.json`. Do curl idzie plikiem `-K`, nie argumentem.
@@ -757,7 +759,8 @@ Z katalogu nadrzednego: `node tools/serve.js`.
   do konca nagrania), `fps`, `items`, `locked`, `fail` (komunikat zamiast
   odpowiedzi) i `applied` z lista zakresow, ktora poszla do ciecia.
   Atrapa wypisuje wykrycia w formacie `ametadata`, tak jak ffmpeg.
-  Aktualizacje: `MOCK.update` - `code` (np. `'401'`), `latest`, `size`;
+  Aktualizacje: `MOCK.update` - `code` (np. `'401'`), `latest`, `size`,
+  `manifest` (true = nowa wersja zmienia manifest, wymaga restartu);
   `MOCK.setDev(true)` udaje folder z `.git` (przeladowuje). Token w atrapie:
   dowolny `github_pat_` + 20 znakow.
   Sonda myszy blokuje prawdziwy kursor tylko na ekranie easingu - na Grid

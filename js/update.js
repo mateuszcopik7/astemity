@@ -32,6 +32,16 @@
     return m && parse(m[1]) ? m[1] : null;
   }
 
+  /* Czy manifest rozni sie czyms poza wersja. Tak = Reload plugin nie
+     wystarczy (Premiere czyta manifest tylko przy starcie). */
+  function manifestChanged(a, b) {
+    function strip(xml) {
+      var v = manifestVersion(xml);
+      return v ? String(xml).split('"' + v + '"').join('""') : String(xml || '');
+    }
+    return strip(a) !== strip(b);
+  }
+
   function assetName(version) { return 'astemity-' + version + '.zip'; }
 
   /* Odpowiedz releases/latest -> { version, url, size, notes } albo
@@ -178,7 +188,7 @@
 
   root.Update = {
     REPO: REPO, API: API, KEEP: KEEP,
-    parse: parse, newer: newer, manifestVersion: manifestVersion, assetName: assetName,
+    parse: parse, newer: newer, manifestVersion: manifestVersion, manifestChanged: manifestChanged, assetName: assetName,
     release: release, tokenOk: tokenOk, curlConfig: curlConfig,
     checkArgs: checkArgs, redirectArgs: redirectArgs, downloadArgs: downloadArgs,
     parseRedirect: parseRedirect, httpError: httpError,

@@ -13,7 +13,8 @@
     dev: false,        // folder roboczy z .git - updater wylaczony
     latest: null,      // { version, url, size, notes } gdy jest nowsza
     busy: false,
-    done: false        // zainstalowano, czeka na restart Premiere
+    done: false,       // zainstalowano, czeka na Przeladuj
+    restart: false     // zmienil sie manifest - Przeladuj nie wystarczy
   };
 
   function ext() { return CEP.slash(CEP.extensionPath()); }
@@ -87,8 +88,12 @@
     var l = state.latest;
     el('upBar').hidden = !l && !state.done;
     if (state.done) {
-      el('upText').textContent = 'Zaktualizowano do ' + l.version + ' - ' + CEP.restartHint();
-      el('upGo').hidden = true;
+      el('upText').textContent = 'Zaktualizowano do ' + l.version +
+        (state.restart ? ' - ' + CEP.restartHint() : '');
+      el('upGo').textContent = 'Przeladuj';
+      el('upGo').classList.remove('busy');
+      el('upGo').disabled = false;
+      el('upGo').hidden = state.restart;
       return;
     }
     if (!l) return;
@@ -182,6 +187,10 @@
         return CEP.fileExists(d + '/CSXS/manifest.xml');
       })[0];
       if (!src) throw 'W zipie nie ma panelu (brak CSXS/manifest.xml).';
+      try {
+        state.restart = Update.manifestChanged(CEP.readText(ext() + '/CSXS/manifest.xml'),
+                                               CEP.readText(src + '/CSXS/manifest.xml'));
+      } catch (e) { state.restart = true; }
       return runCounted(Update.copyCmd(s, src, ext()), 'copy', 'Podmieniam pliki', total);
     }).then(function (r) {
       if (!Update.copyOk(s, r.code)) throw 'Kopia plikow nie wyszla (kod ' + r.code + '): ' + r.err;
@@ -190,7 +199,9 @@
       state.done = true;
       state.busy = false;
       showBar();
-      say('Zaktualizowano do ' + rel.version + '. Panel dziala na starej wersji do restartu Premiere.', 'ok');
+      say('Zaktualizowano do ' + rel.version + (state.restart
+        ? '. Zmienil sie manifest - ' + CEP.restartHint() + '.'
+        : '. Kliknij Przeladuj - panel wczyta nowa wersje.'), 'ok');
     }).catch(function (e) {
       clearInterval(timer);
       CEP.removeDir(dir);
@@ -224,7 +235,7 @@
   // ---------------------------------------------------------------
   state.current = CEP.available() ? currentVersion() : null;
   el('upVer').textContent = state.current || '?';
-  el('upGo').onclick = install;
+  el('upGo').onclick = function () { if (state.done) CEP.reload(); else install(); };
   el('upCheck').onclick = function () { checkNow(true); };
   el('upSave').onclick = saveToken;
   el('upToken').onkeydown = function (e) { if (e.key === 'Enter') saveToken(); };

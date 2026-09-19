@@ -105,8 +105,9 @@
   };
   /* Aktualizacje: udawany GitHub (curl), rozpakowanie i kopia.
      MOCK.update.code = '401' - zly token, .latest - wersja na GitHubie,
-     .dev = true - folder roboczy z .git (ustaw i przeladuj). */
-  var upd = { code: '200', latest: '0.3.1', size: 52000000, dev: false };
+     .dev = true - folder roboczy z .git (ustaw i przeladuj),
+     .manifest = true - nowa wersja zmienia manifest (wymaga restartu). */
+  var upd = { code: '200', latest: '0.3.1', size: 52000000, dev: false, manifest: false };
   try { upd.dev = localStorage.getItem('mock.updDev') === '1'; } catch (e) {}
   var manifestOf = function (v) { return '<ExtensionManifest ExtensionBundleVersion="' + v + '">'; };
   files[SYS.dir + '/CSXS/manifest.xml'] = manifestOf('0.3.0');
@@ -134,7 +135,7 @@
     } else if (/tar\.exe$/.test(file) || args.indexOf('-x') >= 0) {
       var dir = args[args.length - 1], win = /tar\.exe$/.test(file);
       for (i = 0; i < MOCK_FILES; i++) steps.push(win ? 'x astemity/f' + i + '.js' : 'copying file f' + i + '.js ... ');
-      files[dir + '/astemity-' + upd.latest + '/CSXS/manifest.xml'] = manifestOf(upd.latest);
+      files[dir + '/astemity-' + upd.latest + '/CSXS/manifest.xml'] = manifestOf(upd.latest) + (upd.manifest ? '<!-- nowe -->' : '');
     } else {                                   // ditto -V zrodlo cel / robocopy
       var rc = /robocopy/.test(file);
       src = slash(rc ? args[0] : args[1]);

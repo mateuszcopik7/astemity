@@ -68,7 +68,8 @@ Wtedy nowy token (kroki 1-7).
 ---------------
 Przy starcie panel po cichu pyta GitHub o nowa wersje. Jest nowa:
 w menu > Panel, pod tokenem, pasek "Jest X.Y.Z - Aktualizuj". Klik > pobranie ok. 50 MB >
-"Zaktualizowano - zrestartuj Premiere". Do restartu dziala stara wersja.
+"Zaktualizowano" > klik "Przeladuj" (albo "Reload plugin" na dole) = nowa wersja.
+Restart Premiere tylko gdy panel o to poprosi (zmiana manifestu).
 
 Zachowane przy aktualizacji: .env, zestawy efektow, presety Grid,
 ustawienia paneli. Pliki usuniete w nowej wersji zostaja na dysku -

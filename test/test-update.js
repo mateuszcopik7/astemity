@@ -23,6 +23,9 @@ check('nieczytelna nie jest nowsza', !U.newer('abc', '0.3.0') && !U.newer('0.4.0
 
 var manifest = fs.readFileSync(path.join(__dirname, '..', 'CSXS', 'manifest.xml'), 'utf8');
 check('wersja z prawdziwego manifestu', U.parse(U.manifestVersion(manifest)) !== null, U.manifestVersion(manifest));
+check('manifest: sama wersja inna = bez zmian',
+  !U.manifestChanged(manifest, manifest.split('"' + U.manifestVersion(manifest) + '"').join('"9.9.9"')));
+check('manifest: inna tresc = zmiana', U.manifestChanged(manifest, manifest.replace('</ExtensionManifest>', '<!-- x --></ExtensionManifest>')));
 check('manifest bez wersji = null', U.manifestVersion('<x/>') === null);
 
 console.log('Wydanie:');

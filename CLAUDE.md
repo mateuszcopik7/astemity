@@ -94,7 +94,9 @@ reczna jeszcze tylko raz: wersja 0.3.0, ktora ma juz updater.
 ## Wyjscie
 
 Pliki panelu podmienione w folderze, z ktorego Premiere go laduje
-(`CEP.extensionPath()`). Komunikat: "Zaktualizowano do X.Y.Z - zrestartuj Premiere".
+(`CEP.extensionPath()`). Komunikat "Zaktualizowano do X.Y.Z" i przycisk
+"Przeladuj" (`CEP.reload()` - host.jsx + strona). Od 0.3.4; wczesniej
+komunikat kazal restartowac Premiere.
 
 ## Przebieg
 
@@ -112,7 +114,11 @@ Pliki panelu podmienione w folderze, z ktorego Premiere go laduje
    Liczenie sprawdzone na prawdziwym zipie 0.3.1 na macOS (1953 = 1953);
    format linii `tar -v` / robocopy na Windowsie NIESPRAWDZONY na zywo -
    w najgorszym razie brak procentow, instalacja idzie dalej.
-4. Komunikat o restarcie. Panel nie restartuje Premiere sam.
+4. Przycisk "Przeladuj" zamiast restartu - sprawdzone na Windowsie
+   (0.3.3: Reload plugin wystarczyl). Wyjatek: manifest rozni sie czyms
+   poza wersja (`Update.manifestChanged`, stary vs nowy przed kopia) -
+   Premiere czyta manifest tylko przy starcie, wiec wtedy komunikat o
+   restarcie i bez przycisku. Blad odczytu = restart (bezpieczniej).
 
 Wydanie nowej wersji: na slowo uzytkownika. Skrypt `tools/release.sh`
 podbija wersje w manifescie, buduje zip, commit + tag + push, `gh release create`.
@@ -141,7 +147,7 @@ podbija wersje w manifescie, buduje zip, commit + tag + push, `gh release create
 ## Kryterium sukcesu
 
 1. Windows z 0.3.0: po wydaniu 0.3.1 panel po starcie pokazuje pasek,
-   jeden klik + restart Premiere = 0.3.1 w panelu.
+   jeden klik + Przeladuj = nowa wersja w panelu.
 2. `.env` z kluczem Groq, `sets.json` i presety Grid przezywaja aktualizacje.
 3. Ten Mac (folder z `.git`): brak paska, brak zapytan do GitHuba.
 4. Zly token: przycisk pokazuje czytelny blad, start panelu nie.
