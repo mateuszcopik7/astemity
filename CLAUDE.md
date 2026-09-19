@@ -100,7 +100,7 @@ Pliki panelu podmienione w folderze, z ktorego Premiere go laduje
 
 1. Start panelu: jedno ciche zapytanie o `releases/latest` (curl + token).
    Blad sieci lub brak tokenu = cisza, bez komunikatu przy starcie.
-2. Nowsza wersja niz w `CSXS/manifest.xml` = pasek u gory:
+2. Nowsza wersja niz w `CSXS/manifest.xml` = pasek w menu > Panel, pod tokenem (od 0.3.2; wczesniej u gory menu):
    "Jest 0.3.1 - Aktualizuj". Przycisk "Sprawdz aktualizacje" dziala zawsze
    i wtedy bledy sa pokazane wprost (401 = zly/wygasly token).
 3. Klik "Aktualizuj": zip do temp (curl), rozpakowanie (macOS `ditto -x -k`,

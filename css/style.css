@@ -864,7 +864,7 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
 /* --- Aktualizacje --- */
 .upBar {
   display: flex; align-items: center; gap: 0.5rem;
-  margin: 0 var(--pad) 0.625rem; padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
   font-size: 0.75rem; color: var(--accent-ink);
   background: var(--accent-soft);
   border-radius: var(--r-card);

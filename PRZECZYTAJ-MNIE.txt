@@ -67,7 +67,7 @@ Wtedy nowy token (kroki 1-7).
 4. AKTUALIZACJA
 ---------------
 Przy starcie panel po cichu pyta GitHub o nowa wersje. Jest nowa:
-u gory menu pasek "Jest X.Y.Z - Aktualizuj". Klik > pobranie ok. 50 MB >
+w menu > Panel, pod tokenem, pasek "Jest X.Y.Z - Aktualizuj". Klik > pobranie ok. 50 MB >
 "Zaktualizowano - zrestartuj Premiere". Do restartu dziala stara wersja.
 
 Zachowane przy aktualizacji: .env, zestawy efektow, presety Grid,
