@@ -33,7 +33,8 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 
 | Ekran | Stan |
 |---|---|
-| Easing, Wklejanie, Szkice | dziala |
+| Easing, Wklejanie | dziala |
+| Szkice (Rozdzialy, Beaty, Eksport shortow, SFX) | w budowie; karty w menu wyszarzone (`disabled`), nie da sie wejsc. Odblokowanie: usun `disabled` z karty w index.html |
 | Napisy (Groq + SRT) | dziala, sprawdzone w Premiere 2026 na macOS |
 | Auto-cut | dziala, sprawdzone w Premiere 2026 na macOS |
 | Emoji | dziala; od 2026-09-18 obrazki z paczki PNG, nie z czcionki |

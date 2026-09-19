@@ -501,7 +501,10 @@
   buildMine();
   if (!restoreLast()) selectCurve('Smooth', Easing.presets.smooth.bezier, null);
   showDensity(null);
-  showScreen(load(SCREEN_KEY, 'menu'));
+  var last = load(SCREEN_KEY, 'menu');
+  // ekran w budowie zapamietany sprzed wylaczenia - wracamy do menu
+  if (document.querySelector('.menuCard[data-go="' + last + '"]:disabled')) last = 'menu';
+  showScreen(last);
 
   [].forEach.call(document.querySelectorAll('[data-go]'), function (b) {
     b.onclick = function () { showScreen(b.dataset.go); };

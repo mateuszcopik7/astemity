@@ -479,6 +479,10 @@ pre {
         stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
         transition: transform 200ms var(--ease), stroke 120ms ease; }
 .menuCard:hover .chev { stroke: var(--label-2); transform: translateX(2px); }
+/* ekrany w budowie: widoczne w menu, ale nie da sie wejsc */
+.menuCard:disabled { opacity: .4; cursor: default; }
+.menuCard:disabled:hover, .menuCard:disabled:active { background: transparent; }
+.menuCard:disabled .chev { visibility: hidden; }
 
 /* Wejscie na ekran: z prawej (w glab), powrot do menu: z lewej. */
 .screen.enter { animation: pushIn 340ms var(--ease) both; }
