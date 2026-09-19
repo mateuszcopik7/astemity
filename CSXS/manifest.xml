@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="12.0" ExtensionBundleId="pl.mateusz.prtoolkit"
-                   ExtensionBundleVersion="0.3.2"
+                   ExtensionBundleVersion="0.3.3"
                    ExtensionBundleName="Astemity"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="pl.mateusz.prtoolkit.panel" Version="0.3.2"/>
+    <Extension Id="pl.mateusz.prtoolkit.panel" Version="0.3.3"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
