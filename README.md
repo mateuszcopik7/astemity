@@ -623,7 +623,8 @@ Logika w `js/youtube.js` (testy `node test/test-youtube.js`, na zywo
 Menu > Panel: wersja z manifestu, "Sprawdz aktualizacje", pole tokenu GitHub.
 Przy starcie panel po cichu pyta `releases/latest` prywatnego repo
 `mateuszcopik7/astemity`. Nowsza wersja = pasek w menu > Panel, pod tokenem: "Jest X.Y.Z -
-Aktualizuj". Klik: pobranie zipa, rozpakowanie, kopia na folder panelu,
+Aktualizuj". Klik: pobranie zipa, rozpakowanie, kopia na folder panelu
+(kazdy etap z procentem w pasku),
 sprawdzenie wersji w manifescie, komunikat o restarcie Premiere.
 
 - Token fine-grained (tylko to repo, Contents: read-only) w

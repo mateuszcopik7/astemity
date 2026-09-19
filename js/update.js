@@ -111,9 +111,40 @@
   // ---------------------------------------------------------------
   /* { file, args } do uruchomienia. sys: { win, systemRoot }.
      macOS: ditto na kazdym systemie. Windows: tar (bsdtar) od 10 1803. */
+  /* -v / -V: kazdy plik to linia na wyjsciu - z tego licznik postepu. */
   function unzipCmd(sys, zip, dir) {
-    if (sys.win) return { file: winBin(sys, 'tar.exe'), args: ['-xf', zip, '-C', dir] };
-    return { file: '/usr/bin/ditto', args: ['-x', '-k', zip, dir] };
+    if (sys.win) return { file: winBin(sys, 'tar.exe'), args: ['-xvf', zip, '-C', dir] };
+    return { file: '/usr/bin/ditto', args: ['-V', '-x', '-k', zip, dir] };
+  }
+
+  // Lista zipa (tar czyta zip na obu systemach) - ile plikow do postepu.
+  function listCmd(sys, zip) {
+    return { file: sys.win ? winBin(sys, 'tar.exe') : '/usr/bin/tar', args: ['-tf', zip] };
+  }
+
+  /* Liczba plikow w liscie z tar -tf. Foldery koncza sie ukosnikiem.
+     Metadane macOS (._plik) ditto wchlania bez linii - nie licza sie. */
+  function countFiles(listing) {
+    return String(listing).split(/\r?\n/).filter(function (l) {
+      l = l.trim();
+      return l && !/[\/\\]$/.test(l) && !/(^|[\/\\])\._/.test(l);
+    }).length;
+  }
+
+  /* Czy linia z rozpakowania / kopii oznacza jeden plik.
+     macOS ditto -V: "copying file ...". Windows tar -v: "x sciezka"
+     (bez folderow). robocopy bez /NFL: kazda niepusta linia to plik. */
+  function isFileLine(sys, step, line) {
+    var l = String(line).trim();
+    if (!l) return false;
+    if (!sys.win) return /^copying file /.test(l);
+    if (step === 'unzip') return /^x /.test(l) && !/[\/\\]$/.test(l);
+    return true;
+  }
+
+  // Procent 0-99: 100 dopiero po sprawdzeniu wyniku.
+  function percent(done, total) {
+    return total > 0 ? Math.min(99, Math.floor(done / total * 100)) : 0;
   }
 
   /* Kopia na folder panelu. Nadpisuje, niczego nie usuwa. robocopy /XF
@@ -122,9 +153,9 @@
     if (sys.win) {
       return { file: winBin(sys, 'robocopy.exe'),
                args: [winPath(src), winPath(dst), '/E', '/XF'].concat(KEEP)
-                       .concat(['/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:1']) };
+                       .concat(['/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:1']) };
     }
-    return { file: '/usr/bin/ditto', args: [src, dst] };
+    return { file: '/usr/bin/ditto', args: ['-V', src, dst] };
   }
 
   // robocopy: 0-7 = sukces (1 = cos skopiowano), 8+ = blad.
@@ -151,7 +182,8 @@
     release: release, tokenOk: tokenOk, curlConfig: curlConfig,
     checkArgs: checkArgs, redirectArgs: redirectArgs, downloadArgs: downloadArgs,
     parseRedirect: parseRedirect, httpError: httpError,
-    unzipCmd: unzipCmd, copyCmd: copyCmd, copyOk: copyOk, sourceCandidates: sourceCandidates
+    unzipCmd: unzipCmd, listCmd: listCmd, countFiles: countFiles, isFileLine: isFileLine,
+    percent: percent, copyCmd: copyCmd, copyOk: copyOk, sourceCandidates: sourceCandidates
   };
   if (typeof module !== 'undefined') module.exports = root.Update;
 })(this);

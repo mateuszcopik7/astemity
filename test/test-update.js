@@ -74,11 +74,11 @@ check('500 z trescia', U.httpError('500', '{"message":"boom"}') === 'GitHub HTTP
 console.log('Rozpakowanie i kopia:');
 var mac = { win: false }, win = { win: true, systemRoot: 'C:\\Windows' };
 var uz = U.unzipCmd(mac, '/t/a.zip', '/t/x');
-check('mac: ditto -x -k', uz.file === '/usr/bin/ditto' && uz.args.join(' ') === '-x -k /t/a.zip /t/x');
+check('mac: ditto -x -k', uz.file === '/usr/bin/ditto' && uz.args.join(' ') === '-V -x -k /t/a.zip /t/x');
 uz = U.unzipCmd(win, 'C:/T/a.zip', 'C:/T/x');
-check('win: tar z System32', uz.file === 'C:/Windows/System32/tar.exe' && uz.args.join(' ') === '-xf C:/T/a.zip -C C:/T/x', uz.file);
+check('win: tar z System32', uz.file === 'C:/Windows/System32/tar.exe' && uz.args.join(' ') === '-xvf C:/T/a.zip -C C:/T/x', uz.file);
 var cm = U.copyCmd(mac, '/t/x/astemity-0.3.1', '/ext');
-check('mac: ditto zrodlo cel', cm.file === '/usr/bin/ditto' && cm.args.join(' ') === '/t/x/astemity-0.3.1 /ext');
+check('mac: ditto zrodlo cel', cm.file === '/usr/bin/ditto' && cm.args.join(' ') === '-V /t/x/astemity-0.3.1 /ext');
 cm = U.copyCmd(win, 'C:/T/x/astemity-0.3.1/', 'C:/Users/u/AppData/Roaming/Adobe/CEP/extensions/pl.mateusz.prtoolkit');
 check('win: robocopy z backslashami, bez ukosnika na koncu', cm.args[0] === 'C:\\T\\x\\astemity-0.3.1' &&
       cm.args[1] === 'C:\\Users\\u\\AppData\\Roaming\\Adobe\\CEP\\extensions\\pl.mateusz.prtoolkit', cm.args.slice(0, 2));
@@ -87,6 +87,16 @@ check('win: robocopy bez /MIR i /PURGE (nic nie usuwa)', cm.args.indexOf('/MIR')
 check('robocopy 0,1,3,7 = ok', [0, 1, 3, 7].every(function (c) { return U.copyOk(win, c); }));
 check('robocopy 8,16,-1 = blad', [8, 16, -1].every(function (c) { return !U.copyOk(win, c); }));
 check('ditto tylko 0 = ok', U.copyOk(mac, 0) && !U.copyOk(mac, 1));
+check('win: robocopy wypisuje pliki (bez /NFL)', cm.args.indexOf('/NFL') < 0 && cm.args.indexOf('/NDL') >= 0);
+check('lista: tar -tf na obu', U.listCmd(mac, '/a.zip').file === '/usr/bin/tar' &&
+      U.listCmd(win, 'C:/a.zip').file === 'C:/Windows/System32/tar.exe' && U.listCmd(win, 'C:/a.zip').args[0] === '-tf');
+check('liczba plikow bez folderow i ._', U.countFiles('a/\na/x.txt\r\na/b/\na/b/y.png\na/._x.txt\n._a\n') === 2);
+check('mac: linia ditto = plik', U.isFileLine(mac, 'copy', 'copying file ./x.txt ... ') &&
+      !U.isFileLine(mac, 'copy', '1 bytes for ./x.txt') && !U.isFileLine(mac, 'unzip', '>>> Copying a.zip'));
+check('win: tar -v bez folderow', U.isFileLine(win, 'unzip', 'x a/x.txt') && !U.isFileLine(win, 'unzip', 'x a/b/'));
+check('win: robocopy niepusta linia', U.isFileLine(win, 'copy', '\t    New File  \t\t  12\tC:\\x\\a.js') && !U.isFileLine(win, 'copy', '  '));
+check('procent 0-99', U.percent(0, 10) === 0 && U.percent(5, 10) === 50 && U.percent(10, 10) === 99 &&
+      U.percent(3, 0) === 0 && U.percent(12, 10) === 99);
 check('zrodlo: folder z wersja, potem korzen', U.sourceCandidates('/t/x', '0.3.1').join('|') === '/t/x/astemity-0.3.1|/t/x');
 
 /* Prawdziwe ditto na macOS: zip jak z release.sh, rozpakowanie, kopia na
@@ -106,17 +116,25 @@ if (process.platform === 'darwin') {
   fs.writeFileSync(path.join(ext, 'js', 'usuniety.js'), 'stary plik');
   fs.writeFileSync(path.join(ext, '.env'), 'GROQ_API_KEY=tajny');
   var zip = path.join(tmp, 'astemity-0.3.1.zip');
-  cp.execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', pkg, zip]);
+  // jak release.sh: zip -X, bez metadanych macOS
+  cp.execFileSync('/usr/bin/zip', ['-qr', '-X', zip, 'astemity-0.3.1'], { cwd: path.join(tmp, 'pkg') });
   fs.mkdirSync(x);
+  var lc = U.listCmd(mac, zip), total = U.countFiles(cp.execFileSync(lc.file, lc.args, { encoding: 'utf8' }));
+  check('lista zipa: 2 pliki', total === 2, total);
   uz = U.unzipCmd(mac, zip, x);
-  cp.execFileSync(uz.file, uz.args);
+  var ur = cp.spawnSync(uz.file, uz.args, { encoding: 'utf8' });
+  var lines = function (r) { return (r.stdout + '\n' + r.stderr).split('\n'); };
+  var un = lines(ur).filter(function (l) { return U.isFileLine(mac, 'unzip', l); }).length;
+  check('rozpakowanie: tyle linii-plikow co w liscie', un === total, un);
   var src = U.sourceCandidates(x, '0.3.1').filter(function (d) {
     return fs.existsSync(path.join(d, 'CSXS', 'manifest.xml'));
   })[0];
   check('panel znaleziony w rozpakowanym zipie', src === path.join(x, 'astemity-0.3.1'), src);
   cm = U.copyCmd(mac, src, ext);
-  var res = cp.spawnSync(cm.file, cm.args);
+  var res = cp.spawnSync(cm.file, cm.args, { encoding: 'utf8' });
   check('ditto kod 0', U.copyOk(mac, res.status), res.status);
+  var cn = lines(res).filter(function (l) { return U.isFileLine(mac, 'copy', l); }).length;
+  check('kopia: tyle linii-plikow co w liscie', cn === total, cn);
   check('nowa wersja w manifescie', U.manifestVersion(fs.readFileSync(path.join(ext, 'CSXS', 'manifest.xml'), 'utf8')) === '0.3.1');
   check('plik podmieniony', fs.readFileSync(path.join(ext, 'js', 'main.js'), 'utf8') === 'nowy');
   check('.env przetrwal', fs.readFileSync(path.join(ext, '.env'), 'utf8') === 'GROQ_API_KEY=tajny');

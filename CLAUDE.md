@@ -103,9 +103,15 @@ Pliki panelu podmienione w folderze, z ktorego Premiere go laduje
 2. Nowsza wersja niz w `CSXS/manifest.xml` = pasek w menu > Panel, pod tokenem (od 0.3.2; wczesniej u gory menu):
    "Jest 0.3.1 - Aktualizuj". Przycisk "Sprawdz aktualizacje" dziala zawsze
    i wtedy bledy sa pokazane wprost (401 = zly/wygasly token).
-3. Klik "Aktualizuj": zip do temp (curl), rozpakowanie (macOS `ditto -x -k`,
-   Windows `tar -xf`), kopia na folder panelu (macOS `ditto`, Windows
-   `robocopy /E`) z pominieciem `.env`. Sprzatanie temp.
+3. Klik "Aktualizuj": zip do temp (curl), rozpakowanie (macOS `ditto -V -x -k`,
+   Windows `tar -xvf`), kopia na folder panelu (macOS `ditto -V`, Windows
+   `robocopy /E` bez `/NFL`) z pominieciem `.env`. Sprzatanie temp.
+   Postep rozpakowania i kopii w %: liczba plikow z `tar -tf` wobec linii
+   plikow z wyjscia programu (`Update.isFileLine`). Powod: na Windowsie
+   kopia ~2000 plikow trwala dlugo bez znaku zycia - wygladalo na zaciecie.
+   Liczenie sprawdzone na prawdziwym zipie 0.3.1 na macOS (1953 = 1953);
+   format linii `tar -v` / robocopy na Windowsie NIESPRAWDZONY na zywo -
+   w najgorszym razie brak procentow, instalacja idzie dalej.
 4. Komunikat o restarcie. Panel nie restartuje Premiere sam.
 
 Wydanie nowej wersji: na slowo uzytkownika. Skrypt `tools/release.sh`

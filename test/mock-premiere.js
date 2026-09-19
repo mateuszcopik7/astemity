@@ -111,6 +111,7 @@
   var manifestOf = function (v) { return '<ExtensionManifest ExtensionBundleVersion="' + v + '">'; };
   files[SYS.dir + '/CSXS/manifest.xml'] = manifestOf('0.3.0');
   if (upd.dev) files[SYS.dir + '/.git'] = 'folder';
+  var MOCK_FILES = 40;                         // pliki w zipie atrapy - krokami, zeby widac bylo %
   function fakeUpdate(file, args, steps) {
     var o = args[args.indexOf('-o') + 1], joined = args.join(' '), i, src;
     var slash = function (p) { return String(p).replace(/\\/g, '/'); };
@@ -127,13 +128,19 @@
                    url: 'https://api.github.com/repos/mateuszcopik7/astemity/releases/assets/1' }] })
         : '{"message":"Bad credentials"}';
       steps.push(upd.code);
-    } else if (/tar\.exe$/.test(file) || args[0] === '-x') {
-      var dir = args[args.length - 1];
+    } else if (args[0] === '-tf') {            // lista zipa: foldery + pliki
+      steps.push('astemity-' + upd.latest + '/');
+      for (i = 0; i < MOCK_FILES; i++) steps.push('astemity-' + upd.latest + '/f' + i + '.js');
+    } else if (/tar\.exe$/.test(file) || args.indexOf('-x') >= 0) {
+      var dir = args[args.length - 1], win = /tar\.exe$/.test(file);
+      for (i = 0; i < MOCK_FILES; i++) steps.push(win ? 'x astemity/f' + i + '.js' : 'copying file f' + i + '.js ... ');
       files[dir + '/astemity-' + upd.latest + '/CSXS/manifest.xml'] = manifestOf(upd.latest);
-    } else {                                   // ditto zrodlo cel / robocopy
-      src = slash(args[0]);
-      files[slash(args[1]) + '/CSXS/manifest.xml'] = files[src + '/CSXS/manifest.xml'];
-      return /robocopy/.test(file) ? 1 : 0;
+    } else {                                   // ditto -V zrodlo cel / robocopy
+      var rc = /robocopy/.test(file);
+      src = slash(rc ? args[0] : args[1]);
+      for (i = 0; i < MOCK_FILES; i++) steps.push(rc ? '\t    New File  \t\t  12\tf' + i + '.js' : 'copying file ./f' + i + '.js ... ');
+      files[slash(rc ? args[1] : args[2]) + '/CSXS/manifest.xml'] = files[src + '/CSXS/manifest.xml'];
+      return rc ? 1 : 0;
     }
     return 0;
   }
@@ -153,7 +160,7 @@
       delete kids[pid];
     }
     yt.spawned.push([file].concat(args).join(' '));
-    if (/curl|tar\.exe$|ditto$|robocopy/.test(file)) {
+    if (/curl|tar\.exe$|\/tar$|ditto$|robocopy/.test(file)) {
       code = fakeUpdate(file, args, steps);
     } else if (/taskkill/i.test(file)) {
       var target = kids[Number(args[args.indexOf('/PID') + 1])];

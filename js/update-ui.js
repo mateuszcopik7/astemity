@@ -41,8 +41,11 @@
 
   /* Program do konca: { code, out, err }. spawn zamiast exec, bo robocopy
      konczy sie kodem 1 przy sukcesie, a exec traktuje to jak blad. */
-  function run(file, args) {
-    var out = [], p = CEP.spawn(file, args, { onLine: function (l, k) { if (k === 'out') out.push(l); } });
+  function run(file, args, onLine) {
+    var out = [], p = CEP.spawn(file, args, { onLine: function (l, k) {
+      if (k === 'out') out.push(l);
+      if (onLine) onLine(l, k);
+    } });
     if (p.error) return Promise.reject(p.error);
     return p.done.then(function (r) {
       return { code: r.code, out: out.join('\n'), err: String(r.err || '').trim().split('\n').pop() };
@@ -116,10 +119,23 @@
   // ---------------------------------------------------------------
   function barText(t) { el('upText').textContent = t; }
 
+  /* Rozpakowanie / kopia z procentem: licznik linii-plikow z wyjscia
+     programu wobec liczby plikow w zipie. Tekst tylko przy zmianie %. */
+  function runCounted(c, step, label, total) {
+    var s = sys(), n = 0, last = -1;
+    barText(label + '...');
+    return run(c.file, c.args, function (l) {
+      var p;
+      if (!Update.isFileLine(s, step, l)) return;
+      p = Update.percent(++n, total);
+      if (total && p !== last) { last = p; barText(label + ' - ' + p + '%'); }
+    });
+  }
+
   /* Pobranie w dwoch krokach (patrz Update.redirectArgs), rozpakowanie,
      kopia na folder panelu, sprawdzenie wersji w manifescie. */
   function install() {
-    var rel = state.latest, token, bin, s, dir, conf, zip, xdir, timer = null;
+    var rel = state.latest, token, bin, s, dir, conf, zip, xdir, timer = null, total = 0;
     if (!rel || state.busy) return;
     token = readToken(); bin = curlPath(); s = sys(); dir = tmpDir();
     conf = dir + '/c.conf'; zip = dir + '/' + Update.assetName(rel.version); xdir = dir + '/x';
@@ -152,19 +168,21 @@
       if (r.code !== 0) throw 'Pobieranie przerwane: ' + (r.err || 'curl ' + r.code);
       if (rel.size && CEP.stat(zip).size !== rel.size) throw 'Pobrany plik ma zly rozmiar - sprobuj jeszcze raz.';
       barText('Rozpakowuje...');
-      CEP.makeDir(xdir);
-      c = Update.unzipCmd(s, zip, xdir);
+      c = Update.listCmd(s, zip);
       return run(c.file, c.args);
     }).then(function (r) {
-      var src, c;
+      // Brak listy = brak procentow, ale instalacja idzie dalej.
+      total = r.code === 0 ? Update.countFiles(r.out) : 0;
+      CEP.makeDir(xdir);
+      return runCounted(Update.unzipCmd(s, zip, xdir), 'unzip', 'Rozpakowuje', total);
+    }).then(function (r) {
+      var src;
       if (r.code !== 0) throw 'Rozpakowanie nie wyszlo: ' + (r.err || 'kod ' + r.code);
       src = Update.sourceCandidates(xdir, rel.version).filter(function (d) {
         return CEP.fileExists(d + '/CSXS/manifest.xml');
       })[0];
       if (!src) throw 'W zipie nie ma panelu (brak CSXS/manifest.xml).';
-      barText('Podmieniam pliki...');
-      c = Update.copyCmd(s, src, ext());
-      return run(c.file, c.args);
+      return runCounted(Update.copyCmd(s, src, ext()), 'copy', 'Podmieniam pliki', total);
     }).then(function (r) {
       if (!Update.copyOk(s, r.code)) throw 'Kopia plikow nie wyszla (kod ' + r.code + '): ' + r.err;
       if (currentVersion() !== rel.version) throw 'Po kopii manifest nadal ma ' + currentVersion() + '.';
