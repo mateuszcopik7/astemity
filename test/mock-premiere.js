@@ -104,7 +104,7 @@
     spawned: []
   };
   /* Aktualizacje: udawany GitHub (curl), rozpakowanie i kopia.
-     MOCK.update.code = '401' - zly token, .latest - wersja na GitHubie,
+     MOCK.update.code = '403' - limit zapytan, .latest - wersja na GitHubie,
      .dev = true - folder roboczy z .git (ustaw i przeladuj),
      .manifest = true - nowa wersja zmienia manifest (wymaga restartu). */
   var upd = { code: '200', latest: '0.3.1', size: 52000000, dev: false, manifest: false };
@@ -114,20 +114,18 @@
   if (upd.dev) files[SYS.dir + '/.git'] = 'folder';
   var MOCK_FILES = 40;                         // pliki w zipie atrapy - krokami, zeby widac bylo %
   function fakeUpdate(file, args, steps) {
-    var o = args[args.indexOf('-o') + 1], joined = args.join(' '), i, src;
+    var o = args[args.indexOf('-o') + 1], i, src;
     var slash = function (p) { return String(p).replace(/\\/g, '/'); };
-    if (/curl/.test(file) && /redirect_url/.test(joined)) {
-      files[o] = upd.code === '200' ? '' : '{"message":"Bad credentials"}';
-      steps.push(upd.code === '200' ? '302 https://objects.mock/astemity.zip?sig=1' : upd.code + ' ');
-    } else if (/curl/.test(file) && args.indexOf('-L') >= 0) {
+    if (/curl/.test(file) && args.indexOf('-L') >= 0) {
       for (i = 1; i <= 12; i++) steps.push((function (n) {
         return function () { files[o] = { opusBytes: Math.round(upd.size * n / 12) }; };
       })(i));
     } else if (/curl/.test(file)) {
       files[o] = upd.code === '200' ? JSON.stringify({ tag_name: 'v' + upd.latest, body: 'atrapa',
         assets: [{ name: 'astemity-' + upd.latest + '.zip', size: upd.size,
-                   url: 'https://api.github.com/repos/mateuszcopik7/astemity/releases/assets/1' }] })
-        : '{"message":"Bad credentials"}';
+                   browser_download_url: 'https://github.com/mateuszcopik7/astemity-releases/releases/download/v'
+                     + upd.latest + '/astemity-' + upd.latest + '.zip' }] })
+        : '{"message":"API rate limit exceeded"}';
       steps.push(upd.code);
     } else if (args[0] === '-tf') {            // lista zipa: foldery + pliki
       steps.push('astemity-' + upd.latest + '/');

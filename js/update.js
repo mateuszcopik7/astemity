@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
 
-  var REPO = 'mateuszcopik7/astemity';
+  var REPO = 'mateuszcopik7/astemity-releases';
   var API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   // Tego pliku kopia nigdy nie dotyka - w nim klucz Groq.
   var KEEP = ['.env'];
@@ -45,7 +45,8 @@
   function assetName(version) { return 'astemity-' + version + '.zip'; }
 
   /* Odpowiedz releases/latest -> { version, url, size, notes } albo
-     { error }. url to adres API pliku (prywatne repo nie ma publicznego). */
+     { error }. Repo z wydaniami jest publiczne, wiec url to zwykly adres
+     pliku - curl bierze go jednym zapytaniem, bez tokenu. */
   function release(json) {
     var tag = json && json.tag_name, version, want, i, a;
     if (!parse(tag)) return { error: 'Wydanie bez numeru wersji (tag "' + (tag || '') + '").' };
@@ -53,8 +54,8 @@
     want = assetName(version);
     for (i = 0; i < (json.assets || []).length; i++) {
       a = json.assets[i];
-      if (a && a.name === want && a.url) {
-        return { version: version, url: a.url, size: Number(a.size) || 0,
+      if (a && a.name === want && a.browser_download_url) {
+        return { version: version, url: a.browser_download_url, size: Number(a.size) || 0,
                  notes: String(json.body || '').trim() };
       }
     }
@@ -62,56 +63,35 @@
   }
 
   // ---------------------------------------------------------------
-  // Token
-  // ---------------------------------------------------------------
-  // Fine-grained zaczyna sie od github_pat_, klasyczny od ghp_.
-  function tokenOk(t) {
-    return /^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(String(t || '').trim());
-  }
-
-  /* Naglowki ida plikiem konfiguracyjnym curl (-K), zeby token nie wisial
-     w argumentach widocznych dla calego systemu. */
-  function curlConfig(token, accept) {
-    return 'header = "Authorization: Bearer ' + String(token).trim() + '"\n' +
-           'header = "Accept: ' + accept + '"\n' +
-           'header = "X-GitHub-Api-Version: 2022-11-28"\n' +
-           'user-agent = "Astemity-updater"\n';
-  }
-
-  // ---------------------------------------------------------------
   // curl
   // ---------------------------------------------------------------
+  /* Naglowki do api.github.com. Repo publiczne - bez autoryzacji.
+     Limit GitHuba to 60 zapytan na godzine z jednego adresu IP, a panel
+     pyta raz przy starcie i raz na klikniecie. */
+  function apiHeaders() {
+    return ['-H', 'Accept: application/vnd.github+json',
+            '-H', 'X-GitHub-Api-Version: 2022-11-28',
+            '-H', 'User-Agent: Astemity-updater'];
+  }
+
   // Zapytanie o ostatnie wydanie. Na stdout sam kod HTTP.
-  function checkArgs(conf, out) {
-    return ['-sS', '--max-time', '20', '-K', conf, '-o', out, '-w', '%{http_code}', API];
+  function checkArgs(out) {
+    return ['-sS', '--max-time', '20'].concat(apiHeaders())
+             .concat(['-o', out, '-w', '%{http_code}', API]);
   }
 
-  /* Plik z prywatnego repo: API odpowiada 302 na podpisany adres na innym
-     hoscie. Krok 1 z tokenem BEZ -L - bierzemy tylko adres przekierowania.
-     Krok 2 bez tokenu. Token nie trafia poza api.github.com w zadnej
-     wersji curl (stare wersje przekazywaly Authorization dalej). */
-  function redirectArgs(conf, out, url) {
-    return ['-sS', '--max-time', '20', '-K', conf, '-o', out,
-            '-w', '%{http_code} %{redirect_url}', url];
-  }
-
+  /* Paczka z publicznego wydania: jeden curl z -L. Adres prowadzi na
+     inny host niz api.github.com, dlatego zadnych naglowkow. */
   function downloadArgs(url, zip) {
     return ['-sS', '-L', '--fail', '--max-time', '900', '-o', zip, url];
-  }
-
-  // "302 https://..." -> { code, url }.
-  function parseRedirect(out) {
-    var s = String(out || '').trim(), i = s.indexOf(' ');
-    return i < 0 ? { code: s, url: '' } : { code: s.slice(0, i), url: s.slice(i + 1).trim() };
   }
 
   // Kod HTTP i tresc odpowiedzi -> komunikat dla uzytkownika.
   function httpError(code, body) {
     var msg = '';
     try { msg = JSON.parse(body).message || ''; } catch (e) {}
-    if (code === '401') return 'Token nieprawidlowy albo wygasl. Wklej nowy.';
-    if (code === '403') return 'GitHub odmowil (403): token bez dostepu do repo albo limit zapytan. ' + msg;
-    if (code === '404') return 'Brak wydania albo token nie widzi repo ' + REPO + ' (404).';
+    if (code === '403' || code === '429') return 'GitHub kaze poczekac - limit zapytan z tego lacza (' + code + '). ' + msg;
+    if (code === '404') return 'Brak wydania w repo ' + REPO + ' (404).';
     if (code === '000' || !code) return 'Brak polaczenia z GitHubem.';
     return 'GitHub HTTP ' + code + (msg ? ': ' + msg : '');
   }
@@ -189,9 +169,8 @@
   root.Update = {
     REPO: REPO, API: API, KEEP: KEEP,
     parse: parse, newer: newer, manifestVersion: manifestVersion, manifestChanged: manifestChanged, assetName: assetName,
-    release: release, tokenOk: tokenOk, curlConfig: curlConfig,
-    checkArgs: checkArgs, redirectArgs: redirectArgs, downloadArgs: downloadArgs,
-    parseRedirect: parseRedirect, httpError: httpError,
+    release: release, apiHeaders: apiHeaders,
+    checkArgs: checkArgs, downloadArgs: downloadArgs, httpError: httpError,
     unzipCmd: unzipCmd, listCmd: listCmd, countFiles: countFiles, isFileLine: isFileLine,
     percent: percent, copyCmd: copyCmd, copyOk: copyOk, sourceCandidates: sourceCandidates
   };

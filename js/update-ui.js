@@ -1,5 +1,6 @@
-/* Aktualizacje z GitHuba: pasek "Jest X - Aktualizuj", przycisk
-   "Sprawdz aktualizacje" i pole tokenu na ekranie menu.
+/* Aktualizacje z GitHuba: pasek "Jest X - Aktualizuj" i przycisk
+   "Sprawdz aktualizacje" na ekranie menu. Repo z wydaniami jest
+   publiczne, wiec panel nie potrzebuje zadnego tokenu.
    Logika (wersje, argumenty curl/tar/ditto/robocopy) w update.js. */
 (function () {
   'use strict';
@@ -18,12 +19,6 @@
   };
 
   function ext() { return CEP.slash(CEP.extensionPath()); }
-  function tokenFile() { return CEP.configDir() + '/update.json'; }
-
-  function readToken() {
-    try { return String(JSON.parse(CEP.readText(tokenFile())).token || ''); }
-    catch (e) { return ''; }
-  }
 
   function currentVersion() {
     try { return Update.manifestVersion(CEP.readText(ext() + '/CSXS/manifest.xml')); }
@@ -63,15 +58,13 @@
   /* Zapytanie o ostatnie wydanie. Zwraca wydanie albo null (brak nowszej).
      Bledy leca jako tekst - przy starcie panelu sa polykane. */
   function check() {
-    var token = readToken(), bin = curlPath(), dir, conf, body;
-    if (!token) return Promise.reject('Wklej token GitHub ponizej.');
+    var bin = curlPath(), dir, body;
     if (!bin) return Promise.reject('Nie znalazlem programu curl.');
     if (!CEP.node()) return Promise.reject('Brak Node w panelu - ' + CEP.restartHint() + '.');
     dir = tmpDir();
-    conf = dir + '/c.conf';
     body = dir + '/latest.json';
-    CEP.writeText(conf, Update.curlConfig(token, 'application/vnd.github+json'));
-    return run(bin, Update.checkArgs(conf, body)).then(function (r) {
+    CEP.makeDir(dir);
+    return run(bin, Update.checkArgs(body)).then(function (r) {
       var code = r.out.replace(/\s/g, '').slice(-3), txt = '', rel;
       try { txt = CEP.readText(body); } catch (e) {}
       CEP.removeDir(dir);
@@ -137,36 +130,26 @@
     });
   }
 
-  /* Pobranie w dwoch krokach (patrz Update.redirectArgs), rozpakowanie,
-     kopia na folder panelu, sprawdzenie wersji w manifescie. */
+  /* Pobranie paczki, rozpakowanie, kopia na folder panelu,
+     sprawdzenie wersji w manifescie. */
   function install() {
-    var rel = state.latest, token, bin, s, dir, conf, zip, xdir, timer = null, total = 0;
+    var rel = state.latest, bin, s, dir, zip, xdir, timer = null, total = 0;
     if (!rel || state.busy) return;
-    token = readToken(); bin = curlPath(); s = sys(); dir = tmpDir();
-    conf = dir + '/c.conf'; zip = dir + '/' + Update.assetName(rel.version); xdir = dir + '/x';
+    bin = curlPath(); s = sys(); dir = tmpDir();
+    zip = dir + '/' + Update.assetName(rel.version); xdir = dir + '/x';
     state.busy = true;
     el('upGo').classList.add('busy');
     el('upGo').disabled = true;
 
     Promise.resolve().then(function () {
-      if (!token) throw 'Brak tokenu GitHub.';
       if (!bin) throw 'Nie znalazlem programu curl.';
       barText('Pobieram ' + rel.version + '...');
-      CEP.writeText(conf, Update.curlConfig(token, 'application/octet-stream'));
-      return run(bin, Update.redirectArgs(conf, dir + '/r.txt', rel.url));
-    }).then(function (r) {
-      var red = Update.parseRedirect(r.out);
-      CEP.removeFile(conf);
-      if (red.code !== '302' || !red.url) {
-        var txt = '';
-        try { txt = CEP.readText(dir + '/r.txt'); } catch (e) {}
-        throw Update.httpError(red.code, txt);
-      }
+      CEP.makeDir(dir);
       timer = setInterval(function () {
         var got = CEP.stat(zip).size;
         if (rel.size && got) barText('Pobieram ' + rel.version + ' - ' + Math.min(99, Math.round(got / rel.size * 100)) + '%');
       }, POLL_MS);
-      return run(bin, Update.downloadArgs(red.url, zip));
+      return run(bin, Update.downloadArgs(rel.url, zip));
     }).then(function (r) {
       var c;
       clearInterval(timer);
@@ -214,31 +197,12 @@
   }
 
   // ---------------------------------------------------------------
-  // Token
-  // ---------------------------------------------------------------
-  function tokenHint() {
-    el('upToken').value = '';
-    el('upToken').placeholder = readToken() ? 'Token zapisany - wklej nowy, zeby zmienic' : 'Token GitHub (github_pat_...)';
-  }
-
-  function saveToken() {
-    var t = el('upToken').value.trim();
-    if (!Update.tokenOk(t)) { say('To nie wyglada na token GitHub (github_pat_...).', 'err'); return; }
-    try { CEP.writeText(tokenFile(), JSON.stringify({ token: t })); }
-    catch (e) { say(String(e), 'err'); return; }
-    tokenHint();
-    checkNow(true);
-  }
-
-  // ---------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------
   state.current = CEP.available() ? currentVersion() : null;
   el('upVer').textContent = state.current || '?';
   el('upGo').onclick = function () { if (state.done) CEP.reload(); else install(); };
   el('upCheck').onclick = function () { checkNow(true); };
-  el('upSave').onclick = saveToken;
-  el('upToken').onkeydown = function (e) { if (e.key === 'Enter') saveToken(); };
 
   if (!CEP.available()) return;
   // Ten Mac: panel podlinkowany do folderu roboczego. Aktualizacja
@@ -246,10 +210,8 @@
   state.dev = CEP.fileExists(ext() + '/.git');
   if (state.dev) {
     el('upCheck').disabled = true;
-    el('upTokenRow').hidden = true;
     say('Folder roboczy (.git) - aktualizacje wylaczone', '');
     return;
   }
-  tokenHint();
-  if (readToken()) checkNow(false);
+  checkNow(false);
 })();

@@ -39,37 +39,22 @@ var rel = {
 };
 var r = U.release(rel);
 check('wersja bez v', r.version === '0.3.1');
-check('adres API pliku, nie browser_download_url', r.url === 'https://api.github.com/repos/x/y/releases/assets/2', r.url);
+check('publiczny adres pliku, nie API', r.url === 'https://github.com/x/y/releases/download/v0.3.1/astemity-0.3.1.zip', r.url);
 check('rozmiar', r.size === 52000000);
 check('notatki przyciete', r.notes === 'Poprawki Grid');
 check('brak zipa = blad', /nie ma pliku astemity-0\.3\.2\.zip/.test(U.release({ tag_name: 'v0.3.2', assets: [] }).error));
 check('zly tag = blad', !!U.release({ tag_name: 'latest', assets: rel.assets }).error);
 check('pusta odpowiedz = blad', !!U.release(null).error);
 
-console.log('Token:');
-check('fine-grained', U.tokenOk('github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz'));
-check('klasyczny', U.tokenOk('ghp_abcdefghijklmnopqrstuvwxyz0123456789'));
-check('spacje wokol', U.tokenOk('  ghp_abcdefghijklmnopqrstuvwxyz0123456789\n'));
-check('odrzuca smieci', !U.tokenOk('haslo123') && !U.tokenOk('') && !U.tokenOk('github_pat_krotki'));
-var conf = U.curlConfig(' ghp_X \n', 'application/octet-stream');
-check('config: Bearer bez spacji', conf.indexOf('header = "Authorization: Bearer ghp_X"') === 0, conf);
-check('config: Accept', /Accept: application\/octet-stream/.test(conf));
-check('config: user-agent (GitHub go wymaga)', /user-agent = /.test(conf));
-
 console.log('curl:');
-var a = U.checkArgs('/t/c.conf', '/t/o.json');
-check('token plikiem, nie w argumentach', a.indexOf('-K') >= 0 && a.join(' ').indexOf('Bearer') < 0);
-check('adres releases/latest', a[a.length - 1] === 'https://api.github.com/repos/mateuszcopik7/astemity/releases/latest');
-var rd = U.redirectArgs('/t/c.conf', '/t/o', 'https://api/x');
-check('krok 1 z tokenem bez -L', rd.indexOf('-L') < 0 && rd.indexOf('-K') >= 0);
-check('krok 1 oddaje redirect_url', rd.join(' ').indexOf('%{redirect_url}') >= 0);
-var dl = U.downloadArgs('https://objects/x?sig=1', '/t/a.zip');
-check('krok 2 bez tokenu', dl.indexOf('-K') < 0);
-check('krok 2 z -L i --fail', dl.indexOf('-L') >= 0 && dl.indexOf('--fail') >= 0);
-check('redirect: kod i adres', JSON.stringify(U.parseRedirect('302 https://o/x?a=1&b=2\n')) ===
-      JSON.stringify({ code: '302', url: 'https://o/x?a=1&b=2' }));
-check('redirect: sam kod', U.parseRedirect('404 ').code === '404' && U.parseRedirect('404 ').url === '');
-check('401 -> token', /Token nieprawidlowy/.test(U.httpError('401', '{"message":"Bad credentials"}')));
+var a = U.checkArgs('/t/o.json');
+check('bez autoryzacji - repo publiczne', a.join(' ').indexOf('Authorization') < 0 && a.indexOf('-K') < 0);
+check('user-agent (GitHub go wymaga)', a.join(' ').indexOf('User-Agent: Astemity-updater') >= 0);
+check('adres releases/latest', a[a.length - 1] === 'https://api.github.com/repos/mateuszcopik7/astemity-releases/releases/latest');
+var dl = U.downloadArgs('https://github.com/x/y/releases/download/v0.3.1/a.zip', '/t/a.zip');
+check('pobranie z -L i --fail', dl.indexOf('-L') >= 0 && dl.indexOf('--fail') >= 0);
+check('pobranie bez naglowkow', dl.indexOf('-H') < 0);
+check('403 -> limit zapytan', /limit zapytan/.test(U.httpError('403', '{"message":"rate limit"}')));
 check('404 -> repo', /404/.test(U.httpError('404', '')));
 check('000 -> siec', /polaczenia/.test(U.httpError('000', '')));
 check('500 z trescia', U.httpError('500', '{"message":"boom"}') === 'GitHub HTTP 500: boom');
@@ -145,24 +130,18 @@ if (process.platform === 'darwin') {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-/* Na zywo: prawdziwe zapytanie do GitHuba z tokenem z GH_TOKEN. */
+/* Na zywo: prawdziwe zapytanie do GitHuba. Repo publiczne - bez tokenu. */
 if (process.env.UPDATE_LIVE) {
   console.log('GitHub na zywo:');
   var t = fs.mkdtempSync(path.join(os.tmpdir(), 'astemity-live-'));
-  var c = path.join(t, 'c.conf'), o = path.join(t, 'o.json');
-  fs.writeFileSync(c, U.curlConfig(process.env.GH_TOKEN || '', 'application/vnd.github+json'));
-  var code = cp.execFileSync('/usr/bin/curl', U.checkArgs(c, o), { encoding: 'utf8' }).trim();
+  var o = path.join(t, 'o.json');
+  var code = cp.execFileSync('/usr/bin/curl', U.checkArgs(o), { encoding: 'utf8' }).trim();
   var body = fs.existsSync(o) ? fs.readFileSync(o, 'utf8') : '';
   console.log('  HTTP ' + code + (code === '200' ? '' : ' - ' + U.httpError(code, body)));
   if (code === '200') {
     var rl = U.release(JSON.parse(body));
     check('wydanie odczytane', !rl.error, rl.error);
-    if (!rl.error) {
-      fs.writeFileSync(c, U.curlConfig(process.env.GH_TOKEN, 'application/octet-stream'));
-      var red = U.parseRedirect(cp.execFileSync('/usr/bin/curl', U.redirectArgs(c, path.join(t, 'r'), rl.url), { encoding: 'utf8' }));
-      check('302 na podpisany adres', red.code === '302' && /^https:\/\//.test(red.url), red.code);
-      check('podpisany adres na innym hoscie', red.url.indexOf('https://api.github.com/') !== 0);
-    }
+    check('publiczny adres pliku', !rl.error && rl.url.indexOf('https://api.github.com/') !== 0, rl.url);
   }
   fs.rmSync(t, { recursive: true, force: true });
 }

@@ -1,7 +1,11 @@
 ASTEMITY - panel do Premiere Pro
 ================================
 
-Reczna instalacja potrzebna tylko raz. Kolejne wersje panel pobiera sam
+Ten plik opisuje instalacje reczna z zipa. Prosciej: instalator
+(.exe dla Windows, .dmg dla macOS) z
+https://github.com/mateuszcopik7/astemity-releases/releases/latest
+
+Instalacja potrzebna tylko raz. Kolejne wersje panel pobiera sam
 (Menu > Panel > Sprawdz aktualizacje).
 
 
@@ -37,38 +41,13 @@ Po instalacji zrestartuj Premiere.
 Programy zewnetrzne:  brew install ffmpeg yt-dlp deno
 
 
-3. TOKEN GITHUB (do aktualizacji, raz)
---------------------------------------
-Repo z panelem jest prywatne. Panel potrzebuje tokenu tylko do odczytu.
-
-1. github.com - zaloguj sie na konto mateuszcopik7.
-2. Zdjecie profilowe (prawy gorny rog) > Settings.
-3. Na dole lewego menu: Developer settings.
-4. Personal access tokens > Fine-grained tokens > Generate new token.
-5. Wypelnij:
-   - Token name:         Astemity <nazwa komputera>
-   - Expiration:         najdluzszy dostepny termin
-   - Resource owner:     mateuszcopik7
-   - Repository access:  Only select repositories > astemity
-   - Permissions > Repository permissions > Contents: Read-only
-     (Metadata: Read-only dodaje sie sam). Nic wiecej.
-6. Generate token. Skopiuj go od razu - GitHub pokazuje go tylko raz.
-7. Premiere > Astemity > Menu, sekcja Panel: wklej token w pole
-   "Token GitHub" > Zapisz. Panel od razu sprawdzi aktualizacje.
-
-Token lezy tylko na tym komputerze:
-  Windows:  %APPDATA%\pr-toolkit\update.json
-  macOS:    ~/Library/Application Support/pr-toolkit/update.json
-Kazdy komputer moze miec wlasny token - latwiej wtedy odebrac dostep.
-Token wygasl albo zly: "Sprawdz aktualizacje" pokaze blad 401.
-Wtedy nowy token (kroki 1-7).
-
-
-4. AKTUALIZACJA
+3. AKTUALIZACJA
 ---------------
-Przy starcie panel po cichu pyta GitHub o nowa wersje. Jest nowa:
-w menu > Panel, pod tokenem, pasek "Jest X.Y.Z - Aktualizuj". Klik > pobranie ok. 50 MB >
-"Zaktualizowano" > klik "Przeladuj" (albo "Reload plugin" na dole) = nowa wersja.
+Przy starcie panel po cichu pyta GitHub o nowa wersje. Nic nie trzeba
+ustawiac - wydania leza w publicznym repo mateuszcopik7/astemity-releases.
+Jest nowa: w menu > Panel pasek "Jest X.Y.Z - Aktualizuj". Klik >
+pobranie ok. 50 MB > "Zaktualizowano" > klik "Przeladuj"
+(albo "Reload plugin" na dole) = nowa wersja.
 Restart Premiere tylko gdy panel o to poprosi (zmiana manifestu).
 
 Zachowane przy aktualizacji: .env, zestawy efektow, presety Grid,

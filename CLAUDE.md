@@ -63,10 +63,12 @@ Sprawdzone w atrapie, nie w Premiere. Co poprawione i dlaczego:
 
 # Aktualizacje z GitHuba
 
-Ustalenia z wywiadu 2026-09-19. Zbudowane 2026-09-19. Sprawdzone:
+Ustalenia z wywiadu 2026-09-19. Zbudowane 2026-09-19. Od 2026-09-21
+wydania leza w PUBLICZNYM repo i panel nie ma juz pola tokenu - patrz
+sekcja "Hosting wydan i instalatory" nizej. Sprawdzone:
 - `test/test-update.js` - logika bez sieci + prawdziwe ditto na Macu
   (zip jak z release.sh, kopia na folder z `.env`: `.env` i stare pliki zostaja),
-- atrapa macOS i Windows: token, 401, pasek, pobranie z postepem, rozpakowanie,
+- atrapa macOS i Windows: pasek, pobranie z postepem, rozpakowanie,
   kopia (robocopy kod 1 = sukces), sprzatanie temp, folder z `.git` = wylaczone,
 - paczka z `git archive`: 49 MB, bez `test/`, `tools/`, `.env`, `install.sh` z +x.
 Czeka na: pierwsze wydanie v0.3.0, token, test 0.3.0 -> 0.3.1 na Windowsie.
@@ -127,8 +129,8 @@ podbija wersje w manifescie, buduje zip, commit + tag + push, `gh release create
 
 | Decyzja | Powod |
 |---|---|
-| GitHub, repo prywatne | Wybor uzytkownika. Kod niewidoczny publicznie; wersje i historia za darmo. |
-| Token w panelu, tylko odczyt jednego repo | Prywatne repo nie da sie pobrac bez tokenu. Zakres minimalny: wyciek = tylko odczyt kodu panelu. |
+| GitHub, repo z kodem prywatne | Wybor uzytkownika. Kod niewidoczny publicznie; wersje i historia za darmo. |
+| Token w panelu (do 2026-09-21) | Prywatne repo nie dalo sie pobrac bez tokenu. Skasowany razem z przejsciem wydan do repo publicznego. |
 | Sprawdzanie przy starcie + przycisk | Wybor uzytkownika. Instalacja zawsze na klik. |
 | Updater wylaczony, gdy w folderze panelu jest `.git` | Ten Mac pracuje na folderze roboczym przez link - aktualizacja nadpisalaby kod w trakcie pracy. Inny Mac z paczki: updater dziala. Bez recznej flagi. |
 | Caly zip przy kazdej wersji (~50 MB) | Najprostsze i zawsze spojne. Paczka roznicowa to osobny mechanizm do utrzymania dla oszczednosci kilkunastu sekund pobierania. |
@@ -619,3 +621,112 @@ Kazda konczy sie skutkiem w Premiere, nie brakiem wyjatku.
     test/test-sets-host.js  ptSetsApply z host.jsx na atrapie Premiere
                        (QE wstawia na gore albo na dol)
     test/mock-lib.js   atrapa biblioteki: wyciety prawdziwy preset plus Lumetri
+
+---
+
+# Hosting wydan i instalatory
+
+Ustalenia z wywiadu 2026-09-21. Zbudowane tego samego dnia. Zastepuje
+czesc ustalen z sekcji "Aktualizacje z GitHuba" (token, prywatne wydania).
+
+## Cel
+
+1. Paczki panelu pod publicznym linkiem, za darmo, bez tokenu.
+2. Instalator zamiast recznego kopiowania plikow: `.exe` na Windows,
+   `.dmg` na macOS.
+
+Odbiorcy: uzytkownik i kilku kolegow. Nie produkt komercyjny.
+
+## Dwa repozytoria
+
+| Repo | Widocznosc | Co trzyma |
+|---|---|---|
+| `mateuszcopik7/astemity` | prywatne | kod, commity, tagi |
+| `mateuszcopik7/astemity-releases` | publiczne | wydania (zip, dmg, exe), instrukcja, `.iss`, workflow |
+
+Kod zostaje prywatny; publiczne sa same paczki. Zawartosc repo publicznego
+(README, `installer/astemity.iss`, workflow) jest wersjonowana tutaj,
+w `installer/`, i wysylana skryptem `tools/sync-releases-repo.sh`.
+
+## Przebieg wydania
+
+1. `tools/release.sh X.Y.Z "notatki"` - testy, wersja w manifescie, commit,
+   tag, push do repo prywatnego.
+2. Zip z tagu (bez `test/`, `tools/`, `installer/`, `CLAUDE.md`, `.env`).
+3. DMG lokalnie (`installer/build-dmg.sh`, `hdiutil`).
+4. `gh release create --repo mateuszcopik7/astemity-releases --target main`
+   z zipem i DMG.
+5. Opublikowanie wydania uruchamia workflow w repo publicznym: runner
+   `windows-latest` pobiera zip z wydania, kompiluje `installer/astemity.iss`
+   przez ISCC i dokleja `Astemity-X.Y.Z-instalator.exe` do tego wydania.
+   Czas: 2-4 minuty. Podglad: `gh run watch --repo mateuszcopik7/astemity-releases`.
+
+## Co robia instalatory
+
+Windows (`.exe`, Inno Setup 6, bez praw administratora):
+kopia do `%APPDATA%\Adobe\CEP\extensions\pl.mateusz.prtoolkit`,
+`PlayerDebugMode=1` w `HKCU\Software\Adobe\CSXS.9-12`,
+deinstalator w Ustawieniach systemu.
+
+macOS (`.dmg`): `Zainstaluj Astemity.command` robi `defaults write
+com.adobe.CSXS.9-12 PlayerDebugMode 1`, `ditto` do
+`~/Library/Application Support/Adobe/CEP/extensions/pl.mateusz.prtoolkit`
+i zdejmuje kwarantanne (`xattr -dr com.apple.quarantine`).
+`Odinstaluj Astemity.command` usuwa panel; link do folderu roboczego
+poznaje i kasuje sam link.
+
+Oba deinstalatory pytaja o ustawienia z `CEP.configDir()` (`sets.json`,
+presety Grid, `update.json` po starej wersji). Domyslna odpowiedz je
+ZOSTAWIA. `.env` z kluczem Groq lezy w folderze panelu, wiec znika razem
+z panelem bez pytania - tak samo jak cala reszta plikow panelu.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| Nowe publiczne repo tylko na wydania | Wybor uzytkownika. Kod zostaje prywatny, paczka ma publiczny link bez tokenu i bez konta GitHub po stronie kolegi. |
+| Pole tokenu skasowane z panelu | Publiczne repo nie wymaga autoryzacji. Limit 60 zapytan na godzine na IP jest nieosiagalny przy jednym pytaniu na start. |
+| Pobieranie jednym `curl -L`, bez kroku przez 302 | Dwa kroki istnialy tylko po to, zeby token nie wyciekl na S3. Bez tokenu nie ma czego chronic. |
+| Bez podpisow cyfrowych, 0 zl | Wybor uzytkownika. SmartScreen i Gatekeeper omijane recznie, opisane w instrukcji dla odbiorcow. |
+| `.exe` budowany na GitHub Actions | Inno Setup kompiluje sie tylko na Windowsie, a wydania robimy z Maca. Runner `windows-latest` ma Inno Setup 6 preinstalowany. Darmowe dla repo publicznego. |
+| Workflow w repo publicznym, nie prywatnym | Jego wlasny `GITHUB_TOKEN` ma prawo zapisu tylko do swojego repo. Workflow w repo prywatnym musialby dostac osobny PAT do repo publicznego. |
+| DMG budowany lokalnie | `hdiutil` jest na Macu, z ktorego robimy wydanie. Zaden runner nie jest potrzebny. |
+| Deinstalator PYTA o ustawienia, domyslnie zostawia | Zmiana z 2026-09-21 (wczesniej: zostaw zawsze). Ponowna instalacja ma zastac zestawy i presety. |
+| Windows: okno tak/nie zamiast checkboxa w kreatorze | Inno 6 ma strony kreatora tylko w instalatorze; deinstalator ich nie ma. `MsgBox` z `MB_DEFBUTTON2` daje ten sam skutek: domyslna odpowiedz zostawia ustawienia. |
+| Deinstalator Windows kasuje caly folder panelu | Aktualizacje dokladaja pliki, ktorych instalator nie zna - samo `[Files]` zostawiloby smieci. |
+| Instalator bez praw administratora | CEP czyta rozszerzenia z profilu uzytkownika. Prosba o admina tylko straszy. |
+| Zrodlo `.iss` i workflow tutaj, kopia wysylana skryptem | Jedno miejsce prawdy. Repo publiczne nie jest edytowane recznie. |
+
+## Zakres odciety
+
+- Podpisy cyfrowe i notaryzacja u Apple.
+- Instalator instalujacy ffmpeg, yt-dlp i deno.
+- Aktualizacja przez instalator - od drugiej wersji robi to panel.
+- Kanaly beta/stable, cofanie wersji z instalatora.
+
+## Kryterium sukcesu
+
+1. Kolega z linkiem do `releases/latest` instaluje panel dwoma klikami
+   i widzi go w Premiere po restarcie.
+2. `tools/release.sh` konczy sie wydaniem z trzema plikami: zip, dmg, exe.
+3. Deinstalacja na obu systemach zostawia ustawienia, gdy uzytkownik nie
+   powie inaczej.
+
+## Stan na 2026-09-21
+
+Zrobione i sprawdzone lokalnie: panel bez tokenu (12/12 testow), DMG
+zbudowany i zamontowany (58 MB, skrypty z prawem wykonywania), repo
+publiczne zalozone i wypelnione.
+
+NIESPRAWDZONE: kompilacja `.iss` (potrzebne pierwsze wydanie, zeby
+workflow ruszyl), instalator na zywym Windowsie, DMG na drugim Macu.
+
+## Pliki
+
+    installer/astemity.iss        instalator Windows (Inno Setup 6)
+    installer/build-dmg.sh        obraz DMG dla macOS
+    installer/mac/*.command       instalacja i deinstalacja na macOS
+    installer/.github/workflows/build-exe.yml  budowa .exe na windows-latest
+    installer/README-publiczne.md instrukcja dla odbiorcow = README repo publicznego
+    tools/sync-releases-repo.sh   wysylka powyzszych do repo publicznego
+    tools/release.sh              wydanie: repo prywatne + publiczne

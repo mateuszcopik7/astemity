@@ -620,29 +620,50 @@ Logika w `js/youtube.js` (testy `node test/test-youtube.js`, na zywo
 
 ## Aktualizacje
 
-Menu > Panel: wersja z manifestu, "Sprawdz aktualizacje", pole tokenu GitHub.
-Przy starcie panel po cichu pyta `releases/latest` prywatnego repo
-`mateuszcopik7/astemity`. Nowsza wersja = pasek w menu > Panel, pod tokenem: "Jest X.Y.Z -
-Aktualizuj". Klik: pobranie zipa, rozpakowanie, kopia na folder panelu
-(kazdy etap z procentem w pasku),
+Menu > Panel: wersja z manifestu i "Sprawdz aktualizacje". Bez tokenu -
+wydania leza w publicznym repo `mateuszcopik7/astemity-releases`.
+Przy starcie panel po cichu pyta `releases/latest`. Nowsza wersja = pasek
+w menu > Panel: "Jest X.Y.Z - Aktualizuj". Klik: pobranie zipa,
+rozpakowanie, kopia na folder panelu (kazdy etap z procentem w pasku),
 sprawdzenie wersji w manifescie, przycisk "Przeladuj" (`CEP.reload()`).
 Gdy manifest zmienil sie czyms poza wersja (`Update.manifestChanged`),
 zamiast przycisku komunikat o restarcie Premiere.
 
-- Token fine-grained (tylko to repo, Contents: read-only) w
-  `CEP.configDir()/update.json`. Do curl idzie plikiem `-K`, nie argumentem.
-- Plik z wydania w dwoch krokach: z tokenem bez `-L` (tylko adres 302),
-  potem bez tokenu po podpisany adres. Token nie wychodzi poza api.github.com.
+- Bez autoryzacji: `Update.apiHeaders()` to Accept, wersja API i User-Agent.
+  Limit GitHuba 60 zapytan na godzine na adres IP, panel pyta raz przy starcie.
+- Paczka jednym `curl -L --fail` z `browser_download_url`. Wczesniejsze
+  dwa kroki przez 302 istnialy tylko po to, zeby token nie wyciekl na S3.
 - Rozpakowanie: `ditto -x -k` / `tar -xf` (Windows 10 1803+). Kopia: `ditto` /
   `robocopy /E /XF .env` (kod 0-7 = sukces). Nic nie jest usuwane.
 - Folder panelu z `.git` (ten Mac, link do folderu roboczego): updater wylaczony,
   zero zapytan do GitHuba.
 - Wydanie: `tools/release.sh X.Y.Z "notatki"` - testy, wersja w manifescie,
-  commit, tag, zip z tagu (bez `test/`, `tools/`, `CLAUDE.md`), push,
-  `gh release create`. Tylko swiadomie, na slowo.
+  commit, tag, push do repo prywatnego, zip z tagu (bez `test/`, `tools/`,
+  `installer/`, `CLAUDE.md`), DMG, `gh release create --repo
+  mateuszcopik7/astemity-releases`. Tylko swiadomie, na slowo.
 
-Instrukcja dla drugiego komputera (instalacja, token klik po kliku):
-`PRZECZYTAJ-MNIE.txt`, jest w zipie.
+## Instalatory
+
+Pierwsza instalacja idzie instalatorem, nie kopiowaniem plikow.
+
+    installer/astemity.iss                  Inno Setup: kopia do %APPDATA%\Adobe\CEP\extensions,
+                                            PlayerDebugMode w rejestrze, deinstalator
+    installer/build-dmg.sh                  DMG: panel + dwa skrypty .command + instrukcja
+    installer/mac/*.command                 instalacja i deinstalacja na macOS
+    installer/.github/workflows/build-exe.yml  buduje .exe na runnerze windows-latest
+    installer/README-publiczne.md           instrukcja dla odbiorcow (README repo publicznego)
+    tools/sync-releases-repo.sh             wysyla te pliki do repo publicznego
+
+`.exe` powstaje na GitHub Actions: Inno Setup kompiluje sie tylko na
+Windowsie. Wydanie w repo publicznym uruchamia workflow, ktory pobiera zip
+z tego wydania, buduje instalator i dokleja go do tego samego wydania.
+
+Oba deinstalatory pytaja, czy usunac ustawienia (`CEP.configDir()`).
+Domyslna odpowiedz je zostawia.
+
+Instrukcja dla odbiorcow (SmartScreen, Gatekeeper, aktualizacje):
+`installer/README-publiczne.md`, widoczna jako strona glowna repo
+publicznego. Instalacja reczna z zipa: `PRZECZYTAJ-MNIE.txt` w paczce.
 
 ## Szkice (na wzor rozszerzen blinkl.io)
 
@@ -699,9 +720,11 @@ komend Premiere), Marker Stills (strona 404, do zrobienia przez QE
     js/youtube.js  logika YouTube: link, argumenty yt-dlp i ffmpeg, postep, nazwy
     js/youtube-ui.js  ekran YouTube: podglad, kolejka, pobieranie, import
     js/update.js   logika aktualizacji: wersje, wydanie, argumenty curl/tar/ditto/robocopy
-    js/update-ui.js  pasek aktualizacji, przycisk, token (menu > Panel)
-    tools/release.sh  wydanie nowej wersji na GitHub
-    PRZECZYTAJ-MNIE.txt  instalacja na innym komputerze + token GitHub
+    js/update-ui.js  pasek aktualizacji i przycisk (menu > Panel)
+    tools/release.sh  wydanie nowej wersji: repo prywatne + publiczne
+    tools/sync-releases-repo.sh  instrukcja i instalator do repo publicznego
+    installer/     instalator Windows (.iss), DMG i skrypty macOS, workflow .exe
+    PRZECZYTAJ-MNIE.txt  instalacja reczna z zipa (w paczce)
     .env           klucz GROQ_API_KEY (wzor: .env.example, nie trafia do repo)
     tools/build-emoji.js  generator listy emoji z tools/cache/{pl,en}.json
     bin/clipboard.js  JXA - odczyt schowka macOS (pliki / obraz -> PNG)
@@ -759,10 +782,9 @@ Z katalogu nadrzednego: `node tools/serve.js`.
   do konca nagrania), `fps`, `items`, `locked`, `fail` (komunikat zamiast
   odpowiedzi) i `applied` z lista zakresow, ktora poszla do ciecia.
   Atrapa wypisuje wykrycia w formacie `ametadata`, tak jak ffmpeg.
-  Aktualizacje: `MOCK.update` - `code` (np. `'401'`), `latest`, `size`,
+  Aktualizacje: `MOCK.update` - `code` (np. `'403'`), `latest`, `size`,
   `manifest` (true = nowa wersja zmienia manifest, wymaga restartu);
-  `MOCK.setDev(true)` udaje folder z `.git` (przeladowuje). Token w atrapie:
-  dowolny `github_pat_` + 20 znakow.
+  `MOCK.setDev(true)` udaje folder z `.git` (przeladowuje).
   Sonda myszy blokuje prawdziwy kursor tylko na ekranie easingu - na Grid
   mozna klikac normalnie. Po zmianie index.html odswiez ja: `node test/make-mock.js`.
 
