@@ -358,6 +358,12 @@
       { id: '103', name: 'baner3.png', w: 800, h: 200, par: 1, start: 0 }
     ],
     clips: {},           // id -> { name, pos: [x, y] (norm), scale, crop: {l,t,r,b} | null }
+    // Uklad z osi: Ruch i Przyciecie zaznaczonych klipow, zanim panel cos rozstawi.
+    poses: {
+      '101': { pos: [1440, 540], scale: 50, scaleW: null, anchor: [960, 540], rot: 0, crop: null },
+      '102': { pos: [0.25, 0.5], scale: 50, scaleW: null, anchor: [0.5, 0.5], rot: 0, crop: [10, 0, 10, 0] },
+      '103': { pos: [960, 980], scale: 100, scaleW: null, anchor: [400, 100], rot: 0, crop: null }
+    },
     nextId: 500,
     lastPlan: null
   };
@@ -613,6 +619,23 @@
     ptGridSelection: function () {
       if (!grid.frame) return { ok: false, error: 'Brak aktywnej sekwencji. Otworz sekwencje w Premiere.' };
       return { ok: true, frame: grid.frame, clips: grid.selection };
+    },
+
+    ptGridLayout: function () {
+      if (!grid.frame) return { ok: false, error: 'Brak aktywnej sekwencji. Otworz sekwencje w Premiere.' };
+      return { ok: true, frame: grid.frame, clips: grid.selection.map(function (c) {
+        var e = JSON.parse(JSON.stringify(c)), k = grid.clips[c.id], p = grid.poses[c.id];
+        e.notes = [];
+        if (k) {
+          e.pose = { pos: k.pos, scale: k.scale, scaleW: null, anchor: [0.5, 0.5], rot: 0,
+                     crop: k.crop ? [k.crop.l, k.crop.t, k.crop.r, k.crop.b] : null };
+        } else if (p) {
+          e.pose = p;
+        } else {
+          e.error = 'klip nie ma efektu Ruch';
+        }
+        return e;
+      }) };
     },
 
     ptGridImport: function (json) {

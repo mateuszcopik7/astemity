@@ -599,6 +599,56 @@
     });
   }
 
+  /* Uklad z osi: klipy ulozone recznie w Premiere staja sie lista elementow,
+     a ich obecne pola - ukladem wlasnym. Potem wystarczy nazwa i Zapisz. */
+  function fromLayout() {
+    busy(el('grFromLayout'), function () {
+      return CEP.call('ptGridLayout()').then(function (r) {
+        dump('ptGridLayout', r);
+        if (!r.ok) throw r.error;
+        if (!r.clips.length) throw 'Zaznacz na osi klipy ulozone w kadrze.';
+        var got = [], skipped = [], notes = [], crop = false;
+        r.clips.slice(0, Grid.MAX).forEach(function (c) {
+          if (!(c.w > 0 && c.h > 0)) { skipped.push(c.name + ' (nieznany rozmiar)'); return; }
+          if (c.error) { skipped.push(c.name + ' (' + c.error + ')'); return; }
+          var p = Grid.fromPose(c, c.pose, r.frame);
+          if (p.error) { skipped.push(c.name + ' (' + p.error + ')'); return; }
+          if (p.cropped) crop = true;
+          got.push({ clip: c, pose: p });
+          (c.notes || []).concat(p.notes).forEach(function (n) {
+            var t = c.name + ': ' + n;
+            if (notes.indexOf(t) < 0) notes.push(t);
+          });
+        });
+        if (r.clips.length > Grid.MAX) skipped.push((r.clips.length - Grid.MAX) + ' ponad limit ' + Grid.MAX);
+        if (!got.length) throw 'Nic nie wczytano.\nPominiete: ' + skipped.join(', ');
+        var order = Grid.readingOrder(got.map(function (g) { return g.pose.slot; }));
+        got = order.map(function (i) { return got[i]; });
+
+        state.frame = r.frame;
+        state.items = got.map(function (g) {
+          var c = g.clip;
+          return { kind: 'clip', key: 'c:' + c.id, id: c.id, name: c.name, w: c.w, h: c.h, par: c.par || 1, still: false };
+        });
+        state.pans = {};
+        got.forEach(function (g, i) { state.pans[state.items[i].key] = g.pose.pan; });
+        state.opts.crop = crop;
+        el('grCrop').checked = crop;
+        store(K.crop, crop);
+        state.custom = { slots: got.map(function (g) { return g.pose.slot; }), back: null };
+        state.key = 'custom';
+        state.sel = -1;
+        recompute();
+        openSave(true);
+        var msg = 'Wczytano uklad ' + got.length + ' el. z osi' + (crop ? ' (z kadrowaniem)' : '') +
+                  '. Wpisz nazwe i kliknij Zapisz.';
+        if (skipped.length) msg += '\nPominiete: ' + skipped.join(', ');
+        if (notes.length) msg += '\n' + notes.join('\n');
+        say(msg, skipped.length ? 'err' : notes.length ? '' : 'ok');
+      });
+    });
+  }
+
   function fromClipboard() {
     busy(el('grFromClip'), function () {
       say('Czytam schowek...');
@@ -758,6 +808,7 @@
   el('grFromSel').onclick = fromSelection;
   el('grFromClip').onclick = fromClipboard;
   el('grFromDlg').onclick = fromDialog;
+  el('grFromLayout').onclick = fromLayout;
   el('grClear').onclick = function () {
     state.items = [];
     state.key = null;

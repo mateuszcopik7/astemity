@@ -233,6 +233,49 @@ t('ruch: srodek pola i skala wzgledem pikseli zrodla', () => {
   assert(near(G.motion({ w: 720, h: 480, par: 0.9 }, { x: 0, y: 0, w: 648, h: 480 }).scale, 100));
 });
 
+t('uklad z osi: Ruch i Przyciecie na pole, pan i jednostki', () => {
+  const cam = { w: 1920, h: 1080 };
+  // px, srodkowy punkt zaczepienia, skala 50 = prawa polowa kadru
+  let p = G.fromPose(cam, { pos: [1440, 540], scale: 50, anchor: [960, 540], crop: null }, HD);
+  assert.deepStrictEqual(p.slot, { x: 960, y: 270, w: 960, h: 540 });
+  assert(!p.cropped);
+  assert.deepStrictEqual(p.pan, { x: 0, y: 0 });
+  assert.deepStrictEqual(p.notes, []);
+  // Pozycja i zaczepienie znormalizowane, bez zaczepienia = srodek
+  const q = G.fromPose(cam, { pos: [0.75, 0.5], scale: 50, anchor: [0.5, 0.5] }, HD);
+  assert.deepStrictEqual(q.slot, p.slot);
+  assert.deepStrictEqual(G.fromPose(cam, { pos: [0.75, 0.5], scale: 50 }, HD).slot, p.slot);
+  // Przyciecie 10% z lewej i 30% z prawej: pole wezsze, pan w strone mniejszego ciecia
+  p = G.fromPose(cam, { pos: [480, 540], scale: 50, crop: [10, 0, 30, 0] }, HD);
+  ['x', 'y', 'w', 'h'].forEach(k => assert(near(p.slot[k], { x: 96, y: 270, w: 576, h: 540 }[k]), k));
+  assert(p.cropped);
+  assert(near(p.pan.x, -0.5) && p.pan.y === 0);
+  // place() z tym polem i panem odtwarza to samo Przyciecie
+  const back = G.place(cam, p.slot, true, p.pan);
+  assert(near(back.crop.l, 10) && near(back.crop.r, 30) && near(back.scale, 50));
+  // Zaczepienie w rogu przesuwa pole
+  p = G.fromPose({ w: 800, h: 200 }, { pos: [100, 100], scale: 100, anchor: [0, 0] }, HD);
+  assert.deepStrictEqual(p.slot, { x: 100, y: 100, w: 800, h: 200 });
+  // Proporcja piksela
+  p = G.fromPose({ w: 720, h: 480, par: 0.9 }, { pos: [960, 540], scale: 100, anchor: [360, 240] }, HD);
+  assert(near(p.slot.w, 648) && near(p.slot.x, 960 - 324));
+  // Uwagi i bledy
+  p = G.fromPose(cam, { pos: [960, 540], scale: 50, scaleW: 60, rot: 15 }, HD);
+  assert.strictEqual(p.notes.length, 2);
+  assert(near(p.slot.w, 1152));
+  assert(G.fromPose(cam, { pos: [960, 540], scale: 0 }, HD).error);
+  assert(G.fromPose(cam, { pos: [960, 540], scale: 50, crop: [50, 0, 50, 0] }, HD).error);
+});
+
+t('uklad z osi: kolejnosc czytania rzedami', () => {
+  const r = (x, y) => ({ x, y, w: 400, h: 300 });
+  assert.deepStrictEqual(G.readingOrder([r(1000, 600), r(500, 40), r(50, 60), r(80, 620)]), [2, 1, 3, 0]);
+  assert.deepStrictEqual(G.readingOrder([r(0, 0)]), [0]);
+  // Duze pole po lewej i dwa male obok - duze pierwsze, male z gory na dol
+  assert.deepStrictEqual(G.readingOrder([{ x: 1000, y: 560, w: 800, h: 450 }, { x: 1000, y: 60, w: 800, h: 450 },
+                                         { x: 40, y: 50, w: 900, h: 980 }]), [2, 1, 0]);
+});
+
 t('zamiana: nowa tablica, oryginal nietkniety', () => {
   const a = [1, 2, 3], b = G.swap(a, 0, 2);
   assert.deepStrictEqual(b, [3, 2, 1]);

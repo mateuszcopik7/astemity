@@ -583,6 +583,59 @@
       p.slots.every(function (s) { return s && num(s.x) && num(s.y) && num(s.w) && num(s.h) && s.w > 0 && s.h > 0; });
   }
 
+  // ---------------------------------------------------------------
+  // Uklad z osi: Ruch i Przyciecie klipu ulozonego recznie w Premiere
+  // ---------------------------------------------------------------
+  /* pose = { pos: [x, y], scale, scaleW, anchor: [x, y] | null, rot, crop: [l, t, r, b] | null }
+     prosto z Premiere. Pozycja i punkt zaczepienia bywaja znormalizowane
+     (<= 2) albo w px - ta sama regula co przy zapisie w host.jsx.
+     Wynik: pole = widoczna czesc w px sekwencji, pan jak w place(),
+     cropped = klip ma niezerowe Przyciecie. null + error = nie da sie. */
+  function fromPose(it, pose, frame) {
+    var par = it.par || 1, sw = it.w * par, sh = it.h, notes = [];
+    var pos = pose.pos, a = pose.anchor, c = pose.crop || [0, 0, 0, 0];
+    var ky = pose.scale / 100, kx = (pose.scaleW === undefined || pose.scaleW === null ? pose.scale : pose.scaleW) / 100;
+    if (!(ky > 0 && kx > 0)) return { error: 'skala 0' };
+    var norm = function (v) { return Math.abs(v[0]) <= 2 && Math.abs(v[1]) <= 2; };
+    var px = norm(pos) ? pos[0] * frame.w : pos[0], py = norm(pos) ? pos[1] * frame.h : pos[1];
+    var ax = sw / 2, ay = sh / 2;
+    if (a) {
+      if (norm(a) && it.w > 4 && it.h > 4) { ax = a[0] * sw; ay = a[1] * sh; }
+      else { ax = a[0] * par; ay = a[1]; }
+    }
+    var full = { x: px - ax * kx, y: py - ay * ky, w: sw * kx, h: sh * ky };
+    var l = clamp(c[0] || 0, 0, 100), t = clamp(c[1] || 0, 0, 100);
+    var r = clamp(c[2] || 0, 0, 100), b = clamp(c[3] || 0, 0, 100);
+    var slot = { x: full.x + full.w * l / 100, y: full.y + full.h * t / 100,
+                 w: full.w * (100 - l - r) / 100, h: full.h * (100 - t - b) / 100 };
+    if (!(slot.w >= 1 && slot.h >= 1)) return { error: 'Przyciecie zakrywa caly obraz' };
+    if (Math.abs(kx / ky - 1) > 0.005) notes.push('rozne skale szerokosci i wysokosci - proporcje wziete z pola');
+    if (pose.rot && Math.abs(pose.rot) > 0.01) notes.push('obrot ' + Math.round(pose.rot * 10) / 10 + ' st. pominiety');
+    var side = function (p, q) { return p + q > 0.01 ? (p - q) / (p + q) : 0; };
+    return { slot: slot, full: full, pan: { x: side(l, r), y: side(t, b) },
+             cropped: l + t + r + b > 0.01, notes: notes };
+  }
+
+  /* Kolejnosc czytania: rzedami z gory na dol, w rzedzie od lewej.
+     Pole wchodzi do rzedu, gdy zaczyna sie wyzej niz polowa najnizszego pola rzedu. */
+  function readingOrder(rects) {
+    var idx = rects.map(function (r, i) { return i; }).sort(function (a, b) { return rects[a].y - rects[b].y || rects[a].x - rects[b].x; });
+    var rows = [], row = null;
+    idx.forEach(function (i) {
+      var q = rects[i];
+      if (row && q.y < row.top + row.h / 2) {
+        row.list.push(i);
+        row.h = Math.min(row.h, q.h);
+      } else {
+        row = { top: q.y, h: q.h, list: [i] };
+        rows.push(row);
+      }
+    });
+    return [].concat.apply([], rows.map(function (rw) {
+      return rw.list.sort(function (a, b) { return rects[a].x - rects[b].x; });
+    }));
+  }
+
   function swap(list, i, j) {
     var out = list.slice(), t = out[i];
     out[i] = out[j];
@@ -594,7 +647,8 @@
               splits: splits, trees: trees, analyze: analyze, pick: pick, suggest: suggest, counts: counts, layout: layout,
               place: place, motion: motion, swap: swap, aspect: aspect,
               guides: guides, snapMove: snapMove, resize: resize, panBy: panBy, scaleAround: scaleAround,
-              toPreset: toPreset, fromPreset: fromPreset, validPreset: validPreset };
+              toPreset: toPreset, fromPreset: fromPreset, validPreset: validPreset,
+              fromPose: fromPose, readingOrder: readingOrder };
   root.Grid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(this);

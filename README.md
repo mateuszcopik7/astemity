@@ -361,6 +361,18 @@ miniaturze, dwa klikniecia. Uszkodzony plik: komunikat, zapis zablokowany
 (zeby nie nadpisac presetow); pojedyncze zle wpisy sa pomijane.
 Zapis przez Node: plik tymczasowy + rename; bez Node `cep.fs.writeFile`.
 
+"Zapisz uklad z osi jako preset" (`ptGridLayout` + `Grid.fromPose`): klipy
+ulozone recznie w Premiere, zaznaczone na osi, zastepuja liste elementow,
+a ich obecne pola staja sie ukladem "Wlasny"; pod podgladem otwiera sie pole
+nazwy. Pole = widoczna czesc klipu: Pozycja, Skala (osobna szerokosc przy
+nieproporcjonalnej), punkt zaczepienia i Przyciecie. Jednostki jak przy
+zapisie (<= 2 = znormalizowane). Ktorykolwiek klip z Przycieciem = preset
+z kadrowaniem, a strona ciecia to przesuniecie kadru. Kolejnosc elementow
+= kolejnosc czytania (rzedami z gory, w rzedzie od lewej). Obrot i rozne
+skale szer./wys. nie przechodza do presetu - uwaga w statusie. Parametr
+z keyframe'ami: wartosc z playheada. NIEPRZETESTOWANE w Premiere
+(atrapa: `MOCK.grid.poses`).
+
 ### Rozstaw (`ptGridApply`)
 
 Najpierw szuka zaznaczonych klipow po `nodeId` (zanim wstawianie zmieni
@@ -775,6 +787,7 @@ Z katalogu nadrzednego: `node tools/serve.js`.
   Grid: `MOCK.grid.frame` (rozmiar sekwencji, `null` = brak), `MOCK.grid.selection`,
   `MOCK.grid.lastPlan` i `MOCK.grid.clips` (ustawiony Ruch i Przyciecie), `MOCK.setPickFiles([...])`,
   presety w `MOCK.files['/Users/test/Moje Wtyczki/prtoolkit/grid-presets.json']`.
+  `MOCK.grid.poses` - Ruch i Przyciecie zaznaczonych klipow dla "Zapisz uklad z osi".
   Napisy: `MOCK.subs` - sekwencja, In/Out, `httpCode` (np. `'401'`), `captionTrack`
   (`false` = Premiere nie zrobil sciezki), `opusSize`, `projectDir` i `imported`.
   Atrapa udaje curl i ffmpeg, gotowy SRT laduje w `MOCK.files`.

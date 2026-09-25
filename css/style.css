@@ -623,7 +623,8 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
   background: repeating-conic-gradient(#2a2a2e 0 25%, #1c1c1f 0 50%) 0 0 / 16px 16px; border-radius: 8px; }
 
 /* --- Grid --- */
-.grAdd { display: flex; gap: 0.3125rem; }
+.grAdd { display: flex; flex-wrap: wrap; gap: 0.3125rem; }
+.grAdd .secondary.grWide { flex-basis: 100%; }
 .grAdd .secondary { flex: 1; min-width: 0; padding: 0.5rem 0.375rem; font-size: 0.75rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grAdd .secondary.busy { color: var(--accent-ink); }

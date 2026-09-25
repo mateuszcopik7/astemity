@@ -982,6 +982,57 @@ function ptSetCrop(seq, id, crop, tol) {
     return out;
 }
 
+/* Uklad z osi: Ruch i Przyciecie zaznaczonego klipu tak, jak je widac.
+   Surowe wartosci - jednostki (px / znormalizowane) rozpoznaje panel
+   (Grid.fromPose). Parametr z keyframe'ami: wartosc z playheada. */
+function ptGridPose(clip, at, notes) {
+    var val = function (p, name) {
+        var v = null;
+        if (ptKeyed(p)) {
+            try { v = p.getValueAtTime(at); } catch (e) {}
+            notes.push(name + ' ma keyframe\'y - wzieta wartosc z playheada');
+        }
+        return v === null || v === undefined ? ptVal(p) : v;
+    };
+    var pr = ptMotion(clip).properties, pos = val(pr[0], 'Pozycja'), sc = val(pr[1], 'Skala');
+    var out = { pos: pos, scale: sc, scaleW: null, anchor: null, rot: 0, crop: null }, comp, cp, k, v;
+    if (!pos || !ptNum(pos[0]) || !ptNum(pos[1])) throw 'nieznany format Pozycji: ' + ptStr(pos);
+    if (!ptNum(sc)) throw 'nieznany format Skali: ' + ptStr(sc);
+    if (pr.numItems > 3 && ptVal(pr[3]) === false && ptNum(ptVal(pr[2]))) out.scaleW = val(pr[2], 'Szerokosc skali');
+    if (pr.numItems > 4 && ptNum(ptVal(pr[4]))) out.rot = val(pr[4], 'Obrot');
+    if (pr.numItems > 5) {
+        v = ptVal(pr[5]);
+        if (v && ptNum(v[0]) && ptNum(v[1])) out.anchor = [v[0], v[1]];
+    }
+    comp = ptCropComp(clip);
+    if (comp && comp.properties.numItems >= 4) {
+        cp = [];
+        for (k = 0; k < 4; k++) {
+            v = val(comp.properties[k], 'Przyciecie');
+            cp.push(ptNum(v) ? v : 0);
+        }
+        out.crop = cp;
+    }
+    return out;
+}
+
+function ptGridLayout() {
+    try {
+        var seq = ptSeq(), sel = null, out = [], at = null, i, c, e;
+        try { sel = seq.getSelection(); } catch (x) {}
+        try { at = seq.getPlayerPosition(); } catch (x) {}
+        for (i = 0; sel && i < sel.length; i++) {
+            c = sel[i];
+            if (!c || String(c.mediaType) !== 'Video') continue;
+            e = ptGridEntry({ id: ptClipId(c), name: String(c.name), start: ptSecOf(c.start), notes: [] },
+                            c.projectItem);
+            try { e.pose = ptGridPose(c, at, e.notes); } catch (x) { e.error = String(x); }
+            out.push(e);
+        }
+        return ptStr({ ok: true, frame: ptGridFrame(seq), clips: out });
+    } catch (e) { return ptFail(e); }
+}
+
 /* plan = { frame: {w,h}, stillSec, crop: bool,
            items: [{ clip: id | path, name, w, h, x, y, scale, crop: {l,t,r,b} | null }] }
    x, y = srodek w px sekwencji. Pliki trafiaja od playheada, kazdy na swoj tor.

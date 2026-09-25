@@ -38,7 +38,7 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | Napisy (Groq + SRT) | dziala, sprawdzone w Premiere 2026 na macOS |
 | Auto-cut | dziala, sprawdzone w Premiere 2026 na macOS |
 | Emoji | dziala; od 2026-09-18 obrazki z paczki PNG, nie z czcionki |
-| Grid v2 | zbudowany, NIEPRZETESTOWANY w Premiere |
+| Grid v2 | zbudowany, NIEPRZETESTOWANY w Premiere; od 2026-09-25 "Zapisz uklad z osi jako preset" (recznie ulozone klipy -> preset), sprawdzone w atrapie |
 | YouTube (MP4 / MP3) | zbudowany 2026-09-19; yt-dlp + ffmpeg sprawdzone na zywo, ekran w atrapie; NIEPRZETESTOWANY w Premiere |
 | Windows (caly panel) | zbudowany, NIEPRZETESTOWANY na Windowsie |
 
