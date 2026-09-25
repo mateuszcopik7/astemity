@@ -306,6 +306,8 @@
   window.module = { exports: {} };
   window.exports = window.module.exports;
   var pickFolder = '/Users/test/SFX';
+  // Konfiguracja: plik z okna zapisu i z okna wyboru (MOCK.setPickConfig).
+  var pickConfig = null, savePath = '/Users/test/Desktop/konfiguracja.json';
   // Grid: pliki z okna wyboru i ich rozmiary (jak z metadanych Premiere).
   var pickFiles = ['/Users/test/Desktop/baner1.png', '/Users/test/Desktop/baner2.png', '/Users/test/Desktop/pionowe.mp4'];
   var fileSizes = {
@@ -316,8 +318,9 @@
   var procs = {}, nextPid = 1;
   window.cep = {
     fs: {
-      showOpenDialog: function (multi, dirs) {
+      showOpenDialog: function (multi, dirs, title, init, types) {
         if (multi && !dirs) return { err: 0, data: pickFiles.slice() };
+        if (types && types.indexOf('json') >= 0) return pickConfig ? { err: 0, data: [pickConfig] } : { err: 0, data: [] };
         return pickFolder ? { err: 0, data: [pickFolder] } : { err: 0, data: [] };
       },
       stat: function (p) {
@@ -325,6 +328,7 @@
         if (f === undefined) return { err: 3 };
         return { err: 0, data: { size: f && f.opusBytes ? f.opusBytes : String(f).length } };
       },
+      showSaveDialogEx: function () { return savePath ? { err: 0, data: savePath } : { err: 0, data: '' }; },
       readFile: function (p) { return files[p] === undefined ? { err: 3 } : { err: 0, data: String(files[p]) }; },
       deleteFile: function (p) { delete files[p]; return { err: 0 }; },
       makedir: function () { return { err: 0 }; },
@@ -444,6 +448,8 @@
     subs: subs,
     cut: cut,
     setPickFiles: function (f) { pickFiles = f; },
+    setPickConfig: function (p) { pickConfig = p; },
+    setSavePath: function (p) { savePath = p; },
     timeline: timeline,
     markers: markers,
     execLog: execLog,

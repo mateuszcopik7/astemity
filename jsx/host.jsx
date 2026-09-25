@@ -1854,11 +1854,52 @@ function ptSetsProp(pr, par) {
 
 function ptSetsStatic(prop, v, name, warn) {
     if (v === null || v === undefined) return;
-    try {
-        if (typeof v === 'object' && !(v instanceof Array) && v.color) {
-            prop.setColorValue(v.color[0], v.color[1], v.color[2], v.color[3], true);
-        } else prop.setValue(v, true);
-    } catch (e) { warn.push(name + ': setValue ' + e); }
+    if (typeof v === 'object' && !(v instanceof Array) && v.color) { ptSetsSetColor(prop, v.color, name, warn); return; }
+    try { prop.setValue(v, true); } catch (e) { warn.push(name + ': setValue ' + e); }
+}
+
+/* Kolor [a, r, g, b]. Sprawdzany po skutku: po zapisie czytamy surowa
+   liczbe (ten sam uklad ARGB co w .prfpset) i porownujemy kanaly. Gdy sie
+   nie zgadza, probujemy innej kolejnosci argumentow setColorValue, na koncu
+   setValue z liczba. Bez odczytu (getValue nie daje liczby) - pierwsza forma. */
+function ptSetsSetColor(prop, c, name, warn) {
+    var forms = [
+        ['argb', function () { prop.setColorValue(c[0], c[1], c[2], c[3], true); }],
+        ['bgra', function () { prop.setColorValue(c[3], c[2], c[1], c[0], true); }],
+        ['rgba', function () { prop.setColorValue(c[1], c[2], c[3], c[0], true); }],
+        ['liczba', function () { prop.setValue(ptPackColor(c), true); }]
+    ], i, got, err = '', last = null;
+    for (i = 0; i < forms.length; i++) {
+        try { forms[i][1](); } catch (e) { err = String(e); continue; }
+        got = ptSetsReadColor(prop);
+        if (!got) return;
+        last = got;
+        if (ptSameColor(got, c)) {
+            if (i > 0) warn.push(name + ': kolor wszedl forma ' + forms[i][0]);
+            return;
+        }
+    }
+    if (last) {
+        try { forms[0][1](); } catch (e) {}
+        warn.push(name + ': kolor po zapisie ' + ptStr(ptSetsReadColor(prop)) + ', oczekiwano ' + ptStr(c));
+    } else warn.push(name + ': setColorValue ' + err);
+}
+
+// Parametr jest kolorem (tak mowi zestaw), wiec kazda liczba to ARGB -
+// takze mala, np. przezroczysty niebieski po zlej kolejnosci argumentow.
+function ptSetsReadColor(prop) {
+    var v = ptVal(prop);
+    return ptNum(v) && v >= 0 ? ptUnpackColor(v) : null;
+}
+
+// Double gubi najmlodsze bity - ostatni kanal z tolerancja.
+function ptSameColor(a, b) {
+    return Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1 &&
+           Math.abs(a[2] - b[2]) <= 1 && Math.abs(a[3] - b[3]) <= 8;
+}
+
+function ptPackColor(c) {
+    return c[0] * 72057594037927936 + c[1] * 1099511627776 + c[2] * 16777216 + c[3] * 256;
 }
 
 /* Klucze przychodza wypalone: [czas od poczatku klipu, wartosc], liniowo.
@@ -2090,19 +2131,28 @@ function ptSetsGrab() {
 }
 
 /* Kolor. getValue oddaje 64-bitowa liczbe (po 16 bitow na kanal ARGB,
-   wartosc 8-bitowa w starszym bajcie). Double nie trzyma jej w calosci,
-   a String() w ExtendScript tnie do 15 cyfr - gubil sie kanal niebieski
-   (czarny cien wracal granatowy). Dlatego kanaly osobno: getColorValue,
-   a gdy go nie ma, rozklad liczby tutaj, zanim pojdzie przez String(). */
+   wartosc 8-bitowa w starszym bajcie - ten sam uklad co w .prfpset).
+   Double nie trzyma jej w calosci, a String() w ExtendScript tnie do 15
+   cyfr - gubil sie kanal niebieski (czarny cien wracal granatowy).
+   Dlatego rozklad na kanaly tutaj, przed String(). Najmlodsze bity (B +-7)
+   uzupelnia getColorValue, jesli zgadza sie z liczba - w dokumentowanej
+   kolejnosci albo odwrotnej. Bez liczby: samo getColorValue. */
 function ptSetsColor(p, v) {
-    var c = null, i, ok;
-    if (!(typeof v === 'number' && v > 4294967295) &&
-        !(typeof v === 'object' && v !== null && !(v instanceof Array))) return null;
+    var c = null, i, ok, num, rev;
+    num = typeof v === 'number' && v > 4294967295;
+    if (!num && !(typeof v === 'object' && v !== null && !(v instanceof Array))) return null;
     try { c = p.getColorValue(); } catch (e) {}
     ok = !!c && c.length === 4;
     for (i = 0; ok && i < 4; i++) ok = ptNum(c[i]) && c[i] >= 0 && c[i] <= 255;
-    if (ok) return ptColorOut([Math.round(c[0]), Math.round(c[1]), Math.round(c[2]), Math.round(c[3])]);
-    return typeof v === 'number' ? ptColorOut(ptUnpackColor(v)) : null;
+    if (ok) c = [Math.round(c[0]), Math.round(c[1]), Math.round(c[2]), Math.round(c[3])];
+    if (!num) return ok ? ptColorOut(c) : null;
+    v = ptUnpackColor(v);
+    if (ok) {
+        if (ptSameColor(v, c)) return ptColorOut(c);
+        rev = [c[3], c[2], c[1], c[0]];
+        if (ptSameColor(v, rev)) return ptColorOut(rev);
+    }
+    return ptColorOut(v);
 }
 
 // { color: [a, r, g, b], hex: "#RRGGBB" } - hex do podgladu, zapis idzie z kanalow.

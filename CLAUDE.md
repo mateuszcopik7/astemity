@@ -41,6 +41,7 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | Grid v2 | zbudowany, NIEPRZETESTOWANY w Premiere; od 2026-09-25 "Zapisz uklad z osi jako preset" (recznie ulozone klipy -> preset), sprawdzone w atrapie |
 | YouTube (MP4 / MP3) | zbudowany 2026-09-19; yt-dlp + ffmpeg sprawdzone na zywo, ekran w atrapie; NIEPRZETESTOWANY w Premiere |
 | Windows (caly panel) | zbudowany, NIEPRZETESTOWANY na Windowsie |
+| Konfiguracja (eksport/import, menu > Panel) | zbudowana 2026-09-25, sprawdzona w atrapie |
 
 ## Audyt wszystkich ekranow (2026-09-18)
 
@@ -464,6 +465,17 @@ przelaczniki, kolory, kotwica presetu (IN/OUT/skalowany), krzywe bezier
 wypalane co klatke, zrzut z klipu probkowany co klatke. Czeka na test
 w Premiere.
 
+Poprawka 2026-09-25 (zgloszenie: czarny cien z zestawu wchodzil niebieski).
+Kolor z "Pobierz z klipu" szedl jako surowa liczba 64-bit ARGB przez
+`String()` ExtendScript, ktory tnie do 15 cyfr - ginal kanal niebieski.
+Teraz kanaly `[a, r, g, b]` + `hex` rozkladane w host.jsx (`ptSetsColor`),
+zapis `setColorValue` sprawdzany po skutku (`ptSetsSetColor`: odczyt liczby,
+przy niezgodnosci inna kolejnosc argumentow, na koncu `setValue` z liczba).
+Stare zapisy naprawiane przy nakladaniu (`Sets.fixParam`), edytor prosi
+o ponowne pobranie. Ruch i Krycie z klipu pobierane w calosci (takze bez
+kluczy); parametry z wartoscia domyslna przychodza wylaczone, w edytorze
+kazdy do wlaczenia. Sprawdzone na atrapie, czeka na Premiere.
+
 Drugi test (2026-09-18): czas kluczy dobry (`base.first` = `clipIn`), ale
 Transform i blur popsute. Przyczyna z logu: QE wstawia nowy efekt na GORE
 listy, a kod bral "ostatni komponent o tej nazwie", czyli stary efekt. Klucze
@@ -583,6 +595,8 @@ Zmierzone na bibliotece uzytkownika, nie zalozone.
 | Plik .prfpset przez okno wyboru, drop jako dodatek | Drop z Findera w CEP (Chromium 99) niepewny. Przycisk "Z pliku .prfpset" otwiera `cep.fs.showOpenDialog`, a upuszczenie pliku na ten sam przycisk nadal dziala, jesli Premiere je przepusci. |
 | Usuwanie bez okien systemowych | Zestaw: drugie klikniecie "Na pewno?" jak w Grid. Pozycja: od razu, z "Cofnij" w statusie. `window.confirm` w CEP wyglada obco. |
 | "Naloz" blokuje liste do konca | Podwojny klik nakladal zestaw dwa razy. |
+| Kolor jako kanaly + hex, nie liczba | Prosba uzytkownika: "pobrac wartosc w hex i taka sama dodac". Liczba 64-bit nie przezywa `String()` w ExtendScript. |
+| Ruch/Krycie z klipu ze wszystkimi parametrami, domyslne wylaczone | Prosba uzytkownika (pozycja, obrot itd.). Wylaczone domyslne = nakladanie nie przesuwa klipow bez potrzeby. |
 
 ## Zakres odciety
 

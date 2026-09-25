@@ -52,7 +52,15 @@ var DEFS = {
   'AE.ADBE Geometry2': ['Transform', [['Anchor Point', [0.5, 0.5]], ['Position', [0.5, 0.5]], ['Opacity', 100]]],
   'AE.ADBE Gaussian Blur 2': ['Gaussian Blur (Legacy)', [['Blurriness', 0], ['Repeat Edge Pixels', true]]],
   'AE.ADBE Opacity': ['Opacity', [['Opacity', 100]]],
-  'AE.ADBE Motion': ['Motion', [['Position', [0.5, 0.5]]]]
+  'AE.ADBE Motion': ['Motion', [['Position', [0.5, 0.5]]]],
+  'AE.ADBE Drop Shadow': ['Drop Shadow', [['Shadow Color', 18374686479671623680], ['Opacity', 50]]]
+};
+// Atrapa setColorValue: zapisuje liczbe ARGB jak Premiere. COLOR_ORDER udaje
+// Premiere, ktore czyta argumenty w innej kolejnosci.
+var COLOR_ORDER = 'argb';
+Prop.prototype.setColorValue = function (x0, x1, x2, x3) {
+  var a = [x0, x1, x2, x3], c = COLOR_ORDER === 'argb' ? a : [a[3], a[2], a[1], a[0]];
+  this.value = c[0] * Math.pow(2, 56) + c[1] * Math.pow(2, 40) + c[2] * Math.pow(2, 24) + c[3] * Math.pow(2, 8);
 };
 var BY_NAME = {};
 Object.keys(DEFS).forEach(function (mn) { BY_NAME[DEFS[mn][0]] = mn; });
@@ -171,6 +179,10 @@ console.log('\nptSetsGrab: kolor 1:1 i Ruch w calosci:');
   var shadow = new Prop('Shadow Color', BLACK);
   shadow.getColorValue = function () { return [255, 0, 0, 0]; };
   var navy = new Prop('Kolor', Number(0xff00120034005800n));   // bez getColorValue - rozklad liczby (double: B do +-4)
+  var exact = new Prop('Kolor 2', Number(0xff00120034005700n));        // double gubi B=0x57
+  exact.getColorValue = function () { return [255, 0x12, 0x34, 0x57]; };
+  var rev = new Prop('Kolor 3', Number(0xff00120034005700n));
+  rev.getColorValue = function () { return [0x57, 0x34, 0x12, 255]; };   // odwrotna kolejnosc
   c._comps = [
     { matchName: 'AE.ADBE Opacity', displayName: 'Opacity', _props: [new Prop('Opacity', 100), new Prop('Blend Mode', 0)],
       get properties() { return list(this._props); } },
@@ -179,7 +191,7 @@ console.log('\nptSetsGrab: kolor 1:1 i Ruch w calosci:');
                new Prop('Uniform Scale', true), new Prop('Rotation', 12), new Prop('Anchor Point', [0.5, 0.5]),
                new Prop('Anti-flicker Filter', 0)],
       get properties() { return list(this._props); } },
-    { matchName: 'AE.ADBE Drop Shadow', displayName: 'Drop Shadow', _props: [shadow, new Prop('Opacity', 50), navy],
+    { matchName: 'AE.ADBE Drop Shadow', displayName: 'Drop Shadow', _props: [shadow, new Prop('Opacity', 50), navy, exact, rev],
       get properties() { return list(this._props); } }
   ];
   var r = JSON.parse(e.H.ptSetsGrab());
@@ -194,8 +206,28 @@ console.log('\nptSetsGrab: kolor 1:1 i Ruch w calosci:');
   check('czarny cien jako kanaly, nie liczba', sh && JSON.stringify(sh.value) === '{"color":[255,0,0,0],"hex":"#000000"}', sh);
   var nv = r.items[1] && r.items[1].params[2];
   check('kolor bez getColorValue rozlozony z liczby', nv && nv.value.hex === '#123458', nv);
+  var ps = r.items[1] ? r.items[1].params : [];
+  check('dokladny B z getColorValue', ps[3] && ps[3].value.hex === '#123457', ps[3]);
+  check('getColorValue w odwrotnej kolejnosci rozpoznane', ps[4] && ps[4].value.hex === '#123457', ps[4]);
   check('ptUnpackColor bialy', JSON.stringify(e.H.ptUnpackColor(Number(0xffffffffffffffffn))) === '[255,255,255,255]');
 })();
+
+// ---------------------------------------------------------------
+['argb', 'bgra'].forEach(function (order) {
+  console.log('\nKolor przy nakladaniu, Premiere czyta argumenty jako ' + order + ':');
+  COLOR_ORDER = order;
+  var e = env('top');
+  var op = { matchName: 'AE.ADBE Drop Shadow', displayName: 'Drop Shadow', media: 'video', intrinsic: false,
+             params: [{ index: 0, name: 'Shadow Color', value: { color: [255, 0, 0, 0], hex: '#000000' }, keys: [] }] };
+  var r = JSON.parse(e.H.ptSetsApply(JSON.stringify({ timeBase: 'in', count: 1, ops: [[op]], clips: [0] })));
+  check('ok', r.ok === true, r);
+  var ds = e.clip._comps.filter(function (c) { return c.displayName === 'Drop Shadow'; })[0];
+  var v = ds && ds._props[0].value;
+  check('cien czarny: 0xFF00 0000 0000 0000', v === 18374686479671623680, v && v.toString(16));
+  if (order !== 'argb') check('w logu forma, ktora zadzialala', r.results[0].warnings.join().indexOf('bgra') >= 0, r.results[0].warnings);
+  else check('bez ostrzezen', !r.results[0].warnings.length, r.results[0].warnings);
+});
+COLOR_ORDER = 'argb';
 
 console.log(fails ? '\n' + fails + ' FAIL' : '\nwszystko ok');
 process.exit(fails ? 1 : 0);

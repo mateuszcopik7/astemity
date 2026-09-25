@@ -654,6 +654,24 @@ zamiast przycisku komunikat o restarcie Premiere.
   `installer/`, `CLAUDE.md`), DMG, `gh release create --repo
   mateuszcopik7/astemity-releases`. Tylko swiadomie, na slowo.
 
+## Konfiguracja (eksport i import)
+
+Menu > Panel > Konfiguracja. "Eksportuj" zapisuje jeden plik
+`astemity-konfiguracja-RRRR-MM-DD.json` (okno zapisu, bez okna: Pulpit):
+zestawy efektow (`sets.json`), presety Grid (`grid-presets.json`) i ustawienia
+ekranow (klucze `prtoolkit.*` z localStorage). Bez `prtoolkit.sfxDir`
+(sciezka z innego dysku) i `prtoolkit.screen`. Klucz Groq z `.env` tylko
+z zaznaczonym "Dolacz klucz Groq".
+
+"Importuj": plik sprawdzany przed zapisem (`Config.parse`: znacznik
+`astemity-config`, wersja, zle wpisy pomijane i liczone). Najpierw kopia
+obecnego stanu do `CEP.configDir()/kopia-przed-importem.json` (cofniecie =
+import tej kopii). Zestawy dopisywane, ten sam id albo nazwa = podmiana;
+presety Grid tak samo po nazwie + liczbie elementow; ustawienia nadpisane;
+klucz Groq wpisany w `.env` (reszta pliku zostaje). Ekrany trzymaja dane
+w pamieci, wiec po imporcie przycisk "Przeladuj panel".
+Logika: `js/config.js`, testy `node test/test-config.js`; ekran `js/config-ui.js`.
+
 ## Instalatory
 
 Pierwsza instalacja idzie instalatorem, nie kopiowaniem plikow.
@@ -733,6 +751,8 @@ komend Premiere), Marker Stills (strona 404, do zrobienia przez QE
     js/youtube-ui.js  ekran YouTube: podglad, kolejka, pobieranie, import
     js/update.js   logika aktualizacji: wersje, wydanie, argumenty curl/tar/ditto/robocopy
     js/update-ui.js  pasek aktualizacji i przycisk (menu > Panel)
+    js/config.js   eksport/import konfiguracji: budowa pliku, walidacja, scalanie
+    js/config-ui.js  przyciski Eksportuj / Importuj (menu > Panel)
     tools/release.sh  wydanie nowej wersji: repo prywatne + publiczne
     tools/sync-releases-repo.sh  instrukcja i instalator do repo publicznego
     installer/     instalator Windows (.iss), DMG i skrypty macOS, workflow .exe

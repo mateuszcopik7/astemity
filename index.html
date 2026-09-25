@@ -127,6 +127,18 @@
       </div>
       <div id="upStatus" class="status"></div>
     </div>
+    <div class="card stack">
+      <div class="upRow">
+        <span>Konfiguracja</span>
+        <span class="cfgBtns">
+          <button id="cfgExport" class="plain small" title="Zestawy efektow, presety Grid i ustawienia ekranow w jednym pliku .json">Eksportuj</button>
+          <button id="cfgImport" class="plain small" title="Dopisuje zestawy i presety z pliku, nadpisuje ustawienia ekranow">Importuj</button>
+        </span>
+      </div>
+      <label class="cfgKey" title="Klucz API z pliku .env. Plik z kluczem trzymaj dla siebie."><input type="checkbox" id="cfgKey"> Dolacz klucz Groq (Napisy)</label>
+      <div id="cfgStatus" class="status"></div>
+      <button id="cfgReload" class="tinted" hidden>Przeladuj panel</button>
+    </div>
   </main>
 </div>
 
@@ -937,6 +949,8 @@
 <script src="js/sets-ui.js"></script>
 <script src="js/update.js"></script>
 <script src="js/update-ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/config-ui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

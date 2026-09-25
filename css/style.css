@@ -879,6 +879,10 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
 .upRow .plain:disabled { color: var(--label-3); background: transparent; cursor: default; }
 #upStatus { margin-bottom: 0; }
 #upStatus:empty { display: none; }
+.cfgBtns { display: flex; gap: 0.25rem; }
+.cfgKey { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--label-2); }
+#cfgStatus { margin-bottom: 0; white-space: pre-line; word-break: break-word; }
+#cfgStatus:empty { display: none; }
 
 /* --- Zestawy Efektow --- */
 .pbDrop {
