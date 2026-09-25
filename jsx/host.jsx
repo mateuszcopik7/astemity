@@ -184,8 +184,12 @@ function ptFingerprint() {
         for (i = 0; i < clip.components.numItems; i++) {
             comp = clip.components[i];
             for (j = 0; j < comp.properties.numItems; j++) {
+                // getKeys tylko na parametrach z keyframe'ami - reszta i tak ma 0,
+                // a to wywolanie idzie co sekunde na glownym watku Premiere.
                 keys = null;
-                try { keys = comp.properties[j].getKeys(); } catch (e) {}
+                if (ptKeyed(comp.properties[j])) {
+                    try { keys = comp.properties[j].getKeys(); } catch (e) {}
+                }
                 counts.push(keys ? keys.length : 0);
             }
         }

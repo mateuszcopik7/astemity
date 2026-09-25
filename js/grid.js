@@ -17,7 +17,7 @@
   var NAMES = { rows: 'Rzedy', cols: 'Kolumny', grid: 'Siatka', hero: 'Duzy + male',
                 mosaic: 'Mozaika', pip: 'W obrazie' };
 
-  function sum(a) { return a.reduce(function (s, v) { return s + v; }, 0); }
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function area(r) { return r.w * r.h; }
 
@@ -42,7 +42,12 @@
      na kolejnych poziomach sie zmieniaja. Takie drzewo wypelnia swoj
      prostokat dokladnie, bez kadrowania. Rzedy, kolumny, "duzy + male"
      i mozaika to rozne drzewa. Zapis: "V(H(...)H(..))". */
-  function str(t) { return t === 1 ? '.' : t.o + '(' + t.c.map(str).join('') + ')'; }
+  // Zapis drzewa liczony raz - drzewa sa trzymane w pamieci podrecznej.
+  function str(t) {
+    if (t === 1) return '.';
+    if (t.k === undefined) t.k = t.o + '(' + t.c.map(str).join('') + ')';
+    return t.k;
+  }
 
   function parse(s) {
     var i = 0;
@@ -102,8 +107,10 @@
   /* Zestaw drzew do sprawdzenia. Powyzej FULL wszystkich jest za duzo
      (n=12: 5 mln), wtedy: rzedy i kolumny, "duzy + male" z rzedow/kolumn
      i mozaika z dwoch blokow o rownych liniach. */
+  var candCache = {};
   function candidates(n) {
     if (n === 1) return [];
+    if (candCache[n]) return candCache[n];
     var out = [];
     ['V', 'H'].forEach(function (o) {
       if (n <= FULL) { out = out.concat(trees(n, o, n)); return; }
@@ -119,54 +126,49 @@
         });
       }
     });
-    return out;
+    return (candCache[n] = out);
   }
 
   /* Szerokosc wezla jest liniowa wzgledem wysokosci: w = A*h + B
      (B to odstepy). Dla lisca A = proporcja, B = 0. */
   function measure(t, asp, at, gap) {
     if (t === 1) return { A: asp[at], B: 0, n: 1 };
-    var kids = [], n = 0, g = gap * (t.c.length - 1), A, B;
-    t.c.forEach(function (c) {
-      var m = measure(c, asp, at + n, gap);
-      kids.push(m);
+    var c = t.c, kids = new Array(c.length), n = 0, g = gap * (c.length - 1), sa = 0, sb = 0, i, m, h = t.o === 'H';
+    for (i = 0; i < c.length; i++) {
+      m = kids[i] = measure(c[i], asp, at + n, gap);
       n += m.n;
-    });
-    if (t.o === 'H') {
-      A = sum(kids.map(function (k) { return k.A; }));
-      B = sum(kids.map(function (k) { return k.B; })) + g;
-    } else {
-      A = 1 / sum(kids.map(function (k) { return 1 / k.A; }));
-      B = (sum(kids.map(function (k) { return k.B / k.A; })) - g) * A;
+      if (h) { sa += m.A; sb += m.B; } else { sa += 1 / m.A; sb += m.B / m.A; }
     }
-    return { o: t.o, A: A, B: B, n: n, kids: kids };
+    if (h) return { o: t.o, A: sa, B: sb + g, n: n, kids: kids };
+    return { o: t.o, A: 1 / sa, B: (sb - g) / sa, n: n, kids: kids };
   }
 
   function assign(m, x, y, w, h, gap, out) {
     m.w = w;
     m.h = h;
     if (!m.kids) { out.push({ x: x, y: y, w: w, h: h }); return w >= 1 && h >= 1; }
-    return m.kids.every(function (k) {
-      var ok;
+    for (var i = 0, k, d; i < m.kids.length; i++) {
+      k = m.kids[i];
       if (m.o === 'H') {
-        var cw = k.A * h + k.B;
-        ok = assign(k, x, y, cw, h, gap, out);
-        x += cw + gap;
+        d = k.A * h + k.B;
+        if (!assign(k, x, y, d, h, gap, out)) return false;
+        x += d + gap;
       } else {
-        var ch = (w - k.B) / k.A;
-        ok = assign(k, x, y, w, ch, gap, out);
-        y += ch + gap;
+        d = (w - k.B) / k.A;
+        if (!assign(k, x, y, w, d, gap, out)) return false;
+        y += d + gap;
       }
-      return ok;
-    });
+    }
+    return true;
   }
 
-  // Drzewo w prostokacie W x H, wysrodkowane. null = nie miesci sie.
-  function fitTree(t, asp, W, H, gap) {
-    var m = measure(t, asp, 0, gap);
+  // Drzewo w prostokacie W x H, wysrodkowane, przesuniete o off (margines).
+  // null = nie miesci sie.
+  function fitTree(t, asp, W, H, gap, off) {
+    var m = measure(t, asp, 0, gap), o = off || 0;
     var h = Math.min(H, (W - m.B) / m.A), w = m.A * h + m.B, out = [];
     if (!(h > 0 && w > 0)) return null;
-    if (!assign(m, (W - w) / 2, (H - h) / 2, w, h, gap, out)) return null;
+    if (!assign(m, o + (W - w) / 2, o + (H - h) / 2, w, h, gap, out)) return null;
     return { m: m, rects: out };
   }
 
@@ -324,7 +326,9 @@
      Pola drzew sa wypelnione dokladnie, wiec pokrycie liczy sie z pol. */
   function finish(key, type, label, slots, fit, items, frame, opts, exact) {
     var rects = exact ? slots : slots.map(function (s, i) { return place(items[i], s, !!opts.crop).rect; });
-    var fa = frame.w * frame.h, cover = sum(rects.map(area)) / fa;
+    var fa = frame.w * frame.h, cover = 0;
+    for (var i = 0; i < rects.length; i++) cover += rects[i].w * rects[i].h;
+    cover /= fa;
     return { key: key, type: type, label: label, slots: slots,
              score: type === 'pip' ? cover - area(rects[0]) / fa : cover * fit };
   }
@@ -340,12 +344,12 @@
   }
 
   function layoutTree(c, t) {
-    var fit = fitTree(t, c.asp, c.W, c.H, c.gap);
+    var fit = fitTree(t, c.asp, c.W, c.H, c.gap, c.m);
     if (!fit) return null;
     var cls = classify(t, fit);
     // Poza pelnym przegladem mozaika tylko z wlasnego zestawu (reszta to przypadkowe drzewa).
     if (cls.type === 'mosaic' && c.items.length > FULL && !t.mosaic) return null;
-    var l = finish('t:' + str(t), cls.type, cls.label, fit.rects.map(offset(c)), cls.fit,
+    var l = finish('t:' + str(t), cls.type, cls.label, fit.rects, cls.fit,
                    c.items, c.frame, c.opts, true);
     if (cls.main !== undefined) l.main = cls.main;
     return l;
@@ -365,7 +369,7 @@
       return slots && finish('pip:' + arg, 'pip', 'W obrazie, ' + PIP[arg], slots, 1, c.items, c.frame, c.opts);
     }
     if (type === 'one' && n === 1) {
-      return finish('one', 'rows', '1 element', fitTree(1, c.asp, c.W, c.H, 0).rects.map(offset(c)),
+      return finish('one', 'rows', '1 element', fitTree(1, c.asp, c.W, c.H, 0, c.m).rects,
                     1, c.items, c.frame, c.opts, true);
     }
     return null;
@@ -396,9 +400,26 @@
 
   // Odcisk geometrii: zbior pol bez kolejnosci, z dokladnoscia do 4 px.
   function sig(l) {
-    return l.slots.map(function (q) {
-      return [q.x, q.y, q.w, q.h].map(function (v) { return Math.round(v / 4 + 1e-6); }).join(',');
-    }).sort().join('|');
+    var out = [], i, q, r = function (v) { return Math.round(v / 4 + 1e-6); };
+    for (i = 0; i < l.slots.length; i++) {
+      q = l.slots[i];
+      out.push(r(q.x) + ',' + r(q.y) + ',' + r(q.w) + ',' + r(q.h));
+    }
+    return out.sort().join('|');
+  }
+
+  // Odcisk bez kolejnosci pol z tych samych zaokraglen co sig: suma i xor
+  // skrotow pol. Rozne geometrie moga sie zderzyc - rozstrzyga pelny sig.
+  function quickSig(l) {
+    var sumH = 0, xorH = 0, i, q, h, r = function (v) { return Math.round(v / 4 + 1e-6); };
+    for (i = 0; i < l.slots.length; i++) {
+      q = l.slots[i];
+      h = (Math.imul(r(q.x), 73856093) ^ Math.imul(r(q.y), 19349663) ^
+           Math.imul(r(q.w), 83492791) ^ Math.imul(r(q.h), 50331653)) >>> 0;
+      sumH += h;
+      xorH ^= h;
+    }
+    return sumH + ':' + (xorH >>> 0) + ':' + l.slots.length;
   }
 
   // Ten sam podzial w innej kolejnosci (3+2 i 2+3, duzy z lewej i z prawej).
@@ -423,10 +444,17 @@
     for (var k = 2; k <= n; k++) all.push(layoutOther(c, 'grid', k));
     Object.keys(PIP).forEach(function (w) { all.push(layoutOther(c, 'pip', w)); });
     // Sortowanie stabilne: przy remisie wygrywa kolejnosc powyzej (rzedy przed kolumnami).
+    // Duplikaty geometrii: szybki odcisk liczbowy, pelny sig tylko przy zgodnosci.
     return all.filter(Boolean).sort(byScore).filter(function (l) {
-      var s = sig(l);
-      if (seen[s]) return false;
-      return (seen[s] = true);
+      var h = quickSig(l), same = seen[h], s, i;
+      if (!same) { seen[h] = [l]; return true; }
+      s = sig(l);
+      for (i = 0; i < same.length; i++) {
+        if (typeof same[i] !== 'string') same[i] = sig(same[i]);
+        if (same[i] === s) return false;
+      }
+      same.push(s);
+      return true;
     });
   }
 

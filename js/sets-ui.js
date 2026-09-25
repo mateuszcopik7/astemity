@@ -61,9 +61,14 @@
   // ---------------------------------------------------------------
   /* 69 MB leci strumieniem, a w pamieci zostaja same nazwy z pozycjami.
      Sam preset czytamy dopiero przy wyborze, po zakresie bajtow. */
+  /* Indeks biblioteki raz na sesje. W trakcie indeksowania kazdy chetny
+     dostaje ta sama obietnice (wczesniej "Naloz" w tym czasie widzial pusta
+     liste i zglaszal presety jako zaginione). Zmiana rozmiaru pliku = nowy
+     preset zapisany w Premiere - indeks od nowa. */
   function indexLibrary() {
     var scanner, path;
-    if (lib.state === 'busy' || lib.state === 'ok') return Promise.resolve(lib);
+    if (lib.state === 'busy') return lib.promise;
+    if (lib.state === 'ok' && CEP.stat(lib.path).size === lib.size) return Promise.resolve(lib);
     path = CEP.presetLibrary();
     if (!path) {
       lib.state = 'err';
@@ -76,13 +81,20 @@
     lib.state = 'busy';
     paintLib();
     scanner = Sets.makeScanner();
-    return CEP.readChunks(path, function (chunk) { scanner.push(chunk); }).then(function (r) {
+    lib.promise = CEP.readChunks(path, function (chunk) { scanner.push(chunk); }).then(function (r) {
       if (r.error) { lib.state = 'err'; lib.error = r.error; paintLib(); return lib; }
       lib.entries = Sets.presetsOnly(scanner.end(r.size));
+      lib.size = r.size;
       lib.state = 'ok';
       paintLib();
       return lib;
+    }, function (e) {
+      lib.state = 'err';
+      lib.error = String(e && e.message || e);
+      paintLib();
+      return lib;
     });
+    return lib.promise;
   }
 
   function loadEffects() {

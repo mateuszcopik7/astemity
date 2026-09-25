@@ -361,7 +361,10 @@
                             { capture: true, passive: true });
   });
   document.addEventListener('mouseout', function (e) {
-    if (!e.relatedTarget && !editor.isBusy()) lastPanelMouse = 0;   // kursor wyszedl z panelu
+    if (!e.relatedTarget && !editor.isBusy()) {
+      lastPanelMouse = 0;   // kursor wyszedl z panelu
+      quiet = 0;            // idzie zmieniac cos w Premiere - pytaj znow co sekunde
+    }
   });
   function userInPanel() {
     return editor.isBusy() || performance.now() - lastPanelMouse < QUIET_MS;
@@ -369,10 +372,11 @@
 
   function refresh(force) {
     if (busy) return Promise.resolve();
-    if (!force && (userInPanel() || CEP.busy())) return Promise.resolve();
+    if (!force && (userInPanel() || CEP.busy() || document.hidden)) return Promise.resolve();
     return CEP.call('ptFingerprint()').then(function (r) {
       var id = r.ok ? r.id : 'brak';
-      if (!force && id === lastPrint) return;
+      if (!force && id === lastPrint) { quiet++; return; }
+      quiet = 0;
       lastPrint = id;
       return scan(true);
     });
@@ -387,17 +391,40 @@
   // Polling odpytuje Premiere co sekunde - kazde wywolanie ExtendScript
   // zajmuje jej glowny watek. Poza ekranem Easing nikt z tego stanu nie
   // korzysta, wiec nie ma powodu dalej pytac.
-  var connected = false;
+  /* Odstep rosnie, gdy nic sie nie zmienia: 1 s, po 10 cichych pytaniach
+     2 s. Zmiana odcisku, zdarzenie Premiere albo wyjscie kursora z panelu
+     wraca do 1 s. Ukryty panel nie pyta wcale. Bez zmian w odczuciu
+     (zaznaczenie i tak przychodzi zdarzeniem), o polowe mniej wywolan
+     ExtendScript w bezczynnosci. */
+  var connected = false, quiet = 0, pollGen = 0;
+  function pollDelay() { return quiet < 10 ? 1000 : 2000; }
+  // Nastepne pytanie dopiero po odpowiedzi na poprzednie - wywolania nie
+  // pietrza sie, gdy Premiere jest zajete. gen: stary lancuch po wylaczeniu
+  // i wlaczeniu nie dubluje nowego.
+  function poll(gen) {
+    pollTimer = setTimeout(function () {
+      var next = function () { if (gen === pollGen) poll(gen); };
+      refresh(false).then(next, next);
+    }, pollDelay());
+  }
+  function stopPolling() {
+    pollGen++;
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
   function syncPolling() {
     var want = connected && currentScreen === 'easing' && el('auto').checked;
     if (want && !pollTimer) {
-      pollTimer = setInterval(function () { refresh(false); }, 1000);
+      quiet = 0;
+      poll(++pollGen);
       refresh(true);
     } else if (!want && pollTimer) {
-      clearInterval(pollTimer);
-      pollTimer = null;
+      stopPolling();
     }
   }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && pollTimer) { quiet = 0; refresh(false); }
+  });
 
   // --- wklejanie ---
   var readClipboard = ExtrasUI.readClipboard;
@@ -531,7 +558,7 @@
   el('paste').onclick = paste;
   // Bez say(): menu nie ma paska statusu.
   el('reload').onclick = function () {
-    if (pollTimer) clearInterval(pollTimer);
+    stopPolling();
     this.querySelector('span').textContent = 'Przeladowuje...';
     this.classList.add('busy');
     this.disabled = true;
@@ -629,7 +656,7 @@
     if (!r.ok) { say(r.error, 'err', 'status'); return; }
     say('Polaczono z Premiere ' + r.app, 'ok', 'status');
 
-    CEP.on('pl.mateusz.prtoolkit.changed', function () { refresh(false); });
+    CEP.on('pl.mateusz.prtoolkit.changed', function () { quiet = 0; refresh(false); });
     CEP.call('ptInstallListeners()').then(function (li) {
       if (!li.ok) el('dump').textContent = 'Nasluch zdarzen: ' + li.error;
       connected = true;

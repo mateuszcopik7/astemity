@@ -119,6 +119,9 @@
 
   function thumb(row) {
     var img = document.createElement('img');
+    // Grupa Symbole to kilkaset obrazkow - laduja sie dopiero przy przewinieciu.
+    img.loading = 'lazy';
+    img.decoding = 'async';
     img.src = PACK_URL + packFile(CELL, row);
     img.alt = row[C.CHAR];
     img.draggable = false;

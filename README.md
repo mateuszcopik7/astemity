@@ -99,7 +99,11 @@ dwoma droga naraz:
   `onSequenceActivated`. Lapia klikniecie w klip i zmiany struktury sekwencji.
 - **Sondaz co 1 s** - porownuje lekki odcisk stanu (nazwa klipu, pozycja,
   liczby keyframe'ow). Potrzebny, bo Premiere NIE wysyla zdarzenia przy
-  zmianie keyframe'ow w Effect Controls.
+  zmianie keyframe'ow w Effect Controls. `getKeys` tylko na parametrach
+  z keyframe'ami (`isTimeVarying`). Po 10 pytaniach bez zmiany odstep rosnie
+  do 2 s; zmiana odcisku, zdarzenie Premiere albo wyjscie kursora z panelu
+  wraca do 1 s. Nastepne pytanie idzie dopiero po odpowiedzi na poprzednie,
+  ukryty panel (`document.hidden`) nie pyta wcale.
 
 Gdyby sondaz przeszkadzal, wylacz **Auto** i odswiezaj ikona obok nazwy klipu.
 
@@ -316,7 +320,9 @@ Klucz ukladu to zapis drzewa: `t:V(H(...)H(..))` = rzedy 3 i 2.
   maja proporcje kadru.
 - Ocena: czesc kadru zajeta przez elementy x kara (rzedy/kolumny: najmniejszy
   rzad / najwiekszy, do kwadratu; mozaika i male pola: najmniejsze / najwieksze).
-  Liczone raz (`Grid.analyze`, 12 el. ok. 80 ms), filtr tylko wybiera.
+  Liczone raz (`Grid.analyze`, 12 el. ok. 40 ms na M2, 8147 drzew), filtr tylko wybiera.
+  Kandydaci i zapisy drzew trzymane w pamieci podrecznej, duplikaty geometrii
+  najpierw po odcisku liczbowym (`quickSig`), pelny `sig` tylko przy zgodnosci.
 - Filtr "Wszystkie": najlepszy z kazdego typu + reszta wg oceny, najwyzej 2
   z typu (W obrazie 1), bez permutacji tego samego podzialu (3+2 vs 2+3).
   Filtr jednego typu: do 12 roznych geometrii; powtorzona nazwa dostaje numer.
