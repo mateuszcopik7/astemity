@@ -320,7 +320,8 @@ Klucz ukladu to zapis drzewa: `t:V(H(...)H(..))` = rzedy 3 i 2.
   maja proporcje kadru.
 - Ocena: czesc kadru zajeta przez elementy x kara (rzedy/kolumny: najmniejszy
   rzad / najwiekszy, do kwadratu; mozaika i male pola: najmniejsze / najwieksze).
-  Liczone raz (`Grid.analyze`, 12 el. ok. 40 ms na M2, 8147 drzew), filtr tylko wybiera.
+  Liczone raz (`Grid.analyze`, 12 el. = 8147 drzew; od 2026-09-25 ok. 2x szybciej niz
+  wczesniejsze 80 ms - zmierzone w kontenerze 153 -> 73 ms), filtr tylko wybiera.
   Kandydaci i zapisy drzew trzymane w pamieci podrecznej, duplikaty geometrii
   najpierw po odcisku liczbowym (`quickSig`), pelny `sig` tylko przy zgodnosci.
 - Filtr "Wszystkie": najlepszy z kazdego typu + reszta wg oceny, najwyzej 2
