@@ -1985,11 +1985,13 @@ function ptSetsApply(planJson) {
     } catch (e) { return ptFail(e); }
 }
 
-/* Czyszczenie zaznaczonych klipow: wszystkie dodane efekty znikaja, Ruch
-   i Krycie wracaja do wartosci domyslnych bez keyframe'ow (jak "Remove
-   Attributes" w Premiere). Zmiany czasu nie ruszamy. Usuwanie przez QE -
-   metody sprawdzane po skutku (liczba komponentow), nie po braku wyjatku. */
-function ptSetsClear() {
+/* Czyszczenie zaznaczonych klipow, dwa osobne przyciski w panelu:
+   what = 'fx'     - wszystkie dodane efekty znikaja, Ruch i Krycie zostaja,
+   what = 'motion' - Ruch i Krycie wracaja do domyslnych bez keyframe'ow,
+                     efekty zostaja.
+   Zmiany czasu nie ruszamy. Usuwanie przez QE - metody sprawdzane po skutku
+   (liczba komponentow), nie po braku wyjatku. */
+function ptSetsClear(what) {
     var seq, sel, fd, tol, i, entry, out = { ok: true, clips: [] }, res, frame = null;
     try {
         seq = ptSeq();
@@ -2002,9 +2004,13 @@ function ptSetsClear() {
         for (i = 0; i < sel.length; i++) {
             entry = sel[i];
             res = { clip: String(entry.clip.name), removed: 0, left: [], reset: [], notes: [] };
-            try { ptSetsStrip(seq, entry, tol, res); } catch (e) { res.notes.push(String(e)); }
-            entry.clip = ptSetsFresh(seq, entry);
-            try { ptSetsResetIntrinsic(entry.clip, frame, res); } catch (e) { res.notes.push('Ruch/Krycie: ' + e); }
+            if (what !== 'motion') {
+                try { ptSetsStrip(seq, entry, tol, res); } catch (e) { res.notes.push(String(e)); }
+                entry.clip = ptSetsFresh(seq, entry);
+            }
+            if (what === 'motion') {
+                try { ptSetsResetIntrinsic(entry.clip, frame, res); } catch (e) { res.notes.push('Ruch/Krycie: ' + e); }
+            }
             out.clips.push(res);
         }
         return ptStr(out);
@@ -2025,30 +2031,48 @@ function ptSetsExtra(clip) {
 }
 
 function ptSetsStrip(seq, entry, tol, res) {
-    var before = ptSetsExtra(entry.clip), qi, n, k, comp, left;
+    var before = ptSetsExtra(entry.clip), qi, n, k, comp, left, moSig, moAfter;
     if (!before.length) return;
     qi = ptSetsQeItem(entry, tol);
     if (!qi) throw 'QE nie znalazl klipu na torze ' + (entry.track + 1);
-    // 1. Jedno wywolanie na wszystko, jesli ta wersja Premiere je ma.
-    try { if (qi.removeEffects) qi.removeEffects(); } catch (e) { res.notes.push('removeEffects: ' + e); }
-    entry.clip = ptSetsFresh(seq, entry);
-    left = ptSetsExtra(entry.clip);
-    if (!left.length) { res.removed = before.length; return; }
-    // 2. Po jednym od konca: indeks QE = indeks komponentu na klipie.
-    qi = ptSetsQeItem(entry, tol) || qi;
-    for (k = left.length - 1; k >= 0; k--) {
+    // 1. Po jednym od konca: indeks QE = indeks komponentu na klipie.
+    //    Najpierw ta droga, bo rusza tylko wskazane efekty.
+    for (k = before.length - 1; k >= 0; k--) {
         comp = null;
-        try { comp = qi.getComponentAt(left[k].i); } catch (e) {}
+        try { comp = qi.getComponentAt(before[k].i); } catch (e) {}
         if (!comp) continue;
         try {
             if (comp.remove) comp.remove();
             else if (comp.removeEffect) comp.removeEffect();
-        } catch (e) { res.notes.push(left[k].name + ': ' + e); }
+        } catch (e) { res.notes.push(before[k].name + ': ' + e); }
     }
     entry.clip = ptSetsFresh(seq, entry);
     left = ptSetsExtra(entry.clip);
+    // 2. Zapas: removeEffects na calym klipie. Moze tez zresetowac Ruch
+    //    i Krycie - sprawdzamy odciskiem i mowimy o tym.
+    if (left.length) {
+        moSig = ptSetsIntrinsicSig(entry.clip);
+        qi = ptSetsQeItem(entry, tol) || qi;
+        try { if (qi.removeEffects) qi.removeEffects(); } catch (e) { res.notes.push('removeEffects: ' + e); }
+        entry.clip = ptSetsFresh(seq, entry);
+        left = ptSetsExtra(entry.clip);
+        moAfter = ptSetsIntrinsicSig(entry.clip);
+        if (moAfter !== moSig) res.notes.push('Premiere zresetowal tez Ruch/Krycie (removeEffects) - Cmd+Z cofa');
+    }
     res.removed = before.length - left.length;
     for (n = 0; n < left.length; n++) res.left.push(left[n].name);
+}
+
+function ptSetsIntrinsicSig(clip) {
+    var s = '', i, c, mn, dn;
+    for (i = 0; i < clip.components.numItems; i++) {
+        c = clip.components[i];
+        mn = ''; dn = '';
+        try { mn = String(c.matchName); } catch (e) {}
+        try { dn = String(c.displayName); } catch (e) {}
+        if (ptSetsMoOp(mn, dn)) s += ptSetsSig(c) + '#';
+    }
+    return s;
 }
 
 // Ruch i Krycie: bez kluczy, wartosci domyslne. Pozycja i punkt zaczepienia

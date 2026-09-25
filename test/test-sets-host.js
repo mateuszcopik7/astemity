@@ -216,24 +216,41 @@ console.log('\nptSetsGrab: kolor 1:1 i Ruch w calosci:');
 })();
 
 // ---------------------------------------------------------------
-console.log('\nptSetsClear: efekty usuniete, Ruch i Krycie domyslne:');
+console.log('\nptSetsClear: efekty i Ruch osobno:');
 [false, true].forEach(function (bulk) {
   var e = env('top');
   JSON.parse(e.H.ptSetsApply(JSON.stringify(plan)));        // 6 efektow na klipie
-  if (bulk) e.qeItem.removeEffects = function () { e.clip._comps = e.clip._comps.slice(0, 2); };
+  if (bulk) {                                                // QE bez getComponentAt - zapas removeEffects
+    delete e.qeItem.getComponentAt;
+    e.qeItem.removeEffects = function () { e.clip._comps = e.clip._comps.slice(0, 2); };
+  }
   var mo = e.clip._comps.filter(function (c) { return c.displayName === 'Motion'; })[0];
   mo._props[0].value = [0.2, 0.7];
   mo._props[0].tv = true; mo._props[0].keys = [{ t: 3600, v: [0.2, 0.7] }];
   e.clip._comps[0]._props[0].value = 40;                     // Krycie 40
-  var r = JSON.parse(e.H.ptSetsClear());
-  check((bulk ? 'removeEffects' : 'po jednym') + ': ok', r.ok === true, r);
+  var tag = bulk ? 'removeEffects' : 'po jednym';
+  var r = JSON.parse(e.H.ptSetsClear('fx'));
+  check(tag + ': ok', r.ok === true, r);
   var c = r.clips && r.clips[0];
-  check('6 efektow usunietych, nic nie zostalo', c && c.removed === 6 && !c.left.length, c);
-  check('na klipie tylko Krycie i Ruch', e.clip._comps.map(function (x) { return x.displayName; }).join() === 'Opacity,Motion',
+  check(tag + ': 6 efektow usunietych, nic nie zostalo', c && c.removed === 6 && !c.left.length, c);
+  check(tag + ': na klipie tylko Krycie i Ruch', e.clip._comps.map(function (x) { return x.displayName; }).join() === 'Opacity,Motion',
         e.clip._comps.map(function (x) { return x.displayName; }));
-  check('Pozycja na srodku, bez kluczy', JSON.stringify(mo._props[0].value) === '[0.5,0.5]' && !mo._props[0].tv, mo._props[0]);
-  check('Krycie 100', e.clip._comps[0]._props[0].value === 100);
+  check(tag + ': Wyczysc efekty nie rusza Ruchu', JSON.stringify(mo._props[0].value) === '[0.2,0.7]' && mo._props[0].tv &&
+        e.clip._comps[0]._props[0].value === 40, mo._props[0]);
 });
+(function () {
+  var e = env('top');
+  JSON.parse(e.H.ptSetsApply(JSON.stringify(plan)));
+  var mo = e.clip._comps.filter(function (c) { return c.displayName === 'Motion'; })[0];
+  mo._props[0].value = [0.2, 0.7];
+  mo._props[0].tv = true; mo._props[0].keys = [{ t: 3600, v: [0.2, 0.7] }];
+  e.clip._comps[0]._props[0].value = 40;
+  var r = JSON.parse(e.H.ptSetsClear('motion'));
+  check('Reset Ruchu: ok', r.ok === true, r);
+  check('Reset Ruchu: efekty zostaja', e.clip._comps.length === 8, e.clip._comps.length);
+  check('Reset Ruchu: Pozycja na srodku, bez kluczy', JSON.stringify(mo._props[0].value) === '[0.5,0.5]' && !mo._props[0].tv, mo._props[0]);
+  check('Reset Ruchu: Krycie 100', e.clip._comps[0]._props[0].value === 100);
+})();
 
 ['argb', 'bgra'].forEach(function (order) {
   console.log('\nKolor przy nakladaniu, Premiere czyta argumenty jako ' + order + ':');

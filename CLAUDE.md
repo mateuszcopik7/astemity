@@ -597,7 +597,7 @@ Zmierzone na bibliotece uzytkownika, nie zalozone.
 | "Naloz" blokuje liste do konca | Podwojny klik nakladal zestaw dwa razy. |
 | Kolor jako kanaly + hex, nie liczba | Prosba uzytkownika: "pobrac wartosc w hex i taka sama dodac". Liczba 64-bit nie przezywa `String()` w ExtendScript. |
 | Ruch/Krycie z klipu ze wszystkimi parametrami, domyslne wylaczone | Prosba uzytkownika (pozycja, obrot itd.). Wylaczone domyslne = nakladanie nie przesuwa klipow bez potrzeby. |
-| "Wyczysc klip" (2026-09-25): efekty precz, Ruch i Krycie domyslne | Prosba uzytkownika. Jak "Remove Attributes" w Premiere. `ptSetsClear`: QE `removeEffects`, a gdy go nie ma albo cos zostalo - `getComponentAt(i).remove()` od konca; skutek liczony po komponentach. Dwa klikniecia, bo kasuje prace na klipie. Czeka na test w Premiere. |
+| "Wyczysc efekty" i "Reset Ruchu" - dwa osobne przyciski (2026-09-25) | Prosba uzytkownika: czyszczenie z efektow bez ruszania Ruchu, Ruch osobno. `ptSetsClear('fx')`: `getComponentAt(i).remove()` od konca, zapas QE `removeEffects` (odcisk Ruchu/Krycia przed i po - gdy removeEffects je zresetuje, uwaga w statusie). `ptSetsClear('motion')`: Ruch i Krycie do domyslnych bez kluczy, efekty zostaja. Skutek liczony po komponentach. Dwa klikniecia, bo kasuja prace na klipie. Czeka na test w Premiere. |
 
 ## Zakres odciety
 

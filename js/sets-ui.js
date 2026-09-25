@@ -429,7 +429,7 @@
     el('zsListView').hidden = which !== 'list';
     el('zsEditView').hidden = which !== 'edit';
     // Dolny pasek: na liscie "Stworz zestaw", w edytorze Zapisz i Anuluj.
-    el('zsNew').hidden = el('zsClear').hidden = which !== 'list';
+    el('zsNew').hidden = el('zsClearRow').hidden = which !== 'list';
     el('zsSave').hidden = el('zsCancel').hidden = which !== 'edit';
     show.classList.remove('enter', 'enterBack');
     if (!animate) return;
@@ -563,35 +563,47 @@
     });
   }
 
-  /* Wyczysc klip: wszystkie efekty z zaznaczonych klipow, Ruch i Krycie
-     do domyslnych. Dwa klikniecia - to kasuje prace na klipie. */
-  function clearClips(btn) {
+  /* Dwa osobne przyciski na zaznaczone klipy:
+     'fx'     - Wyczysc efekty: dodane efekty precz, Ruch i Krycie zostaja,
+     'motion' - Reset Ruchu: Ruch i Krycie do domyslnych, efekty zostaja.
+     Dwa klikniecia - oba kasuja prace na klipie. */
+  var CLEAR = {
+    fx: { btn: 'zsClear', label: 'Wyczysc efekty', busy: 'Usuwam efekty...',
+          ask: 'Kliknij jeszcze raz: wszystkie efekty z zaznaczonych klipow znikna. Ruch i Krycie zostaja.' },
+    motion: { btn: 'zsReset', label: 'Reset Ruchu', busy: 'Przywracam Ruch i Krycie...',
+              ask: 'Kliknij jeszcze raz: Ruch i Krycie zaznaczonych klipow wroca do domyslnych, keyframe\'y znikna. Efekty zostaja.' }
+  };
+
+  function clearClips(what) {
+    var c = CLEAR[what], btn = el(c.btn);
     if (applying) return;
     if (!btn.classList.contains('confirm')) {
       btn.classList.add('confirm');
       btn.textContent = 'Na pewno?';
-      ExtrasUI.say('zsStatus', 'Kliknij jeszcze raz: wszystkie efekty z zaznaczonych klipow znikna, Ruch i Krycie wroca do domyslnych.', '');
-      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = 'Wyczysc klip'; }, 3000);
+      ExtrasUI.say('zsStatus', c.ask, '');
+      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = c.label; }, 3000);
       return;
     }
     btn.classList.remove('confirm');
-    btn.textContent = 'Wyczysc klip';
+    btn.textContent = c.label;
     applying = true;
     btn.classList.add('busy');
     el('zsOut').hidden = true;
-    ExtrasUI.say('zsStatus', 'Czyszcze...', '');
-    host('ptSetsClear()').then(function (r) {
-      var removed = 0, reset = 0, lines = [];
+    ExtrasUI.say('zsStatus', c.busy, '');
+    host('ptSetsClear(' + JSON.stringify(what) + ')').then(function (r) {
+      var removed = 0, reset = 0, lines = [], msg;
       if (!r.ok) throw new Error(r.error);
-      r.clips.forEach(function (c) {
-        removed += c.removed;
-        reset += c.reset.length;
-        if (c.left.length) lines.push(c.clip + ': nie zeszlo ' + c.left.join(', '));
-        c.notes.forEach(function (n) { lines.push(c.clip + ': ' + n); });
+      r.clips.forEach(function (k) {
+        removed += k.removed;
+        reset += k.reset.length;
+        if (k.left.length) lines.push(k.clip + ': nie zeszlo ' + k.left.join(', '));
+        k.notes.forEach(function (n) { lines.push(k.clip + ': ' + n); });
       });
-      ExtrasUI.say('zsStatus', 'Wyczyszczono ' + r.clips.length + ' klipow: usuniete efekty ' + removed +
-        (reset ? ', Ruch/Krycie przywrocone (' + reset + ' param.)' : '') + '. Cmd+Z cofa.',
-        r.clips.some(function (c) { return c.left.length; }) ? 'err' : 'ok');
+      msg = what === 'fx'
+        ? 'Usuniete efekty: ' + removed + ' z ' + r.clips.length + ' klipow.'
+        : 'Ruch i Krycie przywrocone na ' + r.clips.length + ' klipach' + (reset ? ' (' + reset + ' param.)' : ' - juz byly domyslne') + '.';
+      ExtrasUI.say('zsStatus', msg + ' Cmd+Z cofa.',
+        r.clips.some(function (k) { return k.left.length; }) ? 'err' : 'ok');
       el('zsOut').hidden = !lines.length;
       el('zsOut').textContent = lines.join('\n');
     }).catch(function (e) {
@@ -650,7 +662,8 @@
     view('list');
 
     el('zsNew').onclick = startNew;
-    el('zsClear').onclick = function () { clearClips(el('zsClear')); };
+    el('zsClear').onclick = function () { clearClips('fx'); };
+    el('zsReset').onclick = function () { clearClips('motion'); };
     el('zsGrab').onclick = grabFromClip;
     el('zsDiag').onclick = function () {
       host('ptSetsDiag()').then(function (r) {

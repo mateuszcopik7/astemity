@@ -980,7 +980,7 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
 .zsIcon:disabled { color: var(--label-3); opacity: .45; cursor: default; }
 #zsFile.over { color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent-ink); }
 .zsSets.busy .zsSetBtns button:not(.busy) { pointer-events: none; opacity: .5; }
-.zsSetBtns .plain.confirm, #zsClear.confirm { color: #fff; background: var(--bad); }
+.zsSetBtns .plain.confirm, #zsClear.confirm, #zsReset.confirm { color: #fff; background: var(--bad); }
 .zsPane.enter { animation: pushIn 340ms var(--ease) both; }
 .zsPane.enterBack { animation: popIn 340ms var(--ease) both; }
 #zsStatus .plain { margin-left: 0.25rem; }
@@ -996,6 +996,8 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .zsTools { flex-wrap: wrap; }
+.zsClearRow { margin-bottom: 0.4375rem; }
+.zsClearRow button { flex: 1; min-width: 0; }
 .zsTools .plain { margin-left: auto; }
 .zsParams { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.3rem; }
 .zsPar {

@@ -525,12 +525,13 @@
         { media: 'video', track: 0, name: 'B.mp4', start: 4, end: 6, dur: 2, inPoint: 1, speed: 1 }] };
     },
 
-    ptSetsClear: function () {
+    ptSetsClear: function (what) {
       if (noSelection) return { ok: false, error: 'Zaznacz klipy na osi.' };
-      window.MOCK.cleared = (window.MOCK.cleared || 0) + 1;
+      window.MOCK.cleared = (window.MOCK.cleared || []).concat([what]);
+      var fx = what !== 'motion';
       return { ok: true, clips: [
-        { clip: 'A.mp4', removed: 3, left: [], reset: ['Position', 'Scale'], notes: [] },
-        { clip: 'B.mp4', removed: 1, left: [], reset: [], notes: [] }] };
+        { clip: 'A.mp4', removed: fx ? 3 : 0, left: [], reset: fx ? [] : ['Position', 'Scale'], notes: [] },
+        { clip: 'B.mp4', removed: fx ? 1 : 0, left: [], reset: [], notes: [] }] };
     },
 
     ptSetsDiag: function () {
