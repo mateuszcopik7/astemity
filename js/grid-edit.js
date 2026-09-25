@@ -13,6 +13,7 @@
 
   var MOVE_MIN = 3;           // px ekranu - mniejszy ruch to klikniecie
   var SNAP = 6;               // px ekranu - zasieg przyciagania
+  var SNAP_CELLS = 12;        // px ekranu - z wlaczona siatka przyciaga mocniej
   var CORNERS = ['nw', 'ne', 'sw', 'se'];
 
   function copy(r) { return r && JSON.parse(JSON.stringify(r)); }
@@ -61,6 +62,12 @@
     var box = div('grFrame big grEdit', this.host);
     box.style.width = 'min(100%, calc(18rem * ' + (f.w / f.h) + '))';
     box.style.aspectRatio = f.w + ' / ' + f.h;
+    // Siatka pod polami: kolumny i rzedy jako pasy, jak w edytorach stron.
+    if (m.cells) {
+      var lay = div('grLayout', box);
+      m.cells.cols.forEach(function (c) { pos(div('grBand col', lay), { x: c.a, y: 0, w: c.b - c.a, h: f.h }, f); });
+      m.cells.rows.forEach(function (c) { pos(div('grBand row', lay), { x: 0, y: c.a, w: f.w, h: c.b - c.a }, f); });
+    }
     this.ghost = div('grGhost', box);
     this.cells = m.places.map(function (p, i) {
       var c = div('grCell', box);
@@ -155,6 +162,12 @@
     g.pan0 = copy(m.pans[g.i]);
     g.excess = m.places[g.i].excess || { x: 0, y: 0 };
     g.lines = Grid.guides(m.frame, m.slots.filter(function (s, k) { return k !== g.i; }), m.margin, m.gap);
+    if (m.cells) {
+      g.lines.x = g.lines.x.concat(m.cells.x);
+      g.lines.y = g.lines.y.concat(m.cells.y);
+    }
+    g.snap = m.cells ? SNAP_CELLS : SNAP;
+    this.box.classList.add('dragging');
     g.crop = m.crop;
     g.rect = this.box.getBoundingClientRect();
     g.scale = m.frame.w / g.rect.width;
@@ -179,7 +192,7 @@
   GridEdit.prototype.apply = function () {
     var g = this.g;
     if (!g || !g.last) return;
-    var e = g.last, s = g.scale, tol = e.alt ? -1 : SNAP * s;
+    var e = g.last, s = g.scale, tol = e.alt ? -1 : g.snap * s;
     var dx = (e.x - g.x0) * s, dy = (e.y - g.y0) * s, r;
     if (g.kind === 'move') {
       r = Grid.snapMove({ x: g.rect0.x + dx, y: g.rect0.y + dy, w: g.rect0.w, h: g.rect0.h }, g.lines, tol);
@@ -253,6 +266,7 @@
     this.frameReq = 0;
     this.g = null;
     this.lines = null;
+    if (this.box) this.box.classList.remove('dragging');
     if (was && was.carry) this.api.carrying(null);
     this.draw();
   };

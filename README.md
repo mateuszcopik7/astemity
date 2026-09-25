@@ -340,6 +340,14 @@ pola. Strzalki przesuwaja o 1 px, z Shift o 10. Esc cofa gest, potem odznacza.
   Rozowa linia pokazuje, do czego pole sie przyciagnelo.
 - Kadr: podwojny klik w pole albo "Przesun kadr" - ruch myszy przesuwa obraz
   w polu, klik konczy. Przerywana ramka = caly element. "Srodek kadru" zeruje.
+- Siatka (wiersz "Siatka" nad podgladem: Wyl., 2x2, 3x3, 4x4, 6x4; domyslnie
+  3x3, `prtoolkit.gridSnap`): kolumny i rzedy w kadrze bez marginesu,
+  z odstepem miedzy komorkami (`Grid.cells`). Rozowe pasy w podgladzie,
+  krawedzie komorek dochodza do linii przyciagania, zasieg 12 px ekranu
+  zamiast 6. "Dopasuj" kladzie kazde pole na najblizsze komorki
+  (`Grid.fitCells`, min. jedna komorka) - szybki start recznego ukladu.
+- Pola dojezdzaja na miejsce animacja 140 ms (upuszczenie, Dopasuj,
+  strzalki); w trakcie gestu ida 1:1 za kursorem (`.grEdit.dragging`).
 - "Zamien z..." - nastepny klik w pole zamienia elementy. W propozycji uklad
   liczy sie od nowa dla nowej kolejnosci; we wlasnym i w presecie pola
   zostaja, zamieniaja sie elementy.
@@ -397,7 +405,7 @@ gora, prawo, dol w % zrodla; efekty standardowe dzialaja przed Ruchem, wiec
 procenty licza sie od zrodla. Z wylaczonym "Kadruj" niezerowe Przyciecie jest
 zerowane (inaczej uklad sie nie zgadza) - komunikat w statusie, Cmd+Z cofa.
 
-localStorage: `prtoolkit.gridGap`, `gridMargin`, `gridLen`, `gridCrop`, `gridFilter`.
+localStorage: `prtoolkit.gridGap`, `gridMargin`, `gridLen`, `gridCrop`, `gridFilter`, `gridSnap`.
 
 ## Napisy
 

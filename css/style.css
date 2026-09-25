@@ -745,6 +745,20 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
 .grGuide { position: absolute; z-index: 5; pointer-events: none; background: #ff2d95; }
 .grGuide.gx { top: -4px; bottom: -4px; width: 1px; margin-left: -0.5px; }
 .grGuide.gy { left: -4px; right: -4px; height: 1px; margin-top: -0.5px; }
+.grSnapRow { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.25rem; }
+.grSnapLabel { font-size: 0.72rem; color: var(--label-2); }
+.grSnap { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; }
+.grSnap button { padding: 0.1875rem 0.4rem; }
+.grLayout { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.grBand { position: absolute; }
+.grBand.col { background: rgba(255, 45, 149, .07); box-shadow: inset 1px 0 0 rgba(255, 45, 149, .28), inset -1px 0 0 rgba(255, 45, 149, .28); }
+.grBand.row { box-shadow: inset 0 1px 0 rgba(255, 45, 149, .28), inset 0 -1px 0 rgba(255, 45, 149, .28); }
+.grEdit.dragging .grBand.col { background: rgba(255, 45, 149, .12); }
+/* Plynnie: pola dojezdzaja na miejsce po upuszczeniu, dopasowaniu i strzalkach,
+   w trakcie gestu ida 1:1 za kursorem. */
+.grFrame.big .grCell, .grSel, .grGhost { transition: left 140ms var(--ease), top 140ms var(--ease),
+  width 140ms var(--ease), height 140ms var(--ease), background-color 120ms ease; }
+.grEdit.dragging .grCell, .grEdit.dragging .grSel, .grEdit.dragging .grGhost { transition: none; }
 .grStageHint { min-height: 2.2em; }
 .grStageHint.on { color: var(--accent-ink); }
 
@@ -981,6 +995,8 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
   display: block; color: var(--label-2); font-size: 0.7rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.zsTools { flex-wrap: wrap; }
+.zsTools .plain { margin-left: auto; }
 .zsParams { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.3rem; }
 .zsPar {
   font-size: 0.68rem; padding: 0.15rem 0.45rem; border-radius: 999px;

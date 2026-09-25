@@ -716,6 +716,11 @@
       <h2>Podglad</h2>
       <button id="grRevert" class="plain small" hidden title="Porzuc reczne zmiany">Wroc do propozycji</button>
     </div>
+    <div class="grSnapRow">
+      <span class="grSnapLabel" title="Siatka w podgladzie: pola przyciagaja sie do kolumn i rzedow">Siatka</span>
+      <div id="grSnap" class="grTypes grSnap"></div>
+      <button id="grFit" class="plain small" hidden title="Kazde pole na najblizsze komorki siatki">Dopasuj</button>
+    </div>
     <div id="grStage" class="grStage"></div>
     <p id="grStageHint" class="hint grStageHint"></p>
 
@@ -871,14 +876,14 @@
       </div>
       <div id="zsHits" class="zsHits" hidden></div>
       <div id="zsSource" class="hint"></div>
-      <div class="barRow">
+      <div class="barRow zsTools">
         <button id="zsGrab" class="secondary">Pobierz z klipu</button>
         <button id="zsFile" class="secondary" title="Mozna tez upuscic plik na ten przycisk">Z pliku .prfpset</button>
         <button id="zsDiag" class="plain small">Diagnostyka</button>
       </div>
       <div class="hint">Z panelu Effects: przeciagnij preset albo efekt na klip w Premiere,
         zaznacz klip, kliknij Pobierz z klipu. Kazdy efekt klipu wchodzi osobno, z krzywa
-        keyframe'ow 1:1. Ruch i Krycie tylko wtedy, gdy maja keyframe'y.</div>
+        keyframe'ow 1:1. Ruch i Krycie w calosci - zmienione parametry wlaczone, reszte wlaczasz klikiem.</div>
     </div>
 
     <div class="card stack">

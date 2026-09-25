@@ -276,6 +276,22 @@ t('uklad z osi: kolejnosc czytania rzedami', () => {
                                          { x: 40, y: 50, w: 900, h: 980 }]), [2, 1, 0]);
 });
 
+t('siatka: komorki w marginesie z odstepem, dopasowanie pola', () => {
+  const c = G.cells(HD, 48, 24, 3, 3);
+  assert.strictEqual(c.cols.length, 3);
+  assert(near(c.cols[0].a, 48) && near(c.cols[2].b, 1920 - 48));
+  assert(near(c.cols[1].a - c.cols[0].b, 24) && near(c.rows[1].a - c.rows[0].b, 24));
+  assert.strictEqual(c.x.length, 6);
+  // pole miedzy komorkami trafia na najblizsze: kolumny 1-2, rzad 0
+  const f = G.fitCells({ x: 700, y: 60, w: 1100, h: 300 }, c);
+  assert(near(f.x, c.cols[1].a) && near(f.x + f.w, c.cols[2].b) && near(f.y, c.rows[0].a) && near(f.y + f.h, c.rows[0].b));
+  // male pole = co najmniej jedna komorka
+  const one = G.fitCells({ x: 1500, y: 900, w: 5, h: 5 }, c);
+  assert(near(one.w, c.cols[0].b - c.cols[0].a) && near(one.h, c.rows[0].b - c.rows[0].a));
+  // odstep wiekszy niz miejsce - komorki dalej dodatnie
+  assert(G.cells({ w: 200, h: 100 }, 10, 500, 6, 4).cols.every(k => k.b > k.a));
+});
+
 t('zamiana: nowa tablica, oryginal nietkniety', () => {
   const a = [1, 2, 3], b = G.swap(a, 0, 2);
   assert.deepStrictEqual(b, [3, 2, 1]);

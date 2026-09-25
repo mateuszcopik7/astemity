@@ -8,7 +8,9 @@
   var el = function (id) { return document.getElementById(id); };
   var esc = ExtrasUI.esc;
   var K = { gap: 'prtoolkit.gridGap', margin: 'prtoolkit.gridMargin', len: 'prtoolkit.gridLen',
-            crop: 'prtoolkit.gridCrop', filter: 'prtoolkit.gridFilter' };
+            crop: 'prtoolkit.gridCrop', filter: 'prtoolkit.gridFilter', snap: 'prtoolkit.gridSnap' };
+  // Siatka pomocnicza w podgladzie: kolumny x rzedy. '' = wylaczona.
+  var SNAPS = ['', '2x2', '3x3', '4x4', '6x4'];
   var LIMITS = { gap: [0, 500], margin: [0, 500], len: [0.1, 600] };
   var UPSCALE = 100.5;          // powyzej 100% obraz traci ostrosc
   var PRESET_FILE = 'grid-presets.json';
@@ -33,6 +35,7 @@
     custom: null,               // { slots, back } - uklad po recznej edycji
     pans: {},                   // item.key -> { x, y } przesuniecie kadru
     presets: [], presetError: null,
+    snap: SNAPS.indexOf(load(K.snap, '3x3')) >= 0 ? load(K.snap, '3x3') : '3x3',
     sel: -1, swapFrom: -1, busy: false
   };
 
@@ -125,6 +128,12 @@
   }
 
   function pan(it) { return state.pans[it.key] || { x: 0, y: 0 }; }
+
+  function cells() {
+    if (!state.snap || !state.frame) return null;
+    var n = state.snap.split('x').map(Number);
+    return Grid.cells(state.frame, state.opts.margin, state.opts.gap, n[0], n[1]);
+  }
 
   function placesFor(l, crop) {
     return state.items.map(function (it, i) { return Grid.place(it, l.slots[i], crop, pan(it)); });
@@ -273,6 +282,37 @@
     el('grNotes').innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
   }
 
+  function renderSnap() {
+    var box = el('grSnap');
+    box.innerHTML = '';
+    SNAPS.forEach(function (v) {
+      var b = document.createElement('button');
+      b.className = v === state.snap ? 'on' : '';
+      b.textContent = v ? v.replace('x', '×') : 'Wyl.';
+      b.title = v ? 'Siatka ' + v.replace('x', ' kolumn x ') + ' rzedow - pola przyciagaja sie do komorek' : 'Bez siatki';
+      b.onclick = function () {
+        state.snap = v;
+        store(K.snap, v);
+        edit.render();
+        renderSnap();
+      };
+      box.appendChild(b);
+    });
+    el('grFit').hidden = !state.snap || !current();
+  }
+
+  /* Wszystkie pola na komorki siatki naraz - szybki start recznego ukladu.
+     Bez kadrowania pole to komorki, element miesci sie w nich w proporcjach. */
+  function fitAll() {
+    var c = cells();
+    if (!c || !current()) return;
+    begin();
+    state.custom.slots = state.custom.slots.map(function (r) { return Grid.fitCells(r, c); });
+    edit.draw();
+    api.commit();
+    say('Pola dopasowane do siatki ' + state.snap.replace('x', '×') + '. Przeciagnij, zeby zmienic, Alt wylacza przyciaganie.', 'ok');
+  }
+
   // Pola liczbowe zaznaczonego elementu. X, Y = srodek pola w px sekwencji.
   function renderInspector() {
     var i = state.sel, box = el('grInspect'), l = current();
@@ -340,6 +380,7 @@
     renderInspector();
     renderNotes(l ? places() : []);
     el('grRevert').hidden = !(state.key === 'custom' && state.custom && state.custom.back);
+    renderSnap();
     el('grSaveRow').hidden = !l;
     el('grApply').disabled = !l || state.busy;
   }
@@ -383,7 +424,7 @@
         frame: state.frame, slots: l.slots, places: pl,
         pans: state.items.map(pan), crop: state.opts.crop,
         sel: state.sel, swapFrom: state.swapFrom,
-        margin: state.opts.margin, gap: state.opts.gap,
+        margin: state.opts.margin, gap: state.opts.gap, cells: cells(),
         up: pl.map(function (p) { return p.scale > UPSCALE; }), titles: titles(pl)
       };
     },
@@ -462,6 +503,7 @@
     api.commit();
   };
   el('grInsClose').onclick = function () { select(-1); };
+  el('grFit').onclick = fitAll;
   el('grRevert').onclick = function () {
     if (!state.custom || !state.custom.back) return;
     state.key = state.custom.back;

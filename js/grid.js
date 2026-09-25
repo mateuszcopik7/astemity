@@ -496,6 +496,39 @@
     return g;
   }
 
+  /* Siatka pomocnicza do recznego ukladania: cols x rows komorek w kadrze
+     bez marginesu, miedzy komorkami odstep - jak kolumny w edytorach stron.
+     Linie = poczatki i konce komorek, wiec pole przyciagniete do siatki
+     zostawia miedzy soba rowny odstep. */
+  function snapCells(frame, margin, gap, cols, rows) {
+    var band = function (size, n) {
+      var inner = size - 2 * margin, g = n > 1 ? Math.min(gap, inner / (n - 1) / 2) : 0,
+          c = (inner - (n - 1) * g) / n, out = [], i;
+      for (i = 0; i < n; i++) out.push({ a: margin + i * (c + g), b: margin + i * (c + g) + c });
+      return out;
+    };
+    var cx = band(frame.w, cols), cy = band(frame.h, rows), lines = function (list) {
+      var out = [];
+      list.forEach(function (c) { out.push(c.a, c.b); });
+      return out;
+    };
+    return { cols: cx, rows: cy, x: lines(cx), y: lines(cy) };
+  }
+
+  // Pole na komorkach: lewa krawedz do najblizszego poczatku kolumny, prawa
+  // do najblizszego konca nie wczesniej niz ona (min. jedna komorka).
+  function fitCells(r, c) {
+    var span = function (a, b, list) {
+      var i = 0, j, k;
+      for (k = 1; k < list.length; k++) if (Math.abs(list[k].a - a) < Math.abs(list[i].a - a)) i = k;
+      j = i;
+      for (k = i + 1; k < list.length; k++) if (Math.abs(list[k].b - b) < Math.abs(list[j].b - b)) j = k;
+      return [list[i].a, list[j].b];
+    };
+    var sx = span(r.x, r.x + r.w, c.cols), sy = span(r.y, r.y + r.h, c.rows);
+    return { x: sx[0], y: sy[0], w: sx[1] - sx[0], h: sy[1] - sy[0] };
+  }
+
   // Najblizsza linia dla ktoregokolwiek z punktow. { d, line } albo null.
   function nearest(points, lines, tol) {
     var best = null;
@@ -648,7 +681,7 @@
               place: place, motion: motion, swap: swap, aspect: aspect,
               guides: guides, snapMove: snapMove, resize: resize, panBy: panBy, scaleAround: scaleAround,
               toPreset: toPreset, fromPreset: fromPreset, validPreset: validPreset,
-              fromPose: fromPose, readingOrder: readingOrder };
+              fromPose: fromPose, readingOrder: readingOrder, cells: snapCells, fitCells: fitCells };
   root.Grid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(this);
