@@ -54,6 +54,11 @@ t('scalanie zestawow: po id albo nazwie podmiana, reszta zostaje', () => {
   assert.deepStrictEqual(m.file.sets.map(s => s.id), ['z', 'b']);
   assert.deepStrictEqual([m.added, m.replaced], [1, 1]);
   assert.strictEqual(C.mergeSets('', [{ id: 'q', name: 'Q', items: [] }]).file.sets.length, 1);
+  // foldery: tutejsze zostaja, z pliku dochodza (takze te znane tylko z zestawow)
+  const f = C.mergeSets(JSON.stringify({ sets: [], folders: ['A'] }), [{ id: 'x', name: 'X', items: [], folder: 'C' }], ['B', 'A']);
+  assert.deepStrictEqual(f.file.folders, ['A', 'B', 'C']);
+  const b = C.build({ sets: JSON.stringify({ sets: [], folders: ['A'] }) });
+  assert.deepStrictEqual(C.parse(JSON.stringify(b)).setFolders, ['A']);
 });
 
 t('scalanie presetow Grid: nazwa + liczba elementow', () => {

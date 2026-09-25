@@ -44,6 +44,7 @@
     }
     s = parseJson(src.sets);
     if (s && s.sets instanceof Array) out.sets = s.sets;
+    if (s && s.folders instanceof Array) out.setFolders = s.folders;
     g = parseJson(src.grid);
     if (g && g.presets instanceof Array) out.gridPresets = g.presets;
     if (src.withKey) {
@@ -60,7 +61,10 @@
     if (d.app !== APP) return { error: 'To nie jest plik konfiguracji Astemity.' };
     if (!(d.version >= 1)) return { error: 'Nieznana wersja pliku konfiguracji.' };
     if (d.version > VERSION) return { error: 'Plik z nowszej wersji panelu - najpierw zaktualizuj panel.' };
-    var cfg = { storage: {}, sets: [], gridPresets: [], groqKey: '', created: d.created || '', from: d.from || '' };
+    var cfg = { storage: {}, sets: [], setFolders: [], gridPresets: [], groqKey: '', created: d.created || '', from: d.from || '' };
+    (d.setFolders instanceof Array ? d.setFolders : []).forEach(function (f) {
+      if (typeof f === 'string' && f.trim()) cfg.setFolders.push(f.trim());
+    });
     for (k in d.storage || {}) {
       if (storable(k) && typeof d.storage[k] === 'string') cfg.storage[k] = d.storage[k];
     }
@@ -78,9 +82,14 @@
   }
 
   /* Zestawy: import dopisuje, a zestaw o tym samym id albo tej samej nazwie
-     podmienia. Wlasne zestawy z tego komputera zostaja. */
-  function mergeSets(localText, incoming) {
+     podmienia. Wlasne zestawy z tego komputera zostaja. Foldery: suma,
+     najpierw tutejsze, potem nowe z pliku. */
+  function mergeSets(localText, incoming, folders) {
     var cur = parseJson(localText), list = cur && cur.sets instanceof Array ? cur.sets.slice() : [], added = 0, replaced = 0;
+    var fl = (cur && cur.folders instanceof Array ? cur.folders : []).slice();
+    (folders || []).concat(incoming.map(function (s) { return s.folder; })).forEach(function (f) {
+      if (typeof f === 'string' && f && fl.indexOf(f) < 0) fl.push(f);
+    });
     incoming.forEach(function (s) {
       var at = -1, i;
       for (i = 0; i < list.length && at < 0; i++) {
@@ -88,7 +97,7 @@
       }
       if (at >= 0) { list[at] = s; replaced++; } else { list.push(s); added++; }
     });
-    return { file: { version: 1, sets: list }, added: added, replaced: replaced };
+    return { file: { version: 1, sets: list, folders: fl }, added: added, replaced: replaced };
   }
 
   // Presety Grid: klucz to nazwa + liczba elementow, jak w panelu.

@@ -1011,6 +1011,30 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
   border-radius: 12px; padding: 0.6rem;
 }
 .zsSetHead { font-size: 0.85rem; margin-bottom: 0.45rem; }
+.zsSet[draggable="true"] { cursor: grab; }
+.zsSet.lifted { opacity: .45; }
+.zsListHead { display: flex; justify-content: flex-end; }
+.zsFolderForm { display: flex; gap: 0.35rem; align-items: center; width: 100%; }
+.zsFolderForm .field { flex: 1; min-width: 0; }
+.zsGroup { display: flex; flex-direction: column; gap: 0.5rem; border-radius: 12px;
+           transition: box-shadow 120ms ease, background-color 120ms ease; }
+.zsGroup.over { box-shadow: 0 0 0 1.5px var(--accent-ink); background: var(--accent-soft); }
+.zsRootDrop { display: none; padding: 0.5rem; font-size: 0.75rem; color: var(--label-2); text-align: center;
+              border: 1px dashed var(--edge); border-radius: 10px; }
+.zsSets.dragging .zsRoot .zsRootDrop { display: block; }
+.zsRoot.empty:not(.over) { gap: 0; }
+.zsFolderBox { background: var(--surface-2); padding: 0.4rem; }
+.zsFolderHead { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.2rem; cursor: pointer; user-select: none; }
+.zsFolderHead b { flex: 1; min-width: 0; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zsChev { display: grid; place-items: center; width: 1rem; color: var(--label-2); }
+.zsChev svg { width: 12px; height: 12px; transform: rotate(90deg); transition: transform 200ms var(--ease); }
+.zsFolderBox.closed .zsChev svg { transform: rotate(0deg); }
+.zsFolderBody { display: flex; flex-direction: column; gap: 0.5rem; }
+.zsFolderBox.closed .zsFolderBody { display: none; }
+.zsSets.dragging .zsFolderBox.closed.over .zsFolderBody { display: flex; }
+.zsFolderEmpty { margin: 0; padding: 0.3rem 0.2rem; }
+.zsFolderRename { flex: 1; min-width: 0; padding: 0.2rem 0.4rem; font-size: 0.82rem; }
+.zsFolderDel.confirm { color: #fff; background: var(--bad); }
 .zsSetBtns { display: flex; gap: 0.35rem; }
 .zsSetBtns .primary { flex: 1; }
 .zsPane { display: flex; flex-direction: column; gap: 0.5rem; }

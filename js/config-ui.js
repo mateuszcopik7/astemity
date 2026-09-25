@@ -66,8 +66,8 @@
     try {
       // Kopia obecnego stanu - import da sie cofnac, importujac ja z powrotem.
       CEP.writeText(cfgFile(BACKUP), JSON.stringify(snapshot(false), null, 2) + '\n');
-      if (cfg.sets.length) {
-        sets = Config.mergeSets(readOr(cfgFile(SETS)), cfg.sets);
+      if (cfg.sets.length || cfg.setFolders.length) {
+        sets = Config.mergeSets(readOr(cfgFile(SETS)), cfg.sets, cfg.setFolders);
         CEP.writeText(cfgFile(SETS), JSON.stringify(sets.file, null, 2) + '\n');
       }
       if (cfg.gridPresets.length) {

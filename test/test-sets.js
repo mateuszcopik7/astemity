@@ -257,6 +257,24 @@ var fg = S.fromGrab({ clip: { inPoint: 0, speed: 1, start: 0, end: 2 }, items: [
   displayName: 'Motion', intrinsic: true, media: 'video', params: [{ index: 4, name: 'Rotation', value: 0, keys: [], off: true }] }] });
 check('fromGrab zachowuje off', fg[0].comps[0].params[0].off === true);
 
+console.log('Foldery:');
+var ff = S.loadFile(JSON.stringify({ version: 1, sets: [{ id: 'a', name: 'A', items: [] },
+  { id: 'b', name: 'B', items: [], folder: 'Wejscia' }] }));
+check('folder znany tylko z zestawu', JSON.stringify(ff.folders) === '["Wejscia"]');
+check('nowy folder, spacje przyciete', S.addFolder(ff, '  Wyjscia  ') === null && ff.folders[1] === 'Wyjscia');
+check('duplikat i pusta nazwa odrzucone', !!S.addFolder(ff, 'Wejscia') && !!S.addFolder(ff, '   '));
+S.moveSet(ff, 'a', 'Wyjscia');
+check('przeniesienie do folderu', JSON.stringify(S.grouped(ff).map(function (g) { return [g.folder, g.sets.map(function (x) { return x.id; })]; })) ===
+      '[["Wejscia",["b"]],["Wyjscia",["a"]],["",[]]]');
+check('zmiana nazwy przenosi zestawy', S.renameFolder(ff, 'Wyjscia', 'Out') === null && ff.sets[0].folder === 'Out' && ff.folders[1] === 'Out');
+check('zmiana na istniejaca nazwe odrzucona', !!S.renameFolder(ff, 'Out', 'Wejscia'));
+S.removeFolder(ff, 'Out');
+check('usuniecie folderu zostawia zestaw', ff.sets.length === 2 && ff.sets[0].folder === undefined && ff.folders.indexOf('Out') < 0);
+S.moveSet(ff, 'b', '');
+check('wyjecie z folderu', ff.sets[1].folder === undefined && S.grouped(ff).slice(-1)[0].sets.length === 2);
+check('pusty folder przezywa zapis', S.loadFile(JSON.stringify({ sets: [], folders: ['X'] })).folders[0] === 'X');
+check('stary sets.json bez folderow', JSON.stringify(S.loadFile(JSON.stringify({ version: 1, sets: [{ id: 'q', name: 'Q', items: [] }] })).folders) === '[]');
+
 var mockLibPath = path.join(__dirname, 'mock-lib.js');
 if (!fs.existsSync(mockLibPath)) skip('atrapa biblioteki', 'brak test/mock-lib.js');
 else {

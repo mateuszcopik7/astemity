@@ -857,6 +857,14 @@
 <main>
 
   <section id="zsListView" class="zsPane">
+    <div class="zsListHead">
+      <button id="zsFolderNew" class="plain small" title="Folder na zestawy - zestaw przeciagasz na folder albo wybierasz folder w edycji">+ Nowy folder</button>
+      <div id="zsFolderForm" class="zsFolderForm" hidden>
+        <input id="zsFolderName" class="field" type="text" maxlength="40" placeholder="Nazwa folderu" spellcheck="false">
+        <button id="zsFolderOk" class="secondary small">Dodaj</button>
+        <button id="zsFolderCancel" class="plain small">Anuluj</button>
+      </div>
+    </div>
     <div id="zsList" class="zsSets"></div>
     <p class="hint">Zestaw naklada sie na wszystkie zaznaczone klipy naraz.</p>
     <pre id="zsOut" class="pbOut" hidden></pre>
@@ -866,6 +874,9 @@
     <div class="card stack">
       <div class="askLabel" id="zsEditTitle">Nowy zestaw</div>
       <input id="zsName" class="field" type="text" placeholder="Nazwa zestawu, np. Wejscie obrazu">
+      <input id="zsFolder" class="field" type="text" list="zsFolders" maxlength="40" spellcheck="false"
+             placeholder="Folder (puste = bez folderu)" title="Wpisz nowa nazwe albo wybierz istniejacy folder">
+      <datalist id="zsFolders"></datalist>
     </div>
 
     <div class="card stack">

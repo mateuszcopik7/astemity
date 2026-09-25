@@ -557,14 +557,79 @@
   // ---------------------------------------------------------------
   // sets.json
   // ---------------------------------------------------------------
-  function emptyFile() { return { version: 1, sets: [] }; }
+  function emptyFile() { return { version: 1, sets: [], folders: [] }; }
 
   function loadFile(text) {
     var data;
     if (!text) return emptyFile();
     try { data = JSON.parse(text); } catch (e) { return emptyFile(); }
-    if (!data || !data.sets || !data.sets.length) return emptyFile();
-    return { version: 1, sets: data.sets };
+    if (!data) return emptyFile();
+    return { version: 1, sets: data.sets instanceof Array ? data.sets : [],
+             folders: folderList({ sets: data.sets || [], folders: data.folders || [] }) };
+  }
+
+  // ---------------------------------------------------------------
+  // Foldery: set.folder = nazwa, file.folders = kolejnosc i puste foldery.
+  // Zestaw bez folderu lezy pod folderami.
+  // ---------------------------------------------------------------
+  function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+
+  // Wszystkie foldery: zapisane w kolejnosci, potem te znane tylko z zestawow.
+  function folderList(file) {
+    var out = [], seen = {}, add = function (n) {
+      n = cleanName(n);
+      if (n && !seen[n]) { seen[n] = true; out.push(n); }
+    };
+    (file.folders || []).forEach(add);
+    (file.sets || []).forEach(function (s) { add(s.folder); });
+    return out;
+  }
+
+  function addFolder(file, name) {
+    name = cleanName(name);
+    if (!name) return 'Wpisz nazwe folderu.';
+    if (name.length > 40) return 'Nazwa folderu do 40 znakow.';
+    file.folders = folderList(file);
+    if (file.folders.indexOf(name) >= 0) return 'Folder "' + name + '" juz jest.';
+    file.folders.push(name);
+    return null;
+  }
+
+  // Zestaw do folderu ('' = bez folderu). Nieznany folder powstaje.
+  function moveSet(file, id, folder) {
+    var s = findSet(file, id);
+    folder = cleanName(folder);
+    if (!s) return false;
+    if (folder) { s.folder = folder; file.folders = folderList(file); }
+    else delete s.folder;
+    return true;
+  }
+
+  function renameFolder(file, from, to) {
+    to = cleanName(to);
+    if (!to) return 'Wpisz nazwe folderu.';
+    if (to !== from && folderList(file).indexOf(to) >= 0) return 'Folder "' + to + '" juz jest.';
+    file.folders = folderList(file).map(function (f) { return f === from ? to : f; });
+    file.sets.forEach(function (s) { if (s.folder === from) s.folder = to; });
+    return null;
+  }
+
+  // Usuniecie folderu nie usuwa zestawow - wracaja do listy bez folderu.
+  function removeFolder(file, name) {
+    file.sets.forEach(function (s) { if (s.folder === name) delete s.folder; });
+    file.folders = folderList(file).filter(function (f) { return f !== name; });
+  }
+
+  // Lista do narysowania: najpierw foldery po kolei, na koncu zestawy bez folderu.
+  function grouped(file) {
+    var names = folderList(file), out = [], at = {};
+    names.forEach(function (n, i) { at[n] = i; out.push({ folder: n, sets: [] }); });
+    out.push({ folder: '', sets: [] });
+    file.sets.forEach(function (s) {
+      var i = at[cleanName(s.folder)];
+      out[i === undefined ? names.length : i].sets.push(s);
+    });
+    return out;
   }
 
   function newId() {
@@ -609,6 +674,8 @@
     FMT: FMT, ease1: ease1, ease2: ease2, placeKeys: placeKeys, bake: bake, buildOps: buildOps,
     fromGrab: fromGrab, stale: stale, legacyColor: legacyColor, unpackColor: unpackColor,
     emptyFile: emptyFile, loadFile: loadFile, newSet: newSet, newId: newId,
+    folderList: folderList, addFolder: addFolder, moveSet: moveSet, renameFolder: renameFolder,
+    removeFolder: removeFolder, grouped: grouped,
     findSet: findSet, moveItem: moveItem, validate: validate, countEffects: countEffects
   };
 

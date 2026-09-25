@@ -416,22 +416,174 @@
   // ---------------------------------------------------------------
   // Lista zestawow
   // ---------------------------------------------------------------
+  /* Lista: foldery (zwijane, stan zapamietany), pod nimi zestawy bez
+     folderu. Zestaw przeciaga sie na naglowek albo wnetrze folderu;
+     "Bez folderu" pojawia sie jako cel tylko w trakcie przeciagania. */
+  var COLLAPSED = 'prtoolkit.setsCollapsed';
+  function collapsed() {
+    try { return JSON.parse(localStorage.getItem(COLLAPSED)) || {}; } catch (e) { return {}; }
+  }
+  function setCollapsed(name, on) {
+    var c = collapsed();
+    if (on) c[name] = 1; else delete c[name];
+    try { localStorage.setItem(COLLAPSED, JSON.stringify(c)); } catch (e) {}
+  }
+
+  function setCard(s) {
+    return '<div class="zsSet" draggable="true" data-set="' + esc(s.id) + '" title="Przeciagnij na folder">' +
+      '<div class="zsSetHead"><b>' + esc(s.name) + '</b>' +
+      '<span class="zsItemSub">' + s.items.length + ' pozycji, ' +
+      Sets.countEffects(s) + ' efektow</span></div>' +
+      '<div class="zsSetBtns">' +
+      '<button class="primary small" data-apply="' + s.id + '">Naloz</button>' +
+      '<button class="plain small" data-edit="' + s.id + '">Edytuj</button>' +
+      '<button class="plain small" data-drop="' + s.id + '">Usun</button>' +
+      '</div></div>';
+  }
+
+  var CHEV = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3 7.5 6 4.5 9" fill="none" ' +
+             'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function paintList() {
-    var box = el('zsList');
-    if (!file.sets.length) {
+    var box = el('zsList'), groups = Sets.grouped(file), shut = collapsed();
+    if (!file.sets.length && groups.length === 1) {
       box.innerHTML = '<div class="hint">Nie masz jeszcze zadnego zestawu.</div>';
       return;
     }
-    box.innerHTML = file.sets.map(function (s) {
-      return '<div class="zsSet">' +
-        '<div class="zsSetHead"><b>' + esc(s.name) + '</b>' +
-        '<span class="zsItemSub">' + s.items.length + ' pozycji, ' +
-        Sets.countEffects(s) + ' efektow</span></div>' +
-        '<div class="zsSetBtns">' +
-        '<button class="primary small" data-apply="' + s.id + '">Naloz</button>' +
-        '<button class="plain small" data-edit="' + s.id + '">Edytuj</button>' +
-        '<button class="plain small" data-drop="' + s.id + '">Usun</button>' +
-        '</div></div>';
+    box.innerHTML = groups.map(function (g) {
+      if (!g.folder) {
+        return '<div class="zsGroup zsRoot' + (g.sets.length ? '' : ' empty') + '" data-folder="">' +
+          '<div class="zsRootDrop">Bez folderu</div>' + g.sets.map(setCard).join('') + '</div>';
+      }
+      var closed = !!shut[g.folder];
+      return '<div class="zsGroup zsFolderBox' + (closed ? ' closed' : '') + '" data-folder="' + esc(g.folder) + '">' +
+        '<div class="zsFolderHead" data-toggle="' + esc(g.folder) + '">' +
+        '<span class="zsChev">' + CHEV + '</span>' +
+        '<b class="zsFolderTitle" title="Podwojny klik zmienia nazwe">' + esc(g.folder) + '</b>' +
+        '<span class="zsItemSub">' + g.sets.length + '</span>' +
+        '<button class="plain small zsFolderDel" data-fdel="' + esc(g.folder) + '" title="Usun folder - zestawy zostaja, bez folderu">Usun</button>' +
+        '</div>' +
+        '<div class="zsFolderBody">' + (g.sets.length ? g.sets.map(setCard).join('')
+          : '<div class="hint zsFolderEmpty">Pusto - przeciagnij tu zestaw.</div>') + '</div></div>';
+    }).join('');
+  }
+
+  function folderSaved(msg) {
+    if (!save()) return;
+    paintList();
+    ExtrasUI.say('zsStatus', msg, 'ok');
+  }
+
+  function openFolderForm(open) {
+    el('zsFolderForm').hidden = !open;
+    el('zsFolderNew').hidden = open;
+    if (open) { el('zsFolderName').value = ''; el('zsFolderName').focus(); }
+  }
+
+  function addFolderNow() {
+    var name = el('zsFolderName').value, err = Sets.addFolder(file, name);
+    if (err) { ExtrasUI.say('zsStatus', err, 'err'); return; }
+    openFolderForm(false);
+    folderSaved('Folder "' + file.folders[file.folders.length - 1] + '". Przeciagnij na niego zestaw.');
+  }
+
+  function dropFolder(name, btn) {
+    if (!btn.classList.contains('confirm')) {
+      btn.classList.add('confirm');
+      btn.textContent = 'Na pewno?';
+      ExtrasUI.say('zsStatus', 'Kliknij jeszcze raz, aby usunac folder "' + name + '". Zestawy z niego zostaja, trafiaja pod foldery.', '');
+      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = 'Usun'; }, 3000);
+      return;
+    }
+    Sets.removeFolder(file, name);
+    setCollapsed(name, false);
+    folderSaved('Usunieto folder "' + name + '". Zestawy sa teraz bez folderu.');
+  }
+
+  // Zmiana nazwy w miejscu: podwojny klik na nazwie, Enter zapisuje, Esc cofa.
+  function renameInline(title) {
+    var old = title.closest('[data-folder]').dataset.folder, input = document.createElement('input'), done = false;
+    input.className = 'field zsFolderRename';
+    input.value = old;
+    input.maxLength = 40;
+    title.replaceWith(input);
+    input.focus();
+    input.select();
+    var finish = function (keep) {
+      if (done) return;
+      done = true;
+      if (!keep || input.value === old) { paintList(); return; }
+      var err = Sets.renameFolder(file, old, input.value);
+      if (err) { ExtrasUI.say('zsStatus', err, 'err'); paintList(); return; }
+      var name = input.value.replace(/\s+/g, ' ').trim();
+      if (collapsed()[old]) { setCollapsed(old, false); setCollapsed(name, true); }
+      folderSaved('Folder nazywa sie teraz "' + name + '".');
+    };
+    input.onkeydown = function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') finish(true);
+      if (e.key === 'Escape') finish(false);
+    };
+    input.onblur = function () { finish(true); };
+    input.onmousedown = input.onclick = function (e) { e.stopPropagation(); };
+  }
+
+  // Przeciaganie zestawow (HTML5 drag and drop).
+  var dragId = null;
+  function armListDrag() {
+    var list = el('zsList');
+    list.addEventListener('dragstart', function (e) {
+      var card = e.target.closest && e.target.closest('.zsSet');
+      if (!card) return;
+      dragId = card.dataset.set;
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', dragId); } catch (x) {}
+      // Zmiana ukladu w samym dragstart (pole "Bez folderu" nad lista)
+      // przerywa przeciaganie w Chromium - klasy dopiero w nastepnym kroku.
+      setTimeout(function () {
+        if (dragId !== card.dataset.set) return;
+        card.classList.add('lifted');
+        list.classList.add('dragging');
+      }, 0);
+    });
+    var endDrag = function () {
+      dragId = null;
+      list.classList.remove('dragging');
+      [].forEach.call(list.querySelectorAll('.lifted, .over'), function (n) { n.classList.remove('lifted', 'over'); });
+    };
+    list.addEventListener('dragend', endDrag);
+    list.addEventListener('dragover', function (e) {
+      var g = dragId && e.target.closest('.zsGroup');
+      if (!g) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      [].forEach.call(list.querySelectorAll('.zsGroup.over'), function (n) { if (n !== g) n.classList.remove('over'); });
+      g.classList.add('over');
+    });
+    list.addEventListener('drop', function (e) {
+      var g = dragId && e.target.closest('.zsGroup'), s, to;
+      if (!g) return;
+      e.preventDefault();
+      e.stopPropagation();
+      s = Sets.findSet(file, dragId);
+      to = g.dataset.folder;
+      endDrag();
+      if (!s || (s.folder || '') === to) return;
+      Sets.moveSet(file, s.id, to);
+      setCollapsed(to, false);
+      // Przerysowanie po zakonczeniu przeciagania: przerysowana w trakcie
+      // karta znika z DOM i dragend juz do niej nie trafia.
+      setTimeout(function () {
+        folderSaved('"' + s.name + '" ' + (to ? 'w folderze "' + to + '".' : 'bez folderu.'));
+      }, 0);
+    });
+  }
+
+  function paintFolderField() {
+    el('zsFolder').value = draft.folder || '';
+    el('zsFolders').innerHTML = Sets.folderList(file).map(function (f) {
+      return '<option value="' + esc(f) + '"></option>';
     }).join('');
   }
 
@@ -473,6 +625,7 @@
     el('zsHits').hidden = true;
     el('zsEditTitle').textContent = draftNew ? 'Nowy zestaw' : 'Edycja zestawu';
     el('zsName').value = draft.name;
+    paintFolderField();
     ExtrasUI.say('zsStatus', 'Dodaj efekty albo presety i kliknij Zapisz.', '');
     paintDraft();
     paintLib();
@@ -483,6 +636,8 @@
   function saveDraft() {
     var err, cur;
     draft.name = el('zsName').value.replace(/^\s+|\s+$/g, '');
+    var folder = el('zsFolder').value.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    if (folder) draft.folder = folder; else delete draft.folder;
     err = Sets.validate(draft);
     if (err) { ExtrasUI.say('zsStatus', err, 'err'); return; }
     if (draftNew) file.sets.push(draft);
@@ -490,6 +645,7 @@
       cur = Sets.findSet(file, draft.id);
       file.sets[file.sets.indexOf(cur)] = draft;
     }
+    file.folders = Sets.folderList(file);
     if (!save()) return;
     paintList();
     view('list', true);
@@ -719,13 +875,35 @@
     };
 
     el('zsList').onclick = function (ev) {
-      var b = ev.target.closest('button'), d;
-      if (!b) return;
+      var b = ev.target.closest('button'), d, head;
+      if (!b) {
+        head = ev.target.closest('[data-toggle]');
+        if (head && !ev.target.closest('input')) {
+          var box = head.parentNode, shut = !box.classList.contains('closed');
+          box.classList.toggle('closed', shut);
+          setCollapsed(head.dataset.toggle, shut);
+        }
+        return;
+      }
       d = b.dataset;
       if (d.apply) apply(d.apply, b);
       else if (d.edit) startEdit(d.edit);
       else if (d.drop) dropSet(d.drop, b);
+      else if (d.fdel !== undefined) dropFolder(d.fdel, b);
     };
+    el('zsList').ondblclick = function (ev) {
+      var t = ev.target.closest('.zsFolderTitle');
+      if (t) renameInline(t);
+    };
+    el('zsFolderNew').onclick = function () { openFolderForm(true); };
+    el('zsFolderCancel').onclick = function () { openFolderForm(false); };
+    el('zsFolderOk').onclick = addFolderNow;
+    el('zsFolderName').onkeydown = function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') addFolderNow();
+      if (e.key === 'Escape') openFolderForm(false);
+    };
+    armListDrag();
 
     armDrop();
   }
