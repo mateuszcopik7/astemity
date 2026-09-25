@@ -88,7 +88,7 @@ function env(insertAt) {
     } } };
   var app = { project: { activeSequence: seq }, enableQE: function () {} };
   var src = fs.readFileSync(path.join(__dirname, '..', 'jsx', 'host.jsx'), 'utf8');
-  var H = new Function('app', 'qe', 'Time', src + '\nreturn { ptSetsApply: ptSetsApply };')(app, qe, function () {});
+  var H = new Function('app', 'qe', 'Time', src + '\nreturn { ptSetsApply: ptSetsApply, ptSetsGrab: ptSetsGrab, ptUnpackColor: ptUnpackColor };')(app, qe, function () {});
   return { H: H, clip: clip };
 }
 
@@ -162,6 +162,40 @@ function keysOf(c, name) {
   });
   check('zaden Transform nie ma kluczy z dwoch presetow', !extra);
 });
+
+// ---------------------------------------------------------------
+console.log('\nptSetsGrab: kolor 1:1 i Ruch w calosci:');
+(function () {
+  var e = env('top'), c = e.clip;
+  var BLACK = 18374686479671623680;             // 0xFF00 0000 0000 0000 jako double
+  var shadow = new Prop('Shadow Color', BLACK);
+  shadow.getColorValue = function () { return [255, 0, 0, 0]; };
+  var navy = new Prop('Kolor', Number(0xff00120034005800n));   // bez getColorValue - rozklad liczby (double: B do +-4)
+  c._comps = [
+    { matchName: 'AE.ADBE Opacity', displayName: 'Opacity', _props: [new Prop('Opacity', 100), new Prop('Blend Mode', 0)],
+      get properties() { return list(this._props); } },
+    { matchName: 'AE.ADBE Motion', displayName: 'Motion',
+      _props: [new Prop('Position', [0.3, 0.5]), new Prop('Scale', 100), new Prop('Scale Width', 100),
+               new Prop('Uniform Scale', true), new Prop('Rotation', 12), new Prop('Anchor Point', [0.5, 0.5]),
+               new Prop('Anti-flicker Filter', 0)],
+      get properties() { return list(this._props); } },
+    { matchName: 'AE.ADBE Drop Shadow', displayName: 'Drop Shadow', _props: [shadow, new Prop('Opacity', 50), navy],
+      get properties() { return list(this._props); } }
+  ];
+  var r = JSON.parse(e.H.ptSetsGrab());
+  check('ok', r.ok === true, r);
+  var names = r.items.map(function (i) { return i.displayName; });
+  check('Krycie domyslne pominiete, Ruch i cien sa', names.join(',') === 'Motion,Drop Shadow', names);
+  var mo = r.items[0] && r.items[0].params;
+  var on = mo ? mo.filter(function (p) { return !p.off; }).map(function (p) { return p.name; }) : [];
+  check('Ruch: zmienione wlaczone, domyslne wylaczone', on.join(',') === 'Position,Rotation', mo);
+  check('Ruch: wszystkie 7 parametrow do wyboru', mo && mo.length === 7);
+  var sh = r.items[1] && r.items[1].params[0];
+  check('czarny cien jako kanaly, nie liczba', sh && JSON.stringify(sh.value) === '{"color":[255,0,0,0],"hex":"#000000"}', sh);
+  var nv = r.items[1] && r.items[1].params[2];
+  check('kolor bez getColorValue rozlozony z liczby', nv && nv.value.hex === '#123458', nv);
+  check('ptUnpackColor bialy', JSON.stringify(e.H.ptUnpackColor(Number(0xffffffffffffffffn))) === '[255,255,255,255]');
+})();
 
 console.log(fails ? '\n' + fails + ' FAIL' : '\nwszystko ok');
 process.exit(fails ? 1 : 0);

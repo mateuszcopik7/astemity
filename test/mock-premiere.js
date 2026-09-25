@@ -495,7 +495,20 @@
                               value: p.keys.length ? p.keys[p.keys.length - 1].v : 0,
                               keys: p.keys.map(function (k) { return { t: 3 + k.t, v: k.v }; }) };
                    }) };
-        })
+        }).concat([
+          // Jak host.jsx: Ruch w calosci, domyslne wartosci wylaczone.
+          { matchName: 'AE.ADBE Motion', displayName: 'Motion', media: 'video', intrinsic: true, params: [
+            { index: 0, name: 'Position', value: [0.3, 0.5], keys: [] },
+            { index: 1, name: 'Scale', value: 80, keys: [] },
+            { index: 2, name: 'Scale Width', value: 100, keys: [], off: true },
+            { index: 3, name: 'Uniform Scale', value: true, keys: [], off: true },
+            { index: 4, name: 'Rotation', value: 12, keys: [] },
+            { index: 5, name: 'Anchor Point', value: [0.5, 0.5], keys: [], off: true },
+            { index: 6, name: 'Anti-flicker Filter', value: 0, keys: [], off: true }] },
+          { matchName: 'AE.ADBE Drop Shadow', displayName: 'Drop Shadow', media: 'video', intrinsic: false, params: [
+            { index: 0, name: 'Shadow Color', value: { color: [255, 0, 0, 0], hex: '#000000' }, keys: [] },
+            { index: 1, name: 'Opacity', value: 50, keys: [] }] }
+        ])
       };
     },
 

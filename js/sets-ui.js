@@ -287,13 +287,48 @@
     if (it.kind === 'effect') return 'efekt, wartosci domyslne';
     if (Sets.stale(it)) return it.grabbed ? 'stary zapis - pobierz z klipu jeszcze raz'
                                          : 'stary zapis - odswieze przy nakladaniu';
+    if (Sets.legacyColor(it)) return 'kolor zapisany przed poprawka moze byc przesuniety - pobierz z klipu jeszcze raz';
     for (i = 0; i < it.comps.length; i++) {
       for (j = 0; j < it.comps[i].params.length; j++) {
         if (it.comps[i].params[j].keys.length) keys++;
       }
     }
     return it.comps.map(function (c) { return c.displayName; }).join(', ') +
-           (keys ? ' | ' + keys + ' param. z keyframe, ' + (ANCHOR[it.comps[0].anchor] || '') : '');
+           (keys ? ' | ' + keys + ' param. z keyframe, ' + (ANCHOR[it.comps[0].anchor] || '') : '') +
+           colors(it);
+  }
+
+  // Kolory pozycji w hex - widac, co dokladnie pojdzie do Premiere.
+  function colors(it) {
+    var out = [];
+    it.comps.forEach(function (c) {
+      (c.params || []).forEach(function (p) {
+        if (p.value && p.value.color && !p.off) out.push(p.name + ' ' + (p.value.hex || p.value.color.join(',')));
+      });
+    });
+    return out.length ? ' | ' + out.join(', ') : '';
+  }
+
+  /* Ruch i Krycie z klipu: kazdy parametr do wlaczenia albo wylaczenia.
+     Wylaczony nie rusza tej wartosci na klipie, na ktory nakladasz. */
+  function paramChips(it, i) {
+    if (it.kind !== 'preset' || !it.grabbed) return '';
+    var html = '';
+    it.comps.forEach(function (c, ci) {
+      if (!c.intrinsic) return;
+      (c.params || []).forEach(function (p, pi) {
+        html += '<button class="zsPar' + (p.off ? '' : ' on') + '" data-par="' + i + '.' + ci + '.' + pi + '"' +
+                ' title="' + (p.off ? 'Wlacz - wartosc z klipu pojdzie na inne klipy' : 'Wylacz - zostanie wartosc klipu') + '">' +
+                esc(p.name || ('#' + p.index)) + (p.keys && p.keys.length ? ' *' : '') + '</button>';
+      });
+    });
+    return html ? '<span class="zsParams">' + html + '</span>' : '';
+  }
+
+  function toggleParam(ref) {
+    var a = ref.split('.').map(Number), p = draft.items[a[0]].comps[a[1]].params[a[2]];
+    if (p.off) delete p.off; else p.off = true;
+    paintDraft();
   }
 
   var svg = function (d) { return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + d + '"/></svg>'; };
@@ -309,7 +344,7 @@
         return '<div class="zsItem">' +
           '<span class="zsNum">' + (i + 1) + '</span>' +
           '<span class="zsItemText"><b>' + esc(itemLabel(it)) + '</b>' +
-          '<span class="zsItemSub">' + esc(itemDetail(it)) + '</span></span>' +
+          '<span class="zsItemSub">' + esc(itemDetail(it)) + '</span>' + paramChips(it, i) + '</span>' +
           '<button class="zsIcon" data-up="' + i + '" title="Wyzej"' +
             (i === 0 ? ' disabled' : '') + '>' + ICON.up + '</button>' +
           '<button class="zsIcon" data-down="' + i + '" title="Nizej"' +
@@ -612,7 +647,8 @@
       var b = ev.target.closest('button'), d;
       if (!b) return;
       d = b.dataset;
-      if (d.up !== undefined) moveAnimated(Number(d.up), Number(d.up) - 1);
+      if (d.par !== undefined) toggleParam(d.par);
+      else if (d.up !== undefined) moveAnimated(Number(d.up), Number(d.up) - 1);
       else if (d.down !== undefined) moveAnimated(Number(d.down), Number(d.down) + 1);
       else if (d.del !== undefined) removeItem(Number(d.del));
     };

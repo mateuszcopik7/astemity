@@ -69,7 +69,7 @@ check('liczba', S.value('102.') === 102);
 check('punkt', JSON.stringify(S.value('0.5:0.47')) === '[0.5,0.47]');
 check('przelacznik', S.value('true') === true && S.value('false') === false);
 check('kolor ARGB (ff00 c000 c000 c000)', JSON.stringify(S.value('18374897589125431296', 5)) ===
-      '{"color":[255,192,192,192]}', JSON.stringify(S.value('18374897589125431296', 5)));
+      '{"color":[255,192,192,192],"hex":"#C0C0C0"}', JSON.stringify(S.value('18374897589125431296', 5)));
 check('pusto', S.value('') === null);
 var kf = S.keyframes('914457600000000,95.,5,0,0,0.33,0,0.5;914466109688410,102.,0,0,0,0,0,0;');
 check('dwa keyframe', kf.length === 2);
@@ -233,6 +233,30 @@ if (!fs.existsSync(LIB)) {
 }
 
 console.log('Plik z kilkoma presetami (atrapa biblioteki):');
+console.log('Kolor i Ruch z klipu:');
+// Czarny 0xFF00000000000000 przepuszczony przez String() ExtendScript (15 cyfr).
+check('stary zapis czarnego wraca czarny', JSON.stringify(S.unpackColor(1.83746864796716e19).color) === '[255,0,0,0]',
+      JSON.stringify(S.unpackColor(1.83746864796716e19)));
+check('hex koloru', S.unpackColor(1.83746864796716e19).hex === '#000000');
+check('dokladny zapis czerwonego', JSON.stringify(S.unpackColor(Number(0xff00ff0000000000n)).color) === '[255,255,0,0]');
+var legacy = { kind: 'preset', fmt: 2, grabbed: true, name: 'Drop Shadow', comps: [{ matchName: 'AE.ADBE Drop Shadow',
+  displayName: 'Drop Shadow', anchor: 'in', params: [{ index: 0, name: 'Shadow Color', value: 1.83746864796716e19, keys: [] }] }] };
+check('stary kolor wykryty', S.legacyColor(legacy) && !S.legacyColor(g[0]));
+var lop = S.buildOps({ items: [legacy] }, 2, 1 / 30)[0].params[0];
+check('stary kolor idzie jako kanaly', lop.value && JSON.stringify(lop.value.color) === '[255,0,0,0]' && !lop.keys.length,
+      JSON.stringify(lop));
+var motion = { kind: 'preset', fmt: 2, grabbed: true, name: 'Motion', comps: [{ matchName: 'AE.ADBE Motion',
+  displayName: 'Motion', intrinsic: true, anchor: 'in', params: [
+    { index: 0, name: 'Position', value: [0.3, 0.5], keys: [] },
+    { index: 4, name: 'Rotation', value: 0, keys: [], off: true }] }] };
+var mops = S.buildOps({ items: [motion] }, 2, 1 / 30);
+check('wylaczony parametr nie idzie do Premiere', mops[0].params.length === 1 && mops[0].params[0].name === 'Position');
+motion.comps[0].params[0].off = true;
+check('Ruch z samymi wylaczonymi pomijany', S.buildOps({ items: [motion] }, 2, 1 / 30).length === 0);
+var fg = S.fromGrab({ clip: { inPoint: 0, speed: 1, start: 0, end: 2 }, items: [{ matchName: 'AE.ADBE Motion',
+  displayName: 'Motion', intrinsic: true, media: 'video', params: [{ index: 4, name: 'Rotation', value: 0, keys: [], off: true }] }] });
+check('fromGrab zachowuje off', fg[0].comps[0].params[0].off === true);
+
 var mockLibPath = path.join(__dirname, 'mock-lib.js');
 if (!fs.existsSync(mockLibPath)) skip('atrapa biblioteki', 'brak test/mock-lib.js');
 else {

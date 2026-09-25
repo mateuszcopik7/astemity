@@ -154,7 +154,18 @@
     if (typeof BigInt === 'undefined' || !/^\d+$/.test(raw)) return null;
     b = BigInt(raw);
     for (i = 3; i >= 0; i--) out.push(Number((b >> BigInt(i * 16 + 8)) & BigInt(255)));
-    return { color: out };
+    return colorOut(out);
+  }
+
+  // { color: [a, r, g, b], hex: "#RRGGBB" } - Premiere dostaje kanaly (setColorValue),
+  // hex jest do podgladu w edytorze.
+  function colorOut(c) {
+    var h = '#', i, x;
+    for (i = 1; i < 4; i++) {
+      x = c[i].toString(16).toUpperCase();
+      h += x.length < 2 ? '0' + x : x;
+    }
+    return { color: c, hex: h };
   }
 
   /* Wartosc parametru z pliku: "100." liczba, "0.5:0.5" punkt (znormalizowany,
@@ -443,6 +454,44 @@
 
   var INTRINSIC = { 'AE.ADBE Motion': 1, 'AE.ADBE Opacity': 1, 'AE.ADBE Time Remapping': 1 };
 
+  /* Kolor z "Pobierz z klipu" sprzed poprawki: surowa liczba 64-bit ARGB,
+     ktora ExtendScript przycial do 15 cyfr. Starsze kanaly sa dokladne,
+     niebieski przyblizony - stad zaokraglanie kanal po kanale i ostrzezenie
+     w edytorze. Bez tego setValue z ta liczba dawal niebieski zamiast czarnego. */
+  function packed(v) { return typeof v === 'number' && v > 4294967295; }
+
+  function unpackColor(v) {
+    var out = [], i, sh, c;
+    for (i = 3; i >= 0; i--) {
+      sh = Math.pow(2, i * 16 + 8);
+      c = Math.round(v / sh);
+      c = c < 0 ? 0 : (c > 255 ? 255 : c);
+      out.push(c);
+      v -= c * sh;
+    }
+    return colorOut(out);
+  }
+
+  function legacyColor(item) {
+    var i, j, p, k;
+    for (i = 0; item.comps && i < item.comps.length; i++) {
+      for (j = 0; j < (item.comps[i].params || []).length; j++) {
+        p = item.comps[i].params[j];
+        if (packed(p.value)) return true;
+        for (k = 0; k < (p.keys || []).length; k++) if (packed(p.keys[k].v)) return true;
+      }
+    }
+    return false;
+  }
+
+  // Parametr gotowy do Premiere: stary kolor z liczby zamieniony na kanaly, bez kluczy.
+  function fixParam(p) {
+    var keys = p.keys || [], v = p.value;
+    if (keys.length && packed(keys[0].v)) return { value: unpackColor(keys[0].v), keys: [] };
+    if (packed(v)) return { value: unpackColor(v), keys: [] };
+    return { value: v, keys: keys };
+  }
+
   /* Operacje na jeden klip: kazdy komponent z gotowymi kluczami w sekundach
      od poczatku klipu. Klipy o tej samej dlugosci dostaja te same operacje. */
   function buildOps(set, dur, fd) {
@@ -454,10 +503,13 @@
         c = comps[j];
         ps = [];
         for (k = 0; c.params && k < c.params.length; k++) {
-          p = c.params[k];
-          ps.push({ index: p.index, name: p.name, value: p.value,
-                    keys: bake(crop(placeKeys(p.keys || [], c.anchor || 'in', c.span, dur), dur), fd) });
+          if (c.params[k].off) continue;
+          p = fixParam(c.params[k]);
+          ps.push({ index: c.params[k].index, name: c.params[k].name, value: p.value,
+                    keys: bake(crop(placeKeys(p.keys, c.anchor || 'in', c.span, dur), dur), fd) });
         }
+        // Ruch albo Krycie z samymi wylaczonymi parametrami - nie ma czego nadpisac.
+        if (!ps.length && (c.intrinsic || INTRINSIC[c.matchName])) continue;
         ops.push({ matchName: c.matchName || '', displayName: c.displayName || '',
                    media: c.media || 'video', intrinsic: !!(c.intrinsic || INTRINSIC[c.matchName]),
                    params: ps });
@@ -484,6 +536,7 @@
           if (min === null || keys[k].t < min) min = keys[k].t;
         }
         params.push({ index: p.index, name: p.name, value: p.value, keys: keys });
+        if (p.off) params[params.length - 1].off = true;
       }
       anchor = min !== null && dur > 0 && min > dur / 2 ? 'out' : 'in';
       if (anchor === 'out') {
@@ -554,7 +607,7 @@
     presetsOnly: presetsOnly, search: search, fold: fold,
     parsePreset: parsePreset, objects: objects, keyframes: keyframes, value: value,
     FMT: FMT, ease1: ease1, ease2: ease2, placeKeys: placeKeys, bake: bake, buildOps: buildOps,
-    fromGrab: fromGrab, stale: stale,
+    fromGrab: fromGrab, stale: stale, legacyColor: legacyColor, unpackColor: unpackColor,
     emptyFile: emptyFile, loadFile: loadFile, newSet: newSet, newId: newId,
     findSet: findSet, moveItem: moveItem, validate: validate, countEffects: countEffects
   };

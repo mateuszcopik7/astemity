@@ -977,6 +977,12 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
   display: block; color: var(--label-2); font-size: 0.7rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.zsParams { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.3rem; }
+.zsPar {
+  font-size: 0.68rem; padding: 0.15rem 0.45rem; border-radius: 999px;
+  color: var(--label-3); background: transparent; border: 1px solid var(--hairline);
+}
+.zsPar.on { color: #000; background: var(--accent); border-color: var(--accent); }
 .zsSets { display: flex; flex-direction: column; gap: 0.5rem; }
 .zsSet {
   background: var(--surface); border: 1px solid var(--hairline);

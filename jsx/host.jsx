@@ -2025,10 +2025,12 @@ function ptSetsDiag() {
 /* Zrzut z klipu. Zamiast przepisywac klucze (bez uchwytow beziera, bo
    ExtendScript ich nie oddaje) probkujemy wartosc co klatke miedzy
    pierwszym a ostatnim kluczem - krzywa wychodzi 1:1, jakakolwiek byla.
-   Ruch i Krycie: tylko parametry z kluczami, zeby nie nadpisac skali
-   i pozycji na innych klipach. Zmiany czasu nie ruszamy. */
+   Ruch i Krycie: wszystkie parametry, takze bez kluczy. Te z wartoscia
+   domyslna przychodza wylaczone (off), zeby nie nadpisac pozycji i skali
+   na innych klipach bez potrzeby - w edytorze da sie je wlaczyc.
+   Inne wbudowane (Glosnosc) tylko z kluczami. Zmiany czasu nie ruszamy. */
 function ptSetsGrab() {
-    var out = { ok: true, items: [], skipped: [], notes: [] }, seq, sel, c, i, j, k, sp, fd, step;
+    var out = { ok: true, items: [], skipped: [], notes: [] }, seq, sel, c, i, j, k, sp, fd, step, frame = null, src = null;
     try {
         seq = ptSeq();
         sel = ptSetsSelection(seq);
@@ -2037,26 +2039,46 @@ function ptSetsGrab() {
         fd = ptFrameDur(seq) || (1 / 30);
         sp = ptSetsSpeed(c);
         step = fd * sp;
+        try { frame = ptGridFrame(seq); } catch (e) {}
+        try { src = ptItemSize(c.projectItem); } catch (e) {}
         out.clip = { name: String(c.name), media: sel[0].media, start: ptSetsSec(c.start),
                      end: ptSetsSec(c.end), inPoint: ptSetsSec(c.inPoint), speed: sp };
 
         for (i = 0; i < c.components.numItems; i++) {
-            var comp = c.components[i], mn = '', dn = '', pr, params = [], intr;
+            var comp = c.components[i], mn = '', dn = '', pr, params = [], intr, kind, any = false;
             try { mn = String(comp.matchName); } catch (e) {}
             try { dn = String(comp.displayName); } catch (e) {}
             if (mn === 'AE.ADBE Time Remapping') continue;
             intr = ptSetsIntrinsic(mn, dn);
+            kind = ptSetsMoOp(mn, dn);
             pr = comp.properties;
             for (j = 0; j < pr.numItems; j++) {
-                var p = pr[j], v = ptVal(p), keys = [], nm = '', keyed = ptKeyed(p);
+                var p = pr[j], v = ptVal(p), keys = [], nm = '', keyed = ptKeyed(p), col, par;
                 try { nm = String(p.displayName); } catch (e) {}
+                if (kind && !keyed) {
+                    if (v === null || v === undefined) continue;
+                    if (typeof v === 'object' && !(v instanceof Array)) continue;
+                    par = { index: j, name: nm, value: v, keys: [] };
+                    if (ptSetsIsDefault(kind, j, v, frame, src)) par.off = true;
+                    else any = true;
+                    params.push(par);
+                    continue;
+                }
                 if (intr && !keyed) continue;
+                col = ptSetsColor(p, v);
+                if (col) {
+                    if (keyed) out.notes.push(nm + ': kolor z keyframe\'ami - wziety staly');
+                    params.push({ index: j, name: nm, value: col, keys: [] });
+                    any = true;
+                    continue;
+                }
                 if (keyed) keys = ptSetsSample(p, step, out.notes, nm);
                 if (v === null && !keys.length) continue;
                 if (typeof v === 'object' && v !== null && !(v instanceof Array)) continue;
                 params.push({ index: j, name: nm, value: v, keys: keys });
+                any = true;
             }
-            if (!params.length) {
+            if (!any) {
                 if (!intr) out.skipped.push((dn || mn) + ': brak czytelnych parametrow');
                 continue;
             }
@@ -2065,6 +2087,45 @@ function ptSetsGrab() {
         }
         return ptStr(out);
     } catch (e) { return ptFail(e); }
+}
+
+/* Kolor. getValue oddaje 64-bitowa liczbe (po 16 bitow na kanal ARGB,
+   wartosc 8-bitowa w starszym bajcie). Double nie trzyma jej w calosci,
+   a String() w ExtendScript tnie do 15 cyfr - gubil sie kanal niebieski
+   (czarny cien wracal granatowy). Dlatego kanaly osobno: getColorValue,
+   a gdy go nie ma, rozklad liczby tutaj, zanim pojdzie przez String(). */
+function ptSetsColor(p, v) {
+    var c = null, i, ok;
+    if (!(typeof v === 'number' && v > 4294967295) &&
+        !(typeof v === 'object' && v !== null && !(v instanceof Array))) return null;
+    try { c = p.getColorValue(); } catch (e) {}
+    ok = !!c && c.length === 4;
+    for (i = 0; ok && i < 4; i++) ok = ptNum(c[i]) && c[i] >= 0 && c[i] <= 255;
+    if (ok) return ptColorOut([Math.round(c[0]), Math.round(c[1]), Math.round(c[2]), Math.round(c[3])]);
+    return typeof v === 'number' ? ptColorOut(ptUnpackColor(v)) : null;
+}
+
+// { color: [a, r, g, b], hex: "#RRGGBB" } - hex do podgladu, zapis idzie z kanalow.
+function ptColorOut(c) {
+    var h = '#', i, x;
+    for (i = 1; i < 4; i++) {
+        x = c[i].toString(16).toUpperCase();
+        h += x.length < 2 ? '0' + x : x;
+    }
+    return { color: c, hex: h };
+}
+
+// Liczba 64-bit ARGB -> [a, r, g, b], pole 16-bit po polu od najstarszego.
+function ptUnpackColor(v) {
+    var out = [], i, sh, c;
+    for (i = 3; i >= 0; i--) {
+        sh = Math.pow(2, i * 16);
+        c = Math.floor(v / sh);
+        c = c < 0 ? 0 : (c > 65535 ? 65535 : c);
+        out.push(Math.floor(c / 256));
+        v -= c * sh;
+    }
+    return out;
 }
 
 // Klucze parametru jako probki co klatke (czas mediow, sekundy).
@@ -2089,6 +2150,34 @@ function ptSetsSample(p, step, notes, nm) {
         }
     }
     return out;
+}
+
+// Ruch albo Krycie - te pobieramy w calosci, nie tylko z kluczami.
+function ptSetsMoOp(mn, dn) {
+    if (mn === 'AE.ADBE Motion' || dn === 'Motion' || dn === 'Ruch') return 'motion';
+    if (mn === 'AE.ADBE Opacity' || dn === 'Opacity' || dn === 'Krycie') return 'opacity';
+    return '';
+}
+
+/* Wartosc domyslna Ruchu i Krycia: takiej nie ma po co przenosic.
+   Ruch: 0 Pozycja (srodek kadru), 1 Skala 100, 2 Szerokosc skali 100,
+   3 Skalowanie proporcjonalne wl., 4 Obrot 0, 5 Punkt zaczepienia (srodek
+   zrodla), 6 Filtr migotania 0. Krycie: 0 Krycie 100, reszta (tryb
+   mieszania) tylko na zyczenie. Pozycja bywa znormalizowana albo w px. */
+function ptSetsIsDefault(kind, j, v, frame, src) {
+    var near = function (a, b) { return Math.abs(a - b) < 1e-4; };
+    var mid = function (p, size) {
+        if (!(p instanceof Array) || p.length < 2) return false;
+        if (near(p[0], 0.5) && near(p[1], 0.5)) return true;
+        return !!size && Math.abs(p[0] - size.w / 2) < 0.5 && Math.abs(p[1] - size.h / 2) < 0.5;
+    };
+    if (kind === 'opacity') return j === 0 ? ptNum(v) && near(v, 100) : true;
+    if (j === 0) return mid(v, frame);
+    if (j === 5) return mid(v, src);
+    if (j === 1 || j === 2) return ptNum(v) && near(v, 100);
+    if (j === 3) return v === true;
+    if (j === 4 || j === 6) return ptNum(v) && near(v, 0);
+    return true;
 }
 
 function ptSetsIntrinsic(mn, dn) {
