@@ -525,6 +525,14 @@
         { media: 'video', track: 0, name: 'B.mp4', start: 4, end: 6, dur: 2, inPoint: 1, speed: 1 }] };
     },
 
+    ptSetsClear: function () {
+      if (noSelection) return { ok: false, error: 'Zaznacz klipy na osi.' };
+      window.MOCK.cleared = (window.MOCK.cleared || 0) + 1;
+      return { ok: true, clips: [
+        { clip: 'A.mp4', removed: 3, left: [], reset: ['Position', 'Scale'], notes: [] },
+        { clip: 'B.mp4', removed: 1, left: [], reset: [], notes: [] }] };
+    },
+
     ptSetsDiag: function () {
       return { ok: true, seqName: 'Sekwencja 01', selected: noSelection ? 0 : 1,
         qe: { video: 5, audio: 2, sampleVideo: ['Gaussian Blur', 'Drop Shadow', 'Transform'] },

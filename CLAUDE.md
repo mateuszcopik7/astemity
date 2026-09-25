@@ -597,6 +597,7 @@ Zmierzone na bibliotece uzytkownika, nie zalozone.
 | "Naloz" blokuje liste do konca | Podwojny klik nakladal zestaw dwa razy. |
 | Kolor jako kanaly + hex, nie liczba | Prosba uzytkownika: "pobrac wartosc w hex i taka sama dodac". Liczba 64-bit nie przezywa `String()` w ExtendScript. |
 | Ruch/Krycie z klipu ze wszystkimi parametrami, domyslne wylaczone | Prosba uzytkownika (pozycja, obrot itd.). Wylaczone domyslne = nakladanie nie przesuwa klipow bez potrzeby. |
+| "Wyczysc klip" (2026-09-25): efekty precz, Ruch i Krycie domyslne | Prosba uzytkownika. Jak "Remove Attributes" w Premiere. `ptSetsClear`: QE `removeEffects`, a gdy go nie ma albo cos zostalo - `getComponentAt(i).remove()` od konca; skutek liczony po komponentach. Dwa klikniecia, bo kasuje prace na klipie. Czeka na test w Premiere. |
 
 ## Zakres odciety
 
@@ -630,7 +631,7 @@ Kazda konczy sie skutkiem w Premiere, nie brakiem wyjatku.
                        wypalanie i odchudzanie kluczy, zrzut z klipu, sets.json
     js/sets-ui.js      ekran: lista zestawow, edytor, szukajka, drop
     js/cep.js          configDir, writeText, readRange, readChunks, presetLibrary
-    jsx/host.jsx       ptSetsEffectList, ptSetsClips, ptSetsApply, ptSetsGrab, ptSetsDiag
+    jsx/host.jsx       ptSetsEffectList, ptSetsClips, ptSetsApply, ptSetsGrab, ptSetsDiag, ptSetsClear
     test/test-sets.js  testy parsera na prawdziwej bibliotece
     test/test-sets-host.js  ptSetsApply z host.jsx na atrapie Premiere
                        (QE wstawia na gore albo na dol)

@@ -85,6 +85,9 @@ function env(insertAt) {
   vt.numTracks = 1; at.numTracks = 0;
   var seq = { timebase: String(TPS / 25), videoTracks: vt, audioTracks: at };
   var qeItem = { type: 'Clip', start: { ticks: clip.start.ticks },
+                 getComponentAt: function (i) {
+                   return { remove: function () { clip._comps.splice(i, 1); } };
+                 },
                  addVideoEffect: function (fx) {
                    var at = clip._insertAt === 'top' ? 2 : clip._comps.length;
                    clip._comps.splice(at, 0, comp(fx.mn));
@@ -96,8 +99,8 @@ function env(insertAt) {
     } } };
   var app = { project: { activeSequence: seq }, enableQE: function () {} };
   var src = fs.readFileSync(path.join(__dirname, '..', 'jsx', 'host.jsx'), 'utf8');
-  var H = new Function('app', 'qe', 'Time', src + '\nreturn { ptSetsApply: ptSetsApply, ptSetsGrab: ptSetsGrab, ptUnpackColor: ptUnpackColor };')(app, qe, function () {});
-  return { H: H, clip: clip };
+  var H = new Function('app', 'qe', 'Time', src + '\nreturn { ptSetsApply: ptSetsApply, ptSetsGrab: ptSetsGrab, ptUnpackColor: ptUnpackColor, ptSetsClear: ptSetsClear };')(app, qe, function () {});
+  return { H: H, clip: clip, qeItem: qeItem };
 }
 
 // Zestaw jak z logu: SLIDE IN, SLIDE OUT, fade IN, blur OUT, blur IN, fade OUT.
@@ -213,6 +216,25 @@ console.log('\nptSetsGrab: kolor 1:1 i Ruch w calosci:');
 })();
 
 // ---------------------------------------------------------------
+console.log('\nptSetsClear: efekty usuniete, Ruch i Krycie domyslne:');
+[false, true].forEach(function (bulk) {
+  var e = env('top');
+  JSON.parse(e.H.ptSetsApply(JSON.stringify(plan)));        // 6 efektow na klipie
+  if (bulk) e.qeItem.removeEffects = function () { e.clip._comps = e.clip._comps.slice(0, 2); };
+  var mo = e.clip._comps.filter(function (c) { return c.displayName === 'Motion'; })[0];
+  mo._props[0].value = [0.2, 0.7];
+  mo._props[0].tv = true; mo._props[0].keys = [{ t: 3600, v: [0.2, 0.7] }];
+  e.clip._comps[0]._props[0].value = 40;                     // Krycie 40
+  var r = JSON.parse(e.H.ptSetsClear());
+  check((bulk ? 'removeEffects' : 'po jednym') + ': ok', r.ok === true, r);
+  var c = r.clips && r.clips[0];
+  check('6 efektow usunietych, nic nie zostalo', c && c.removed === 6 && !c.left.length, c);
+  check('na klipie tylko Krycie i Ruch', e.clip._comps.map(function (x) { return x.displayName; }).join() === 'Opacity,Motion',
+        e.clip._comps.map(function (x) { return x.displayName; }));
+  check('Pozycja na srodku, bez kluczy', JSON.stringify(mo._props[0].value) === '[0.5,0.5]' && !mo._props[0].tv, mo._props[0]);
+  check('Krycie 100', e.clip._comps[0]._props[0].value === 100);
+});
+
 ['argb', 'bgra'].forEach(function (order) {
   console.log('\nKolor przy nakladaniu, Premiere czyta argumenty jako ' + order + ':');
   COLOR_ORDER = order;

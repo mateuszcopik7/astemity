@@ -429,7 +429,7 @@
     el('zsListView').hidden = which !== 'list';
     el('zsEditView').hidden = which !== 'edit';
     // Dolny pasek: na liscie "Stworz zestaw", w edytorze Zapisz i Anuluj.
-    el('zsNew').hidden = which !== 'list';
+    el('zsNew').hidden = el('zsClear').hidden = which !== 'list';
     el('zsSave').hidden = el('zsCancel').hidden = which !== 'edit';
     show.classList.remove('enter', 'enterBack');
     if (!animate) return;
@@ -563,6 +563,45 @@
     });
   }
 
+  /* Wyczysc klip: wszystkie efekty z zaznaczonych klipow, Ruch i Krycie
+     do domyslnych. Dwa klikniecia - to kasuje prace na klipie. */
+  function clearClips(btn) {
+    if (applying) return;
+    if (!btn.classList.contains('confirm')) {
+      btn.classList.add('confirm');
+      btn.textContent = 'Na pewno?';
+      ExtrasUI.say('zsStatus', 'Kliknij jeszcze raz: wszystkie efekty z zaznaczonych klipow znikna, Ruch i Krycie wroca do domyslnych.', '');
+      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = 'Wyczysc klip'; }, 3000);
+      return;
+    }
+    btn.classList.remove('confirm');
+    btn.textContent = 'Wyczysc klip';
+    applying = true;
+    btn.classList.add('busy');
+    el('zsOut').hidden = true;
+    ExtrasUI.say('zsStatus', 'Czyszcze...', '');
+    host('ptSetsClear()').then(function (r) {
+      var removed = 0, reset = 0, lines = [];
+      if (!r.ok) throw new Error(r.error);
+      r.clips.forEach(function (c) {
+        removed += c.removed;
+        reset += c.reset.length;
+        if (c.left.length) lines.push(c.clip + ': nie zeszlo ' + c.left.join(', '));
+        c.notes.forEach(function (n) { lines.push(c.clip + ': ' + n); });
+      });
+      ExtrasUI.say('zsStatus', 'Wyczyszczono ' + r.clips.length + ' klipow: usuniete efekty ' + removed +
+        (reset ? ', Ruch/Krycie przywrocone (' + reset + ' param.)' : '') + '. Cmd+Z cofa.',
+        r.clips.some(function (c) { return c.left.length; }) ? 'err' : 'ok');
+      el('zsOut').hidden = !lines.length;
+      el('zsOut').textContent = lines.join('\n');
+    }).catch(function (e) {
+      ExtrasUI.say('zsStatus', e.message || String(e), 'err');
+    }).then(function () {
+      applying = false;
+      btn.classList.remove('busy');
+    });
+  }
+
   // Dwa klikniecia jak w Grid: pierwsze pyta, drugie usuwa.
   function dropSet(id, btn) {
     var s = Sets.findSet(file, id);
@@ -611,6 +650,7 @@
     view('list');
 
     el('zsNew').onclick = startNew;
+    el('zsClear').onclick = function () { clearClips(el('zsClear')); };
     el('zsGrab').onclick = grabFromClip;
     el('zsDiag').onclick = function () {
       host('ptSetsDiag()').then(function (r) {

@@ -1985,6 +1985,113 @@ function ptSetsApply(planJson) {
     } catch (e) { return ptFail(e); }
 }
 
+/* Czyszczenie zaznaczonych klipow: wszystkie dodane efekty znikaja, Ruch
+   i Krycie wracaja do wartosci domyslnych bez keyframe'ow (jak "Remove
+   Attributes" w Premiere). Zmiany czasu nie ruszamy. Usuwanie przez QE -
+   metody sprawdzane po skutku (liczba komponentow), nie po braku wyjatku. */
+function ptSetsClear() {
+    var seq, sel, fd, tol, i, entry, out = { ok: true, clips: [] }, res, frame = null;
+    try {
+        seq = ptSeq();
+        app.enableQE();
+        fd = ptFrameDur(seq) || (1 / 30);
+        tol = fd * PT_TICKS_PER_SEC / 2;
+        sel = ptSetsSelection(seq);
+        if (!sel.length) throw 'Zaznacz klipy na osi.';
+        try { frame = ptGridFrame(seq); } catch (e) {}
+        for (i = 0; i < sel.length; i++) {
+            entry = sel[i];
+            res = { clip: String(entry.clip.name), removed: 0, left: [], reset: [], notes: [] };
+            try { ptSetsStrip(seq, entry, tol, res); } catch (e) { res.notes.push(String(e)); }
+            entry.clip = ptSetsFresh(seq, entry);
+            try { ptSetsResetIntrinsic(entry.clip, frame, res); } catch (e) { res.notes.push('Ruch/Krycie: ' + e); }
+            out.clips.push(res);
+        }
+        return ptStr(out);
+    } catch (e) { return ptFail(e); }
+}
+
+// Komponenty do usuniecia: wszystko poza wbudowanymi (Ruch, Krycie, Zmiana czasu, Glosnosc...).
+function ptSetsExtra(clip) {
+    var out = [], i, c, mn, dn;
+    for (i = 0; i < clip.components.numItems; i++) {
+        c = clip.components[i];
+        mn = ''; dn = '';
+        try { mn = String(c.matchName); } catch (e) {}
+        try { dn = String(c.displayName); } catch (e) {}
+        if (!ptSetsIntrinsic(mn, dn)) out.push({ i: i, name: dn || mn });
+    }
+    return out;
+}
+
+function ptSetsStrip(seq, entry, tol, res) {
+    var before = ptSetsExtra(entry.clip), qi, n, k, comp, left;
+    if (!before.length) return;
+    qi = ptSetsQeItem(entry, tol);
+    if (!qi) throw 'QE nie znalazl klipu na torze ' + (entry.track + 1);
+    // 1. Jedno wywolanie na wszystko, jesli ta wersja Premiere je ma.
+    try { if (qi.removeEffects) qi.removeEffects(); } catch (e) { res.notes.push('removeEffects: ' + e); }
+    entry.clip = ptSetsFresh(seq, entry);
+    left = ptSetsExtra(entry.clip);
+    if (!left.length) { res.removed = before.length; return; }
+    // 2. Po jednym od konca: indeks QE = indeks komponentu na klipie.
+    qi = ptSetsQeItem(entry, tol) || qi;
+    for (k = left.length - 1; k >= 0; k--) {
+        comp = null;
+        try { comp = qi.getComponentAt(left[k].i); } catch (e) {}
+        if (!comp) continue;
+        try {
+            if (comp.remove) comp.remove();
+            else if (comp.removeEffect) comp.removeEffect();
+        } catch (e) { res.notes.push(left[k].name + ': ' + e); }
+    }
+    entry.clip = ptSetsFresh(seq, entry);
+    left = ptSetsExtra(entry.clip);
+    res.removed = before.length - left.length;
+    for (n = 0; n < left.length; n++) res.left.push(left[n].name);
+}
+
+// Ruch i Krycie: bez kluczy, wartosci domyslne. Pozycja i punkt zaczepienia
+// w tych samych jednostkach, w jakich Premiere je oddaje (px albo 0-1).
+function ptSetsResetIntrinsic(clip, frame, res) {
+    var i, c, mn, dn, kind, pr, j, v, want, src = null;
+    try { src = ptItemSize(clip.projectItem); } catch (e) {}
+    for (i = 0; i < clip.components.numItems; i++) {
+        c = clip.components[i];
+        mn = ''; dn = '';
+        try { mn = String(c.matchName); } catch (e) {}
+        try { dn = String(c.displayName); } catch (e) {}
+        kind = ptSetsMoOp(mn, dn);
+        if (!kind) continue;
+        pr = c.properties;
+        for (j = 0; j < pr.numItems; j++) {
+            v = ptVal(pr[j]);
+            want = ptSetsDefaultValue(kind, j, v, frame, src);
+            if (want === null) continue;
+            try { if (ptKeyed(pr[j])) pr[j].setTimeVarying(false); } catch (e) {}
+            if (ptSetsIsDefault(kind, j, ptVal(pr[j]), frame, src)) continue;
+            try { pr[j].setValue(want, true); res.reset.push(String(pr[j].displayName)); }
+            catch (e) { res.notes.push(String(pr[j].displayName) + ': ' + e); }
+        }
+    }
+}
+
+// Wartosc domyslna parametru Ruchu/Krycia albo null (nie ruszac, np. tryb mieszania).
+function ptSetsDefaultValue(kind, j, v, frame, src) {
+    var mid = function (p, size) {
+        if (!(p instanceof Array) || p.length < 2) return null;
+        if (Math.abs(p[0]) <= 2 && Math.abs(p[1]) <= 2) return [0.5, 0.5];
+        return size ? [size.w / 2, size.h / 2] : null;
+    };
+    if (kind === 'opacity') return j === 0 ? 100 : null;
+    if (j === 0) return mid(v, frame);
+    if (j === 5) return mid(v, src);
+    if (j === 1 || j === 2) return 100;
+    if (j === 3) return typeof v === 'boolean' ? true : null;
+    if (j === 4 || j === 6) return ptNum(v) ? 0 : null;
+    return null;
+}
+
 // Pierwsze klucze z klipu po zapisie - w logu widac, gdzie wyladowaly.
 function ptSetsReadFirstKeys(clip) {
     var i, j, c, pr, keys, k, out;
