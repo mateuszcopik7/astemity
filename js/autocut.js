@@ -36,14 +36,117 @@
     };
   }
 
+  /* Sciezka jako wartosc opcji filtra. Dwukropek rozdziela opcje, wiec
+     "C:/Users/..." na Windowsie rozpadalo sie na file=C i smiec - ffmpeg
+     konczyl bledem dopiero po calym eksporcie. ffmpeg zdejmuje ucieczki
+     dwa razy: najpierw opis calego filtra (\ ' [ ] , ;), potem wartosc
+     opcji (\ ' :). Ukosniki Windowsa zamieniamy na / - ffmpeg je przyjmuje. */
+  function filterPath(p) {
+    var opt = String(p).replace(/\\/g, '/').replace(/['\\:]/g, function (m) { return '\\' + m; });
+    return opt.replace(/['\\\[\],;]/g, function (m) { return '\\' + m; });
+  }
+
+  function detectFilter(out, o) {
+    return 'silencedetect=noise=' + o.db + 'dB:d=' + o.minSilence +
+           ',ametadata=mode=print:file=' + filterPath(out);
+  }
+
   /* Argumenty ffmpeg. Wykrycia ida do pliku przez ametadata, bo
      silencedetect pisze na stderr, a CEP.exec oddaje tylko stdout. */
   function args(wav, out, o) {
     o = opts(o);
     return ['-hide_banner', '-nostats', '-loglevel', 'error', '-i', wav,
-            '-af', 'silencedetect=noise=' + o.db + 'dB:d=' + o.minSilence +
-                   ',ametadata=mode=print:file=' + out,
-            '-f', 'null', '-'];
+            '-af', detectFilter(out, o), '-f', 'null', '-'];
+  }
+
+  // ---------------------------------------------------------------
+  // Szybka droga: dzwiek wprost z plikow klipow, bez eksportu z Premiere
+  // ---------------------------------------------------------------
+  /* Przebiegi ffmpeg: zakresy pliku, ktore klipy pokazuja w [a, b] osi,
+     scalone, gdy dzieli je mniej niz JOIN s. Klip po wielu cieciach to
+     dziesiatki kawalkow jednego nagrania - czytamy je jednym przebiegiem,
+     a odlegle fragmenty 3-godzinnego pliku osobno, bez calosci miedzy nimi. */
+  var JOIN = 30;
+  function sourceJobs(clips, a, b) {
+    var by = {}, order = [], out = [];
+    (clips || []).forEach(function (c) {
+      var s = Math.max(c.start, a), e = Math.min(c.end, b), sp = c.speed > 0 ? c.speed : 1;
+      if (!(e > s)) return;
+      if (!by[c.path]) { by[c.path] = []; order.push(c.path); }
+      by[c.path].push({ start: Math.max(0, c.inPoint + (s - c.start) * sp), end: c.inPoint + (e - c.start) * sp });
+    });
+    order.forEach(function (path) {
+      var r = by[path].sort(function (x, y) { return x.start - y.start; }), cur = null;
+      r.forEach(function (q) {
+        if (cur && q.start - cur.to <= JOIN) { cur.to = Math.max(cur.to, q.end); return; }
+        cur = { path: path, from: q.start, to: q.end };
+        out.push(cur);
+      });
+    });
+    return out;
+  }
+
+  /* -ss przed -i: skok bez dekodowania poczatku. -vn: obraz nie jest
+     dekodowany wcale - to on kosztuje w eksporcie z Premiere. Czasy
+     w wyniku licza sie od j.from. */
+  function sourceArgs(j, out, o) {
+    o = opts(o);
+    return ['-hide_banner', '-nostats', '-loglevel', 'error',
+            '-ss', j.from.toFixed(3), '-t', (j.to - j.from).toFixed(3), '-i', j.path,
+            '-vn', '-sn', '-dn', '-ac', '1', '-af', detectFilter(out, o), '-f', 'null', '-'];
+  }
+
+  function mergeRanges(list) {
+    var r = list.filter(function (x) { return x.end > x.start; })
+                .sort(function (x, y) { return x.start - y.start; }), out = [], i;
+    for (i = 0; i < r.length; i++) {
+      if (out.length && r[i].start <= out[out.length - 1].end) {
+        out[out.length - 1].end = Math.max(out[out.length - 1].end, r[i].end);
+      } else out.push({ start: r[i].start, end: r[i].end });
+    }
+    return out;
+  }
+
+  /* Cisze z plikow na cisze osi w zakresie [a, b], liczone od a (jak
+     wynik eksportu z Premiere). Mowa kazdego klipu = jego zakres minus
+     cisze jego pliku. Mowa ze wszystkich torow sie sumuje; cisza osi to
+     reszta, takze miejsca bez zadnego klipu audio. Krotsze od minSilence
+     wypadaja - suma torow potrafi pociac dluga cisze na kawalki. */
+  function sourceSilences(clips, jobs, a, b, o) {
+    o = opts(o);
+    var sil = {}, speech = [], i, gaps = [], pos, c, s, e, sp, list, k, x, y;
+    jobs.forEach(function (j) {
+      sil[j.path] = (sil[j.path] || []).concat(parse(j.text, j.to - j.from).map(function (q) {
+        return { start: q.start + j.from, end: q.end + j.from };
+      }));
+    });
+    for (i = 0; i < (clips || []).length; i++) {
+      c = clips[i];
+      s = Math.max(c.start, a);
+      e = Math.min(c.end, b);
+      if (!(e > s)) continue;
+      sp = c.speed > 0 ? c.speed : 1;
+      list = sil[c.path] || [];
+      pos = s;
+      for (k = 0; k < list.length; k++) {
+        x = c.start + (list[k].start - c.inPoint) / sp;
+        y = c.start + (list[k].end - c.inPoint) / sp;
+        if (y <= s || x >= e) continue;
+        x = Math.max(x, s);
+        y = Math.min(y, e);
+        if (x > pos) speech.push({ start: pos, end: x });
+        pos = Math.max(pos, y);
+      }
+      if (e > pos) speech.push({ start: pos, end: e });
+    }
+    speech = mergeRanges(speech);
+    pos = a;
+    for (i = 0; i < speech.length; i++) {
+      if (speech[i].start - pos >= o.minSilence) gaps.push({ start: pos - a, end: speech[i].start - a });
+      pos = Math.max(pos, speech[i].end);
+    }
+    if (b - pos >= o.minSilence) gaps.push({ start: pos - a, end: b - a });
+    return gaps;
   }
 
   /* Czyta oba formaty, ktore daje ffmpeg:
@@ -127,7 +230,8 @@
     return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (r < 10 ? '0' : '') + r;
   }
 
-  root.AutoCut = { DEF: DEF, LIMITS: LIMITS, opts: opts, args: args,
+  root.AutoCut = { DEF: DEF, LIMITS: LIMITS, opts: opts, args: args, filterPath: filterPath,
+                   sourceJobs: sourceJobs, sourceArgs: sourceArgs, sourceSilences: sourceSilences,
                    parse: parse, snap: snap, plan: plan, stats: stats, clock: clock };
   if (typeof module !== 'undefined') module.exports = root.AutoCut;
 })(this);

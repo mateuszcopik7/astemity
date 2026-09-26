@@ -1428,6 +1428,47 @@ function ptAutoCutInfo() {
     } catch (e) { return ptFail(e); }
 }
 
+/* Szybka droga Auto-cut: zamiast renderowac mixdown w Premiere, panel
+   czyta dzwiek wprost z plikow klipow audio (ffmpeg, bez dekodowania
+   obrazu - 10 min nagrania w ok. 1 s). Tu tylko lista: plik, miejsce na
+   osi, punkt wejscia w pliku i predkosc. Pomijane: tory wyciszone i klipy
+   wylaczone. Klip bez pliku (zagniezdzona sekwencja, grafika) trafia do
+   bad - panel wraca wtedy do eksportu z Premiere. */
+function ptAutoCutSources(useInOut) {
+    try {
+        var seq = ptSeq(), r = ptSubsRange(seq), want = !!useInOut && r.hasInOut;
+        var a = want ? r.inSec : 0, b = want ? r.outSec : r.end, out = [], bad = [], muted = 0;
+        var t, i, tr, c, pi, path, st, en, sp, name, off;
+        for (t = 0; t < seq.audioTracks.numTracks; t++) {
+            tr = seq.audioTracks[t];
+            off = false;
+            try { off = !!tr.isMuted(); } catch (e) {}
+            if (off) { muted++; continue; }
+            for (i = 0; i < tr.clips.numItems; i++) {
+                c = tr.clips[i];
+                st = ptSecOf(c.start);
+                en = ptSecOf(c.end);
+                if (en <= a || st >= b) continue;
+                try { if (c.disabled) continue; } catch (e) {}
+                name = '';
+                try { name = String(c.name); } catch (e) {}
+                pi = null; path = '';
+                try { pi = c.projectItem; } catch (e) {}
+                try { if (pi && pi.isSequence && pi.isSequence()) { bad.push(name + ' (sekwencja)'); continue; } } catch (e) {}
+                try { path = pi ? String(pi.getMediaPath()) : ''; } catch (e) {}
+                if (!path || !(new File(path)).exists) { bad.push(name + (path ? ' (brak pliku)' : ' (bez pliku)')); continue; }
+                sp = 1;
+                try { sp = Number(c.getSpeed()); } catch (e) {}
+                try { if (c.isSpeedReversed && c.isSpeedReversed()) { bad.push(name + ' (odwrocony)'); continue; } } catch (e) {}
+                if (!(sp > 0)) sp = 1;
+                out.push({ path: path, name: name, track: t + 1, start: st, end: en,
+                           inPoint: ptSecOf(c.inPoint), speed: sp });
+            }
+        }
+        return ptStr({ ok: true, from: a, to: b, clips: out, bad: bad, mutedTracks: muted });
+    } catch (e) { return ptFail(e); }
+}
+
 /* Co w tej wersji Premiere w ogole istnieje. Panel wola to raz przed
    pierwszym cieciem i wrzuca wynik do Diagnostyki. Klipu szukamy na
    dowolnym torze, nie tylko na V1 - V1 bywa puste. */

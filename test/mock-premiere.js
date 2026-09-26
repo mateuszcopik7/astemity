@@ -219,8 +219,10 @@
           if (/osascript$|powershell\.exe$/i.test(file)) cb(null, JSON.stringify(clipboard), '');
           else if (/curl(\.exe)?$/i.test(file)) cb(null, fakeGroq(args), '');
           else if (/ffmpeg(\.exe)?$/i.test(file) && /silencedetect/.test(args.join(' '))) {
-            var m = /file=([^,\s]+)/.exec(args.join(' '));
-            if (m) files[m[1]] = silenceFile();
+            // Sciezka po ucieczkach filtra (AutoCut.filterPath) - zdejmujemy je jak ffmpeg.
+            var m = /file=((?:\\.|[^,\s\\])+)/.exec(args.join(' '));
+            if (m) files[m[1].replace(/\\(.)/g, '$1').replace(/\\(.)/g, '$1')] = silenceFile();
+            cut.ffmpegRuns = (cut.ffmpegRuns || 0) + 1;
             cb(null, '', '');
           }
           else if (/ffmpeg(\.exe)?$/i.test(file) && args.indexOf('libopus') >= 0) {
@@ -393,6 +395,11 @@
     silences: [[12, 16.5], [40, 42.2], [100, 104], [300, 301]],
     endsInSilence: false,
     items: 9,                 // ile klipow "lezy" na torach
+    // Szybka droga (ptAutoCutSources): klipy audio z plikami; bad = klipy bez pliku.
+    sources: [{ path: '/Users/test/Nagrania/odcinek12.mp4', name: 'odcinek12.mp4', track: 1,
+                start: 0, end: 630, inPoint: 0, speed: 1 }],
+    sourcesBad: [],
+    ffmpegRuns: 0,
     razorFail: false,         // razor nie przyjmuje zadnej postaci czasu
     razorMiss: false,         // razor tnie, ale nie w tym punkcie
     removeFail: false,        // zadna postac remove() nie usuwa klipu
@@ -739,6 +746,13 @@
                inSec: cut.inSec, outSec: cut.outSec, end: cut.end,
                video: cut.video, audio: cut.audio, locked: cut.locked,
                items: cut.items, tempDir: SYS.tmp };
+    },
+
+    ptAutoCutSources: function (useInOut) {
+      if (cut.fail) return { ok: false, error: cut.fail };
+      var io = useInOut && cut.hasInOut;
+      return { ok: true, from: io ? cut.inSec : 0, to: io ? cut.outSec : cut.end,
+               clips: cut.sources, bad: cut.sourcesBad, mutedTracks: 0 };
     },
 
     ptAutoCutProbe: function () {

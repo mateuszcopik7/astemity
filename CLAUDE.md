@@ -318,9 +318,10 @@ Premiere. Nic nie wychodzi do sieci.
 
 ## Wejscie
 
-Aktywna sekwencja. Dzwiek bierzemy z **mixdownu calej sekwencji** -
-tym samym eksportem, ktorego uzywa ekran Napisy (`ptSubsExportAudio`,
-preset WAV mono 16 kHz). Dziala juz na zywym Premiere.
+Aktywna sekwencja. Od 2026-09-26 dzwiek domyslnie wprost z plikow klipow
+audio (ffmpeg, bez renderu). Mixdown calej sekwencji - tym samym eksportem,
+ktorego uzywa ekran Napisy (`ptSubsExportAudio`, preset WAV mono 16 kHz) -
+zostaje jako przelacznik i zapas.
 
 Gdy sa ustawione In/Out, liczymy tylko ten zakres.
 
@@ -368,6 +369,8 @@ Wszystko zapamietane w `localStorage` pod `prtoolkit.cut*` i schowane pod
 | Bez duplikatu sekwencji | Decyzja uzytkownika - polega na Cmd+Z. |
 | Analiza z mixdownu calej sekwencji | Decyzja uzytkownika, mimo ograniczenia przy gameplayu (nizej). |
 | Przycisk "Sprawdz" osobno od "Potnij" | Dobranie progu na 30-minutowym materiale musi byc tanie i bez skutkow. |
+| Dzwiek z plikow klipow zamiast mixdownu (2026-09-26, domyslne) | Zgloszenie: na Windowsie "strasznie wolny" - eksport mixdownu z Premiere renderuje cala sekwencje. ffmpeg `-vn` na plikach zrodlowych: 10 min w 0,8 s. Mixdown zostaje jako przelacznik i jako automatyczny zapas (zagniezdzone sekwencje, brak pliku). Kosztem: glosnosc i efekty klipow nie sa brane pod uwage. Czeka na test w Premiere na Windowsie. |
+| Ucieczki sciezki w filtrze ffmpeg | Na Windowsie `file=C:/...` w `ametadata` psulo filtr na dwukropku. `AutoCut.filterPath`: dwie warstwy ucieczek (opcja, potem opis filtra). Sprawdzone prawdziwym ffmpeg na sciezce z `:`, `'` i `,`. |
 
 ## Zakres odciety
 
@@ -409,7 +412,7 @@ bylo sprawdzane; nie sa juz otwartymi pytaniami.
     js/autocut.js      czysta logika: parsowanie silencedetect, oddech,
                        przyciecie do klatek, zakresy do wyciecia, statystyki
     js/autocut-ui.js   ekran: eksport, ffmpeg, podglad, zastosowanie
-    jsx/host.jsx       ptAutoCutInfo, ptAutoCutProbe, ptAutoCutApply
+    jsx/host.jsx       ptAutoCutInfo, ptAutoCutSources, ptAutoCutProbe, ptAutoCutApply
     test/test-autocut.js  testy logiki na wygenerowanym dzwieku
 
 Atrapa (`test/mock-premiere.js`) dostaje `MOCK.cut`: sekwencja, fps,

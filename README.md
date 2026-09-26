@@ -474,9 +474,27 @@ nie ma, bo filmy na kanal maja 8-15 minut.
 
 Wycina cisze z calej osi. Lokalnie - nic nie wychodzi do sieci.
 
-Przebieg: eksport dzwieku sekwencji (ten sam `ptSubsExportAudio`, ktorego
-uzywaja Napisy) -> ffmpeg `silencedetect` -> `js/autocut.js` liczy zakresy
+Przebieg: dzwiek -> ffmpeg `silencedetect` -> `js/autocut.js` liczy zakresy
 -> `ptAutoCutApply` tnie os jednym wywolaniem.
+
+**Skad dzwiek** (przelacznik "Dzwiek", `prtoolkit.cutSource`):
+- **Z plikow (szybko)**, domyslnie od 2026-09-26. `ptAutoCutSources` daje
+  klipy audio w zakresie (plik, miejsce na osi, punkt wejscia, predkosc;
+  bez torow wyciszonych i klipow wylaczonych). ffmpeg czyta wprost z plikow:
+  `-ss` przed `-i`, `-vn` (obraz nie jest dekodowany), jeden przebieg na plik,
+  kawalki blizej niz 30 s scalone (`AutoCut.sourceJobs`). Cisze plikow
+  przeliczone na os, mowa ze wszystkich torow zsumowana, puste miejsca osi
+  to cisza (`AutoCut.sourceSilences`). Zmierzone: 10 min nagrania 720p
+  w 0,8 s. Nie widzi glosnosci, efektow i mapowania kanalow z Premiere.
+- **Mixdown Premiere**: eksport dzwieku sekwencji (`ptSubsExportAudio`, jak
+  Napisy). Wolno - Premiere renderuje cala sekwencje, na Windowsie minuty.
+  Z glosnoscia, efektami i zagniezdzonymi sekwencjami. Panel przechodzi tu
+  sam, gdy ktoregos klipu nie da sie czytac z pliku (sekwencja, brak pliku,
+  odwrocona predkosc) - powod w uwagach pod wynikiem.
+
+**Sciezka w filtrze ffmpeg.** `ametadata=...:file=C:/...` na Windowsie
+rozpadalo sie na dwukropku (ffmpeg konczyl bledem po calym eksporcie).
+`AutoCut.filterPath` robi dwie warstwy ucieczek, jak ffmpeg je zdejmuje.
 
 **Dwa przyciski, nie jeden.** "Sprawdz" konczy na liczbach: ile ciec, ile
 czasu wylatuje, ile zostaje. Nic nie tnie. Dobranie progu na 30-minutowym

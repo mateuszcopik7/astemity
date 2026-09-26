@@ -283,5 +283,60 @@ check('raport na tor czyta sie jednym rzutem oka',
       'V1 klipy=3 rz=4 rm=1 sh=2',
       H.ptCutDet([{ name: 'V1', items: [1, 2, 3], rz: 4, rm: 1, sh: 2 }])[0]);
 
+console.log('Sciezka w filtrze ffmpeg (Windows C:):');
+check('dwukropek dysku z podwojna ucieczka', A.filterPath('C:\\Temp\\a.txt') === 'C\\\\:/Temp/a.txt', A.filterPath('C:\\Temp\\a.txt'));
+check('zwykla sciezka bez zmian', A.filterPath('/tmp/a.txt') === '/tmp/a.txt');
+check('args uzywaja ucieczki', A.args('x.wav', 'C:/t/c.txt', {}).join(' ').indexOf('file=C\\\\:/t/c.txt') > 0);
+
+console.log('Szybka droga - dzwiek z plikow klipow:');
+var J = A.sourceJobs([{ path: 'a', start: 0, end: 100, inPoint: 0, speed: 1 },
+                      { path: 'a', start: 100, end: 200, inPoint: 300, speed: 1 },
+                      { path: 'a', start: 200, end: 210, inPoint: 110, speed: 1 },
+                      { path: 'b', start: 0, end: 50, inPoint: 5, speed: 2 }], 0, 1000);
+check('bliskie kawalki jednego pliku w jednym przebiegu, odlegle osobno',
+      JSON.stringify(J.map(function (j) { return [j.path, j.from, j.to]; })) === '[["a",0,120],["a",300,400],["b",5,105]]',
+      JSON.stringify(J));
+check('zakres In/Out przycina czytanie',
+      JSON.stringify(A.sourceJobs([{ path: 'a', start: 0, end: 100, inPoint: 10, speed: 1 }], 20, 50)
+        .map(function (j) { return [j.from, j.to]; })) === '[[30,60]]');
+var sa = A.sourceArgs({ path: 'C:/N/x.mp4', from: 12.5, to: 42.5 }, 'o.txt', {});
+check('-ss i -t przed -i, bez obrazu', sa.join(' ').indexOf('-ss 12.500 -t 30.000 -i C:/N/x.mp4 -vn') > 0, sa.join(' '));
+// Dwa tory: kamera (mowa 0-10, cisza 10-20, mowa 20-30) i drugi mikrofon, ktory
+// mowi w 14-16 - cisza osi to tylko 10-14 i 16-20.
+var cl = [{ path: 'cam', start: 0, end: 30, inPoint: 0, speed: 1 }, { path: 'mic', start: 0, end: 30, inPoint: 100, speed: 1 }];
+var jj = [{ path: 'cam', from: 0, to: 30, text: 'lavfi.silence_start=10\nlavfi.silence_end=20\n' },
+          { path: 'mic', from: 100, to: 130, text: 'lavfi.silence_start=0\nlavfi.silence_end=14\nlavfi.silence_start=16\n' }];
+var g = A.sourceSilences(cl, jj, 0, 30, { minSilence: 1.5 });
+check('mowa z dwoch torow sie sumuje', JSON.stringify(g) === '[{"start":10,"end":14},{"start":16,"end":20}]', JSON.stringify(g));
+g = A.sourceSilences([{ path: 'cam', start: 5, end: 10, inPoint: 0, speed: 1 }],
+                     [{ path: 'cam', from: 0, to: 5, text: '' }], 0, 20, { minSilence: 1.5 });
+check('puste miejsce osi bez klipu to cisza', JSON.stringify(g) === '[{"start":0,"end":5},{"start":10,"end":20}]', JSON.stringify(g));
+g = A.sourceSilences([{ path: 'f', start: 100, end: 120, inPoint: 0, speed: 2 }],
+                     [{ path: 'f', from: 0, to: 40, text: 'lavfi.silence_start=10\nlavfi.silence_end=20\n' }], 100, 120, { minSilence: 1.5 });
+check('predkosc klipu i poczatek zakresu', JSON.stringify(g) === '[{"start":5,"end":10}]', JSON.stringify(g));
+g = A.sourceSilences(cl, [{ path: 'cam', from: 0, to: 30, text: 'lavfi.silence_start=10\nlavfi.silence_end=11\n' },
+                          { path: 'mic', from: 100, to: 130, text: 'lavfi.silence_start=0\n' }], 0, 30, { minSilence: 1.5 });
+check('za krotka cisza po zsumowaniu wypada', g.length === 0, JSON.stringify(g));
+
+console.log('Szybka droga przez prawdziwy ffmpeg (sciezka z dwukropkiem i apostrofem):');
+try {
+  var dir = path.join(tmp, "Nagrania: O'Brien, 1"), src = path.join(dir, 'kamera.m4a'), outTxt = path.join(dir, 'c:isza.txt');
+  fs.mkdirSync(dir, { recursive: true });
+  // mowa 4 s, cisza 3 s, mowa 4 s, cisza 3 s, mowa 4 s = 18 s
+  cp.execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'lavfi', '-i', 'sine=frequency=220:duration=18',
+    '-af', "volume='if(between(t,4,7)+between(t,11,14),0,1)':eval=frame", '-c:a', 'aac', src]);
+  var job = A.sourceJobs([{ path: src, start: 50, end: 62, inPoint: 3, speed: 1 }], 50, 62)[0];
+  var t0 = Date.now();
+  cp.execFileSync(FFMPEG, A.sourceArgs(job, outTxt, { db: -30, minSilence: 1 }));
+  job.text = fs.readFileSync(outTxt, 'utf8');
+  var gs = A.sourceSilences([{ path: src, start: 50, end: 62, inPoint: 3, speed: 1 }], [job], 50, 62, { minSilence: 1 });
+  check('dwie cisze w miejscach osi (1-4 i 8-11 od poczatku klipu)',
+        gs.length === 2 && near(gs[0].start, 1, 0.1) && near(gs[0].end, 4, 0.1) && near(gs[1].start, 8, 0.1) && near(gs[1].end, 11, 0.1),
+        JSON.stringify(gs) + ' w ' + (Date.now() - t0) + ' ms');
+} catch (e) {
+  check('ffmpeg na pliku zrodlowym', false, String(e.message || e).split('\n')[0]);
+}
+
 console.log(fails ? '\n' + fails + ' bledow' : '\nWszystko przeszlo');
 process.exit(fails ? 1 : 0);

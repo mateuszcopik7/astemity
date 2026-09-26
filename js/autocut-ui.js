@@ -10,7 +10,7 @@
   var P = function (n, one, few, many) { return Extras.plural(n, one, few, many); };
 
   var K = { scope: 'prtoolkit.cutScope', db: 'prtoolkit.cutDb', minSil: 'prtoolkit.cutMinSil',
-            pad: 'prtoolkit.cutPad', minCut: 'prtoolkit.cutMinCut' };
+            pad: 'prtoolkit.cutPad', minCut: 'prtoolkit.cutMinCut', source: 'prtoolkit.cutSource' };
 
   var POLL_MS = 700;
   var EXPORT_WAIT = 15 * 60 * 1000;
@@ -29,7 +29,8 @@
     busy: false,
     probe: null,
     plan: null,                      // ostatni wynik Sprawdz
-    scope: load(K.scope, 'all')
+    scope: load(K.scope, 'all'),
+    source: load(K.source, 'files') === 'mix' ? 'mix' : 'files'   // skad dzwiek do analizy
   };
 
   function say(msg, kind) { ExtrasUI.say('statusCut', msg, kind); }
@@ -209,53 +210,103 @@
     el('cuRun').disabled = s.count === 0;
   }
 
+  /* Szybka droga: dzwiek z plikow klipow (ffmpeg -vn, bez renderu).
+     Wynik: { sil, from, len, how } albo null, gdy trzeba wrocic do
+     mixdownu (klip bez pliku, zagniezdzona sekwencja, brak klipow). */
+  function fromFiles(useInOut, o, t0) {
+    var bin = ExtrasUI.ffmpegPath();
+    if (!bin) return Promise.reject(ExtrasUI.ffmpegHint());
+    return CEP.call('ptAutoCutSources(' + (useInOut ? 'true' : 'false') + ')').then(function (r) {
+      if (!r.ok) throw r.error;
+      if (!r.clips.length) return { fallback: 'brak klipow audio w zakresie', src: r };
+      if (r.bad.length) return { fallback: 'nie da sie czytac z pliku: ' + r.bad.slice(0, 3).join(', ') + (r.bad.length > 3 ? '...' : ''), src: r };
+      var jobs = AutoCut.sourceJobs(r.clips, r.from, r.to), i = 0;
+      return (function next() {
+        if (i >= jobs.length) {
+          return { sil: AutoCut.sourceSilences(r.clips, jobs, r.from, r.to, o), from: r.from,
+                   len: r.to - r.from, src: r, jobs: jobs.length };
+        }
+        var j = jobs[i++], out = tmpPath('cisza', 'txt');
+        say('Czytam dzwiek z plikow' + (jobs.length > 1 ? ' ' + i + '/' + jobs.length : '') + '... ' +
+            Math.round((Date.now() - t0) / 1000) + ' s');
+        return CEP.exec(bin, AutoCut.sourceArgs(j, out, o), { timeout: FFMPEG_WAIT }).then(function (x) {
+          var txt = '';
+          if (CEP.stat(out).exists) { try { txt = CEP.readText(out); } catch (e) {} }
+          CEP.removeFile(out);
+          if (x.error) throw 'ffmpeg (' + j.path.split(/[\\/]/).pop() + '): ' + x.error;
+          j.text = txt;
+          return next();
+        });
+      })();
+    });
+  }
+
+  // Wolna droga: mixdown calej sekwencji z Premiere, potem ffmpeg na WAV.
+  function fromMixdown(useInOut, o, info, keep) {
+    say('Premiere renderuje dzwiek sekwencji...');
+    return exportAudio(useInOut).then(function (exp) {
+      keep.wav = exp.path;
+      dump('Eksport', exp);
+      return waitFile(exp.path, function (sec) { say('Premiere renderuje dzwiek... ' + sec + ' s'); });
+    }).then(function () {
+      say('Szukam ciszy...');
+      return detect(keep.wav, o);
+    }).then(function (txt) {
+      var len = scopeLen();
+      return { sil: AutoCut.parse(txt, len), from: useInOut ? info.inSec : 0, len: len };
+    });
+  }
+
   function check() {
     if (state.busy) return;
-    var o = saveOpts(), useInOut = state.scope === 'inout', wav = null, t0 = Date.now();
+    var o = saveOpts(), useInOut = state.scope === 'inout', keep = { wav: null }, t0 = Date.now(), how = state.source, why = null;
 
     setBusy(el('cuCheck'), true);
     state.plan = null;
     el('cuResult').hidden = true;
     el('cuRun').disabled = true;
     notes([]);
-    say('Eksportuje dzwiek sekwencji...');
+    say(how === 'files' ? 'Czytam klipy...' : 'Eksportuje dzwiek sekwencji...');
 
     readInfo().then(function (info) {
       if (!info.ok) throw info.error;
       if (useInOut && !info.hasInOut) throw 'Sekwencja nie ma znacznikow In i Out.';
-      return exportAudio(useInOut);
-    }).then(function (exp) {
-      wav = exp.path;
-      dump('Eksport', exp);
-      return waitFile(wav, function (sec) { say('Premiere renderuje dzwiek... ' + sec + ' s'); });
-    }).then(function () {
-      say('Szukam ciszy...');
-      return detect(wav, o);
-    }).then(function (txt) {
+      if (how !== 'files') return fromMixdown(useInOut, o, info, keep);
+      return fromFiles(useInOut, o, t0).then(function (res) {
+        if (!res.fallback) return res;
+        // Szybka droga nie przejdzie - wolna, ale zawsze dziala.
+        why = res.fallback;
+        how = 'mix';
+        dump('Z plikow nie da sie', res.src);
+        return fromMixdown(useInOut, o, info, keep);
+      });
+    }).then(function (res) {
       var info = state.info,
-          len = scopeLen(),
-          offset = useInOut ? info.inSec : 0,
-          sil = AutoCut.parse(txt, len),
-          plan = AutoCut.plan(sil, { db: o.db, minSilence: o.minSilence, pad: o.pad,
-                                     minCut: o.minCut, fps: info.fps, offset: offset,
-                                     duration: len });
+          plan = AutoCut.plan(res.sil, { db: o.db, minSilence: o.minSilence, pad: o.pad,
+                                         minCut: o.minCut, fps: info.fps, offset: res.from,
+                                         duration: res.len });
       plan.seq = seqKey(info);
       state.plan = plan;
       showPlan(plan);
-      dump('Sprawdzenie', { sekundy: ((Date.now() - t0) / 1000).toFixed(1), ustawienia: o,
-                            ciszeZFfmpeg: sil.length, ciecia: plan.cuts.length,
+      dump('Sprawdzenie', { sekundy: ((Date.now() - t0) / 1000).toFixed(1), zrodlo: how,
+                            dlaczegoMixdown: why, przebiegiFfmpeg: res.jobs,
+                            klipy: res.src ? res.src.clips.length : undefined,
+                            wyciszoneTory: res.src ? res.src.mutedTracks : undefined,
+                            ustawienia: o, cisze: res.sil.length, ciecia: plan.cuts.length,
                             pierwsze: plan.cuts.slice(0, 5), stats: plan.stats });
+      if (why) notes(['Dzwiek z Premiere zamiast z plikow - ' + why + '.']);
+      var sec = ((Date.now() - t0) / 1000).toFixed(1) + ' s';
       if (!plan.cuts.length) {
-        say('Nie znalazlem ciszy przy tych ustawieniach. Podnies prog albo skroc "Cisza od".', 'err');
+        say('Nie znalazlem ciszy przy tych ustawieniach (' + sec + '). Podnies prog albo skroc "Cisza od".', 'err');
       } else {
         say('Znalazlem ' + P(plan.cuts.length, 'ciecie', 'ciecia', 'ciec') + ' · wylatuje ' +
-            AutoCut.clock(plan.stats.removed), 'ok');
+            AutoCut.clock(plan.stats.removed) + ' · ' + sec, 'ok');
       }
     })['catch'](function (e) {
       say(String(e), 'err');
       dump('Blad', String(e));
     }).then(function () {
-      if (wav) CEP.removeFile(wav);
+      if (keep.wav) CEP.removeFile(keep.wav);
       setBusy(el('cuCheck'), false);
     });
   }
@@ -310,6 +361,14 @@
   });
 
   segment(el('cuScope'), function (b) { setScope(b.dataset.scope); });
+  [].forEach.call(el('cuSource').querySelectorAll('button'), function (b) {
+    b.classList.toggle('on', b.dataset.source === state.source);
+  });
+  segment(el('cuSource'), function (b) {
+    state.source = b.dataset.source;
+    store(K.source, state.source);
+    dropPlan();
+  });
   FIELDS.forEach(function (f) {
     // oninput: liczba biegnie z suwakiem. onchange: zapis dopiero po puszczeniu.
     el(f.id).oninput = function () { el(f.id + 'Val').textContent = tidy(parseFloat(this.value)) + f.unit; };
