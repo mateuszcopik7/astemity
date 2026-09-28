@@ -1126,7 +1126,7 @@ function ptSubsPreset() {
 /* Punkty In/Out sekwencji w sekundach. Premiere zwraca je roznie zaleznie
    od wersji, wiec probujemy Time, potem liczbe. Brak zakresu = cala
    sekwencja, i wtedy offset napisow wynosi 0. */
-function ptSubsRange(seq) {
+function ptSeqMarks(seq) {
     var a = null, b = null, end = 0;
     try { end = Number(seq.end) / PT_TICKS_PER_SEC; } catch (e) {}
     try { a = Number(seq.getInPointAsTime().ticks) / PT_TICKS_PER_SEC; } catch (e) {}
@@ -1135,6 +1135,11 @@ function ptSubsRange(seq) {
     if (b === null || !isFinite(b)) { try { b = Number(seq.getOutPoint()); } catch (e) { b = null; } }
     if (!isFinite(a)) a = null;
     if (!isFinite(b)) b = null;
+    return { a: a, b: b, end: end };
+}
+
+function ptSubsRange(seq) {
+    var m = ptSeqMarks(seq), a = m.a, b = m.b, end = m.end;
     var has = a !== null && b !== null && b - a > 0.05 && !(a <= 0.001 && b >= end - 0.5);
     return { hasInOut: has, inSec: has ? a : 0, outSec: has ? b : end, end: end };
 }
@@ -1622,6 +1627,27 @@ function ptAutoCutSources(useInOut, withMuted) {
             }
         }
         return ptStr({ ok: true, from: a, to: b, clips: out, bad: bad, mutedTracks: muted });
+    } catch (e) { return ptFail(e); }
+}
+
+/* Out sekwencji na "sec" - po Auto-cut w zakresie In/Out material w srodku
+   skrocil sie, a znacznik zostal w starym miejscu i obejmowalby cudzy
+   kawalek. Postac argumentu rozna miedzy wersjami - sprawdzane odczytem. */
+function ptSeqSetOut(sec) {
+    try {
+        var seq = ptSeq(), fd = ptFrameDur(seq), tol = (fd || 1 / 60) / 2 + 1e-6, errs = [], i, m;
+        var tries = [
+            ['secs', function () { seq.setOutPoint(sec); }],
+            ['ticks', function () { seq.setOutPoint(String(Math.round(sec * PT_TICKS_PER_SEC))); }],
+            ['time', function () { var t = new Time(); t.seconds = sec; seq.setOutPoint(t); }]
+        ];
+        for (i = 0; i < tries.length; i++) {
+            try { tries[i][1](); } catch (e) { errs.push(tries[i][0] + ': ' + e); continue; }
+            m = ptSeqMarks(seq);
+            if (m.b !== null && Math.abs(m.b - sec) <= tol) return ptStr({ ok: true, out: m.b, how: tries[i][0] });
+            errs.push(tries[i][0] + ': odczyt ' + m.b);
+        }
+        return ptStr({ ok: false, error: 'Nie udalo sie przesunac Out.', notes: errs });
     } catch (e) { return ptFail(e); }
 }
 

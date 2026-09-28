@@ -445,7 +445,25 @@
   }
   winHints();
 
+  /* Powrot do panelu z osi Premiere (mysz wjezdza na panel albo okno dostaje
+     fokus): ekran odswieza sekwencje - znaczniki In/Out ustawia sie na osi,
+     gdy panel jest juz otwarty. Jedno wywolanie na powrot, nie czesciej niz
+     co 1,5 s, tylko na widocznym ekranie. */
+  var screenNow = '', returns = [];
+  document.addEventListener('pt:screen', function (e) { screenNow = e.detail; });
+  function onReturn(screen, fn) { returns.push({ screen: screen, fn: fn, last: 0 }); }
+  function fireReturn() {
+    var now = Date.now();
+    returns.forEach(function (r) {
+      if (r.screen !== screenNow || now - r.last < 1500) return;
+      r.last = now;
+      r.fn();
+    });
+  }
+  document.documentElement.addEventListener('mouseenter', fireReturn);
+  window.addEventListener('focus', fireReturn);
+
   root.ExtrasUI = { say: say, copyText: copyText, esc: esc, readClipboard: readClipboard,
                     ffmpegPath: ffmpegPath, ffmpegHint: ffmpegHint,
-                    fileExists: exists, segment: segment };
+                    fileExists: exists, segment: segment, onReturn: onReturn };
 })(this);

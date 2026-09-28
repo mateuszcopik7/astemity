@@ -292,7 +292,7 @@
     inout.disabled = !i.hasInOut;
     inout.title = i.hasInOut ? 'Fragment miedzy znacznikami In i Out'
                              : 'Sekwencja nie ma znacznikow In i Out';
-    if (!i.hasInOut && state.scope === 'inout') setScope('all');
+    pick('suScope', 'scope', state.scope === 'inout' && i.hasInOut ? 'inout' : 'all');
     el('suLen').textContent = state.scope === 'inout' && i.hasInOut
       ? clock(i.outSec - i.inSec) + ' (od ' + clock(i.inSec) + ')'
       : clock(i.end);
@@ -531,7 +531,7 @@
       state.info = info;
       showInfo();
       if (!info.projectDir && state.out === 'captions') throw 'Zapisz projekt - plik SRT ma lezec obok pliku .prproj.';
-      if (o.scope === 'inout' && !info.hasInOut) throw 'Sekwencja nie ma znacznikow In i Out.';
+      if (!info.hasInOut) o.scope = 'all';   // wybor zostaje, ale bez znacznikow idzie calosc
       apiKey();                       // niech zabraknie klucza teraz, nie po eksporcie
       say('Eksportuje dzwiek z Premiere...');
       return CEP.call('ptSubsExportAudio(' + (o.scope === 'inout') + ')');
@@ -648,6 +648,11 @@
 
   el('suRun').onclick = run;
   el('suAgain').onclick = again;
+
+  ExtrasUI.onReturn('subs', function () {
+    if (state.busy) return;
+    CEP.call('ptSubsInfo()').then(function (r) { if (r.ok) { state.info = r; showInfo(); showLast(); } });
+  });
 
   document.addEventListener('pt:screen', function (e) {
     if (e.detail !== 'subs' || state.busy) return;

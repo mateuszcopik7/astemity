@@ -92,10 +92,14 @@
   // ---------------------------------------------------------------
   // Sekwencja
   // ---------------------------------------------------------------
+  /* Zakres, ktory naprawde pojdzie: wybor uzytkownika zostaje zapamietany,
+     ale In/Out dziala tylko, gdy znaczniki sa. Gdy wroca - wraca In/Out. */
+  function inOut(i) { i = i || state.info; return !!(i && state.scope === 'inout' && i.hasInOut); }
+
   function scopeLen() {
     var i = state.info;
     if (!i) return 0;
-    return state.scope === 'inout' && i.hasInOut ? i.outSec - i.inSec : i.end;
+    return inOut(i) ? i.outSec - i.inSec : i.end;
   }
 
   function setScope(v) {
@@ -115,8 +119,10 @@
     say('Ustawienia zmienione - kliknij Sprawdz jeszcze raz.');
   }
 
-  // Sekwencja, dla ktorej liczony byl plan. Inna w chwili ciecia = stop.
-  function seqKey(i) { return i ? i.seq + '|' + i.end + '|' + i.fps : ''; }
+  // Sekwencja i zakres, dla ktorych liczony byl plan. Inne w chwili ciecia = stop.
+  function seqKey(i) {
+    return i ? i.seq + '|' + i.end + '|' + i.fps + '|' + (inOut(i) ? i.inSec + '-' + i.outSec : 'all') : '';
+  }
 
   function setBusy(btn, on) {
     state.busy = on;
@@ -133,7 +139,7 @@
     [].forEach.call(el('cuScope').querySelectorAll('button'), function (b) {
       var inout = b.dataset.scope === 'inout';
       b.disabled = inout && !(i && i.hasInOut);
-      b.classList.toggle('on', b.dataset.scope === state.scope);
+      b.classList.toggle('on', b.dataset.scope === (inOut(i) ? 'inout' : 'all'));
     });
     showSpeech();
   }
@@ -175,8 +181,14 @@
     return CEP.call('ptAutoCutInfo()').then(function (r) {
       if (!r.ok) { state.info = null; showInfo(); return r; }
       state.info = r;
-      if (state.scope === 'inout' && !r.hasInOut) state.scope = 'all';
       showInfo();
+      // In/Out przesuniete albo inna sekwencja po Sprawdz - plan juz nie pasuje.
+      if (state.plan && !state.busy && state.plan.seq !== seqKey(r)) {
+        state.plan = null;
+        el('cuResult').hidden = true;
+        el('cuRun').disabled = true;
+        say('Sekwencja albo In/Out zmienione - kliknij Sprawdz jeszcze raz.');
+      }
       return r;
     });
   }
@@ -294,7 +306,7 @@
 
   function check() {
     if (state.busy) return;
-    var o = saveOpts(), useInOut = state.scope === 'inout', keep = { wav: null }, t0 = Date.now(), how = state.source, why = null;
+    var o = saveOpts(), useInOut = false, keep = { wav: null }, t0 = Date.now(), how = state.source, why = null;
 
     setBusy(el('cuCheck'), true);
     state.plan = null;
@@ -305,7 +317,7 @@
 
     readInfo().then(function (info) {
       if (!info.ok) throw info.error;
-      if (useInOut && !info.hasInOut) throw 'Sekwencja nie ma znacznikow In i Out.';
+      useInOut = inOut(info);           // znaczniki czytane teraz, nie przy wejsciu na ekran
       if (how !== 'files') return fromMixdown(useInOut, o, info, keep);
       return fromFiles(useInOut, o, t0).then(function (res) {
         if (!res.fallback) return res;
@@ -321,6 +333,7 @@
                                          minCut: o.minCut, fps: info.fps, offset: res.from,
                                          duration: res.len });
       plan.seq = seqKey(info);
+      plan.range = useInOut ? { a: info.inSec, b: info.outSec } : null;
       state.plan = plan;
       showPlan(plan);
       dump('Sprawdzenie', { sekundy: ((Date.now() - t0) / 1000).toFixed(1), zrodlo: how,
@@ -373,17 +386,37 @@
       // Host oddaje ok tylko wtedy, gdy usunal wszystko, co zaplanowal, i
       // dopiero potem przesuwal. Nieudane usuniecie wraca jako blad z Cmd+Z.
       if (!r.ok) { say(r.error, 'err'); return; }
-      say('Gotowe: wyciete ' + P(r.removed, 'klip', 'klipy', 'klipow') + ' · przesuniete ' +
-          r.shifted + '. Cofasz przez Cmd+Z.', 'ok');
+      var msg = 'Gotowe: wyciete ' + P(r.removed, 'klip', 'klipy', 'klipow') + ' · przesuniete ' +
+                r.shifted + '. Cofasz przez Cmd+Z.';
       state.plan = null;
       el('cuResult').hidden = true;
-      readInfo();
+      return moveOut(plan).then(function (m) {
+        if (m && m.ok) msg += '\nOut przesuniety na ' + AutoCut.clock(m.out) + ' - obejmuje ten sam material.';
+        else if (m) msg += '\nOut zostal w starym miejscu - przesun go recznie (' + AutoCut.clock(m.want) + ').';
+        say(msg, 'ok');
+        return readInfo();
+      });
     })['catch'](function (e) {
       say(String(e), 'err');
     }).then(function () {
       setBusy(el('cuRun'), false);
       el('cuRun').disabled = !state.plan;
     });
+  }
+
+  /* Po cieciu w zakresie In/Out material miedzy znacznikami jest krotszy
+     o sume ciec, a Out stoi w starym miejscu. Przesuwamy go o tyle w lewo. */
+  function moveOut(plan) {
+    if (!plan.range) return Promise.resolve(null);
+    var gone = 0, want;
+    plan.cuts.forEach(function (c) { if (c.end <= plan.range.b + 1e-6) gone += c.end - c.start; });
+    want = plan.range.b - gone;
+    if (!(gone > 0) || want <= plan.range.a) return Promise.resolve(null);
+    return CEP.call('ptSeqSetOut(' + want.toFixed(6) + ')').then(function (m) {
+      m.want = want;
+      if (!m.ok) notes(['Out: ' + m.error + ' ' + (m.notes || []).join(' | ')]);
+      return m;
+    }, function () { return { ok: false, want: want }; });
   }
 
   // ---------------------------------------------------------------
@@ -421,6 +454,8 @@
   };
   el('cuCheck').onclick = check;
   el('cuRun').onclick = run;
+
+  ExtrasUI.onReturn('cut', function () { if (!state.busy) readInfo(); });
 
   document.addEventListener('pt:screen', function (e) {
     if (e.detail !== 'cut') return;

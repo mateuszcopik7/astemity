@@ -118,7 +118,7 @@
     el('pdLen').textContent = r ? AutoCut.clock(r.b - r.a) : '—';
     [].forEach.call(el('pdScope').querySelectorAll('button'), function (b) {
       b.disabled = b.dataset.scope === 'inout' && !(i && i.hasInOut);
-      b.classList.toggle('on', b.dataset.scope === state.scope);
+      b.classList.toggle('on', b.dataset.scope === (state.scope === 'inout' && i && i.hasInOut ? 'inout' : 'all'));
     });
     renderPairs();
   }
@@ -126,13 +126,18 @@
   function readInfo() {
     return CEP.call('ptAutoCutInfo()').then(function (r) {
       state.info = r.ok ? r : null;
-      if (r.ok && state.scope === 'inout' && !r.hasInOut) state.scope = 'all';
       showInfo();
+      if (state.plan && !state.busy && state.plan.seq !== seqKey(state.info)) {
+        dropPlan('Sekwencja albo In/Out zmienione - kliknij Sprawdz jeszcze raz.');
+      }
       return r;
     });
   }
 
-  function seqKey(i) { return i ? i.seq + '|' + i.end + '|' + i.fps : ''; }
+  function seqKey(i) {
+    var r = i && (state.scope === 'inout' && i.hasInOut ? i.inSec + '-' + i.outSec : 'all');
+    return i ? i.seq + '|' + i.end + '|' + i.fps + '|' + r : '';
+  }
 
   function tmpPath() {
     var dir = CEP.slash((state.info && state.info.tempDir) || CEP.tempDir());
@@ -235,7 +240,7 @@
     say('Tne tory wideo i ustawiam widocznosc...');
     readInfo().then(function (info) {
       if (!info.ok) throw info.error;
-      if (seqKey(info) !== plan.seq) throw 'To inna sekwencja niz przy Sprawdz - kliknij Sprawdz jeszcze raz.';
+      if (seqKey(info) !== plan.seq) throw 'Sekwencja albo In/Out zmienione od Sprawdz - kliknij Sprawdz jeszcze raz.';
       return CEP.call('ptPodcastApply(' + JSON.stringify(JSON.stringify(plan)) + ')');
     }).then(function (r) {
       dump('ptPodcastApply', r);
@@ -285,6 +290,7 @@
     el('pdCheck').onclick = check;
     el('pdRun').onclick = run;
     renderPairs();
+    ExtrasUI.onReturn('podcast', function () { if (!state.busy) readInfo(); });
     document.addEventListener('pt:screen', function (e) {
       if (e.detail !== 'podcast') return;
       readInfo().then(function (r) { if (!r.ok) say(r.error, 'err'); });

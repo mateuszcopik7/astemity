@@ -371,5 +371,31 @@ try {
   check('ffmpeg na pliku zrodlowym', false, String(e.message || e).split('\n')[0]);
 }
 
+console.log('\nptSeqSetOut na atrapie (Out po cieciu w In/Out):');
+(function () {
+  var TPS2 = 254016000000;
+  function T() { this._t = 0; }
+  Object.defineProperty(T.prototype, 'seconds', { get: function () { return this._t / TPS2; }, set: function (v) { this._t = Math.round(v * TPS2); } });
+  Object.defineProperty(T.prototype, 'ticks', { get: function () { return String(this._t); } });
+  function run(accept) {
+    var out = 120, seq = { end: String(200 * TPS2), timebase: String(TPS2 / 25),
+      getInPointAsTime: function () { var t = new T(); t.seconds = 60; return t; },
+      getOutPointAsTime: function () { var t = new T(); t.seconds = out; return t; },
+      setOutPoint: function (v) {
+        if (accept === 'ticks' && typeof v === 'string') out = Number(v) / TPS2;
+        if (accept === 'secs' && typeof v === 'number') out = v;
+        if (accept === 'time' && v instanceof T) out = v.seconds;
+      } };
+    var src = fs.readFileSync(path.join(__dirname, '..', 'jsx', 'host.jsx'), 'utf8');
+    var f = new Function('app', 'Time', src + '\nreturn ptSeqSetOut;')({ project: { activeSequence: seq } }, T);
+    return JSON.parse(f(100.4));
+  }
+  var r1 = run('secs'), r2 = run('ticks'), r3 = run('time'), r4 = run('none');
+  check('Out w sekundach', r1.ok && r1.how === 'secs' && Math.abs(r1.out - 100.4) < 1e-6, JSON.stringify(r1));
+  check('Out w tickach (sekundy zignorowane)', r2.ok && r2.how === 'ticks', JSON.stringify(r2));
+  check('Out jako Time', r3.ok && r3.how === 'time', JSON.stringify(r3));
+  check('nic nie przeszlo - blad, nie cisza', !r4.ok && r4.notes.length === 3, JSON.stringify(r4));
+})();
+
 console.log(fails ? '\n' + fails + ' bledow' : '\nWszystko przeszlo');
 process.exit(fails ? 1 : 0);

@@ -539,6 +539,12 @@ nie ma, bo filmy na kanal maja 8-15 minut.
 
 Wycina cisze z calej osi. Lokalnie - nic nie wychodzi do sieci.
 
+Zakres In/Out: znaczniki czytane przy wejsciu na ekran, przy kazdym powrocie
+myszy na panel (`ExtrasUI.onReturn`) i przy Sprawdz. Wybor "In / Out" jest
+zapamietany; bez znacznikow idzie cala sekwencja, po ich postawieniu wraca
+In/Out. Zmiana znacznikow po Sprawdz kasuje wynik. Po cieciu Out jedzie
+w lewo o sume ciec (`ptSeqSetOut`) - zakres obejmuje ten sam material.
+
 Przebieg: dzwiek -> ffmpeg `silencedetect` -> `js/autocut.js` liczy zakresy
 -> `ptAutoCutApply` tnie os jednym wywolaniem.
 

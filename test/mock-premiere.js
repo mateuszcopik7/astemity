@@ -799,6 +799,12 @@
                tracks: plan.video.map(function (v) { return { v: v }; }), notes: [] };
     },
 
+    ptSeqSetOut: function (sec) {
+      cut.outSec = Number(sec);
+      cut.movedOut = (cut.movedOut || []).concat([Number(sec)]);
+      return { ok: true, out: Number(sec), how: 'secs' };
+    },
+
     ptAutoCutSources: function (useInOut) {
       if (cut.fail) return { ok: false, error: cut.fail };
       var io = useInOut && cut.hasInOut;
