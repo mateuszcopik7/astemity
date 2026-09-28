@@ -79,8 +79,13 @@ function env(opts) {
   var seq = { timebase: String(TPS / 25), zeroPoint: '0', videoTracks: vt, audioTracks: { numTracks: 0 }, name: 'Podcast' };
   var qe = { project: { getActiveSequence: function () { return {
     getVideoTrackAt: function (idx) { return { razor: function (str) {
-      if (String(str).indexOf(':') >= 0) return;
-      var sec = parseFloat(str), arr = tracks[idx], i, c, d;
+      var sec, arr = tracks[idx], i, c, d, tc;
+      if (String(str).indexOf(':') >= 0) {
+        // Windows z przecinkiem: sekundy "10.4" czytane jako 10, timecode dziala
+        if (!opts.comma) return;
+        tc = String(str).split(':').map(Number);
+        sec = tc[0] * 3600 + tc[1] * 60 + tc[2] + tc[3] / 25;
+      } else sec = opts.comma ? parseInt(str, 10) : parseFloat(str);
       for (i = 0; i < arr.length; i++) {
         c = arr[i];
         if (sec > c.start.seconds + 1e-9 && sec < c.end.seconds - 1e-9) {
@@ -118,6 +123,15 @@ check('ponowne uzycie: istniejace ciecia zostaja, widocznosc liczona od nowa', r
 e = env({ readonly: true });
 r = JSON.parse(e.H.ptPodcastApply(JSON.stringify(plan)));
 check('Enable nie do zapisu - blad, nie cisza', r.ok === false && /Enable/.test(r.error), r.error);
+
+e = env({ comma: true });
+r = JSON.parse(e.H.ptPodcastApply(JSON.stringify({ from: 0, to: 40, video: [1, 2],
+  segs: [{ start: 0, end: 10.4, v: 1 }, { start: 10.4, end: 25.6, v: 2 }, { start: 25.6, end: 40, v: 1 }] })));
+check('razor czyta sekundy zle (Windows, przecinek): proba nastepnej postaci, bez przerwania',
+      r.ok && r.misses === 0 && state(e.tracks[1]) === '0-10.4 off, 10.4-25.6 on, 25.6-40 off',
+      JSON.stringify(r) + ' | ' + state(e.tracks[0]) + ' | ' + state(e.tracks[1]));
+check('dodatkowa granica (25 s) tylko na pierwszej probie, widocznosc dobra',
+      state(e.tracks[0]) === '0-10.4 on, 10.4-25 off, 25-25.6 off, 25.6-40 on', state(e.tracks[0]));
 
 // ---------------------------------------------------------------
 console.log('Prawdziwy ffmpeg: dwa mikrofony z przeslychem:');

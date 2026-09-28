@@ -21,7 +21,8 @@ function loadCEP(opts) {
   var files = opts.files || [];
   var fake = {
     os: { platform: function () { return opts.osPlatform; }, tmpdir: function () { return opts.tmpdir; } },
-    fs: { existsSync: function (p) { return files.indexOf(p) !== -1; } },
+    fs: { existsSync: function (p) { return files.indexOf(p) !== -1; },
+          readdirSync: function (d) { if (opts.dirs && opts.dirs[d]) return opts.dirs[d]; throw new Error('ENOENT'); } },
     process: { env: opts.env || {} }
   };
   setNavigator({ platform: opts.navPlatform || '', userAgent: opts.navPlatform || '' });
@@ -74,6 +75,16 @@ check('brak programu = null', C.resolveBin('nieistnieje', []) === null);
 check('litera dysku bez wiodacego ukosnika', C.extensionPath() ===
       'C:/Users/m/AppData/Roaming/Adobe/CEP/extensions/pl.mateusz.prtoolkit', C.extensionPath());
 check('folder szablonow .mogrt', C.mogrtDir() === 'C:/Users/m/AppData/Roaming/Adobe/Common/Motion Graphics Templates', C.mogrtDir());
+var PK = 'C:/Users/m/AppData/Local/Microsoft/WinGet/Packages';
+var WG = JSON.parse(JSON.stringify(WIN));
+WG.dirs = {}; WG.dirs[PK] = ['Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe', 'Inne.Cos'];
+WG.dirs[PK + '/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe'] = ['ffmpeg-8.0-full_build'];
+WG.files = [PK + '/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.0-full_build/bin/ffmpeg.exe'];
+WG.env.PATH = 'C:\\Windows\\System32';
+var CW = loadCEP(WG);
+check('ffmpeg z paczki winget, gdy PATH Premiere jest sprzed instalacji',
+      CW.resolveBin('ffmpeg', CW.wingetBins('Gyan.FFmpeg', 'ffmpeg.exe')) === WG.files[0], CW.wingetBins('Gyan.FFmpeg', 'ffmpeg.exe').join(' '));
+C = loadCEP(WIN);
 check('slash zamienia backslashe', C.slash('C:\\a\\b') === 'C:/a/b', C.slash('C:\\a\\b'));
 
 /* Panel bez Node: CEP daje wtedy tylko cep.fs, a systemu trzeba sie

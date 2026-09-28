@@ -353,7 +353,9 @@
       }
     })['catch'](function (e) {
       say(String(e), 'err');
-      dump('Blad', String(e));
+      var ff = null;
+      try { ff = ExtrasUI.ffmpegPath(); } catch (x) {}
+      dump('Blad', { blad: String(e), system: CEP.platform(), ffmpeg: ff, zrodlo: state.source });
     }).then(function () {
       if (keep.wav) CEP.removeFile(keep.wav);
       setBusy(el('cuCheck'), false);

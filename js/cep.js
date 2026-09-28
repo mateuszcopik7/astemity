@@ -78,6 +78,7 @@
   function execNode(req, file, args, opts) {
     return new Promise(function (resolve) {
       req('child_process').execFile(file, args, {
+        windowsHide: true,             // Windows: bez czarnego okna konsoli przy kazdym ffmpeg
         timeout: opts.timeout || 15000,
         encoding: opts.encoding || 'utf8',
         maxBuffer: opts.maxBuffer || 4 * 1024 * 1024
@@ -222,6 +223,26 @@
       c = window.cep && window.cep.fs;
       if (c) c.deleteFile(p);
     } catch (e) {}
+  }
+
+  /* Windows: program z winget, gdy PATH Premiere jest sprzed instalacji,
+     a winget nie zrobil linku w WinGet/Links (bez trybu dewelopera).
+     Paczki leza w LOCALAPPDATA/Microsoft/WinGet/Packages/<id>_<zrodlo>/.../bin. */
+  function wingetBins(prefix, exe) {
+    var req = node(), fs, base, out = [];
+    if (!isWin() || !req) return out;
+    fs = req('fs');
+    base = slash(sysEnv().LOCALAPPDATA || '') + '/Microsoft/WinGet/Packages';
+    function list(d) { try { return fs.readdirSync(d); } catch (e) { return []; } }
+    list(base).forEach(function (pkg) {
+      if (pkg.toLowerCase().indexOf(prefix.toLowerCase()) !== 0) return;
+      out.push(base + '/' + pkg + '/' + exe);
+      list(base + '/' + pkg).forEach(function (sub) {
+        out.push(base + '/' + pkg + '/' + sub + '/bin/' + exe);
+        out.push(base + '/' + pkg + '/' + sub + '/' + exe);
+      });
+    });
+    return out;
   }
 
   /* Premiere odpalone z Findera albo z menu Start nie widzi calego PATH,
@@ -424,7 +445,7 @@
                restartHint: restartHint,
                tempDir: tempDir, fileExists: fileExists, resolveBin: resolveBin,
                stat: stat, readText: readText, readBase64: readBase64,
-               homeDir: homeDir, configDir: configDir, makeDir: makeDir, mogrtDir: mogrtDir, findMogrts: findMogrts,
+               homeDir: homeDir, configDir: configDir, makeDir: makeDir, mogrtDir: mogrtDir, findMogrts: findMogrts, wingetBins: wingetBins,
                writeText: writeText, readRange: readRange, readChunks: readChunks,
                presetLibrary: presetLibrary,
                assetPath: assetPath, removeFile: removeFile, removeDir: removeDir,

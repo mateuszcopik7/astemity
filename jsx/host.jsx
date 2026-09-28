@@ -1446,19 +1446,29 @@ function ptCutOrder(forms, first) {
    wystarcza: postac czasu, ktorej Premiere nie czyta po naszemu, moze pociac
    gdzie indziej i tez podniesie licznik. Zwraca nazwe postaci; z '!' z przodu,
    gdy pociol, ale nie tam gdzie kazalismy. */
+/* Postacie, ktore pociely w zlym miejscu (np. "12.5" czytane z przecinkiem
+   jako separatorem na Windowsie z polskimi ustawieniami). Nie proba ich drugi raz. */
+var PT_CUT_BAD = {};
+
+/* Zle miejsce ciecia nie przerywa: dodatkowa granica klipu bez dziury nic
+   nie psuje (usuwanie idzie po srodku klipu, przesuwanie po poczatku),
+   wiec probujemy kolejnej postaci. '!' tylko wtedy, gdy zadna nie trafila. */
 function ptCutRazor(track, qeTrack, ticks, fps, zeroSec, tol) {
-    var forms = ptCutForms(ticks, fps, zeroSec), i, before;
+    var forms = ptCutForms(ticks, fps, zeroSec), i, before, wrong = null;
     if (PT_CUT_RAZOR) forms = ptCutOrder(forms, PT_CUT_RAZOR);
     for (i = 0; i < forms.length; i++) {
-        if (forms[i][1] === null) continue;
+        if (forms[i][1] === null || PT_CUT_BAD[forms[i][0]]) continue;
         before = track.clips.numItems;
         try { qeTrack.razor(forms[i][1]); } catch (e) { continue; }
         if (track.clips.numItems <= before) continue;
-        if (!ptCutEdgeAt(ptCutItems(track), ticks, tol)) return '!' + forms[i][0];
-        PT_CUT_RAZOR = forms[i][0];
-        return forms[i][0];
+        if (ptCutEdgeAt(ptCutItems(track), ticks, tol)) {
+            PT_CUT_RAZOR = forms[i][0];
+            return forms[i][0];
+        }
+        if (forms[i][0] !== PT_CUT_RAZOR) PT_CUT_BAD[forms[i][0]] = true;
+        wrong = forms[i][0];
     }
-    return null;
+    return wrong ? '!' + wrong : null;
 }
 
 // Czas przyklejony do najblizszej granicy klatki.

@@ -118,7 +118,8 @@
             'C:/ffmpeg/bin/ffmpeg.exe',
             'C:/ProgramData/chocolatey/bin/ffmpeg.exe',
             (e.USERPROFILE || '') + '/scoop/shims/ffmpeg.exe',
-            (e.ProgramFiles || 'C:/Program Files') + '/ffmpeg/bin/ffmpeg.exe'].map(CEP.slash);
+            (e.ProgramFiles || 'C:/Program Files') + '/ffmpeg/bin/ffmpeg.exe'].map(CEP.slash)
+      .concat(CEP.wingetBins('Gyan.FFmpeg', 'ffmpeg.exe'), CEP.wingetBins('BtbN.FFmpeg', 'ffmpeg.exe'));
   }
 
   // Premiere odpalone z Findera ani z menu Start nie widzi calego PATH.
