@@ -1449,7 +1449,7 @@ function ptAutoCutInfo() {
    osi, punkt wejscia w pliku i predkosc. Pomijane: tory wyciszone i klipy
    wylaczone. Klip bez pliku (zagniezdzona sekwencja, grafika) trafia do
    bad - panel wraca wtedy do eksportu z Premiere. */
-function ptAutoCutSources(useInOut) {
+function ptAutoCutSources(useInOut, withMuted) {
     try {
         var seq = ptSeq(), r = ptSubsRange(seq), want = !!useInOut && r.hasInOut;
         var a = want ? r.inSec : 0, b = want ? r.outSec : r.end, out = [], bad = [], muted = 0;
@@ -1458,7 +1458,7 @@ function ptAutoCutSources(useInOut) {
             tr = seq.audioTracks[t];
             off = false;
             try { off = !!tr.isMuted(); } catch (e) {}
-            if (off) { muted++; continue; }
+            if (off && !withMuted) { muted++; continue; }
             for (i = 0; i < tr.clips.numItems; i++) {
                 c = tr.clips[i];
                 st = ptSecOf(c.start);
@@ -1481,6 +1481,100 @@ function ptAutoCutSources(useInOut) {
             }
         }
         return ptStr({ ok: true, from: a, to: b, clips: out, bad: bad, mutedTracks: muted });
+    } catch (e) { return ptFail(e); }
+}
+
+/* ---------------- Podcast ----------------
+   Kto mowi, ten w kadrze. Panel liczy ujecia (js/podcast.js), tu:
+   1. razor na wszystkich torach wideo z par w kazdej granicy ujecia
+      (i na brzegach zakresu In/Out) - ta sama maszyneria co Auto-cut,
+      sprawdzana po skutku,
+   2. kazdy klip tych torow w zakresie: Enable wlaczony, gdy srodek klipu
+      lezy w ujeciu jego toru, wylaczony w pozostalych.
+   plan = { from, to, video: [nr toru], segs: [{ start, end, v }] } w sekundach.
+   Klipy audio zostaja nietkniete - dzwiek gra caly czas. */
+function ptPodcastApply(planJson) {
+    try {
+        var plan = eval('(' + planJson + ')');   // dane z naszego panelu
+        var seq = ptSeq(), fd = ptFrameDur(seq), fps = fd ? 1 / fd : 0, zeroSec = 0;
+        var frame = fd ? fd * PT_TICKS_PER_SEC : PT_TICKS_PER_SEC / 60, pad = frame / 2, tol = frame * 1.5;
+        var from = ptCutSnap(plan.from * PT_TICKS_PER_SEC, fd), to = ptCutSnap(plan.to * PT_TICKS_PER_SEC, fd);
+        var bounds = [], segs = [], notes = [], out = { ok: true, tracks: [], razors: 0, misses: 0, on: 0, off: 0, notes: notes };
+        var i, j, k, v, t, qt, items, tk, res, rec, mid, seg, want, got;
+        if (!plan.segs || !plan.segs.length) throw 'Brak ujec.';
+        try { zeroSec = Number(seq.zeroPoint) / PT_TICKS_PER_SEC; } catch (e) {}
+        if (!isFinite(zeroSec)) zeroSec = 0;
+
+        for (i = 0; i < plan.segs.length; i++) {
+            segs.push({ start: ptCutSnap(plan.segs[i].start * PT_TICKS_PER_SEC, fd),
+                        end: ptCutSnap(plan.segs[i].end * PT_TICKS_PER_SEC, fd), v: plan.segs[i].v });
+            if (i > 0) bounds.push(segs[i].start);
+        }
+        bounds.push(from, to);
+
+        for (i = 0; i < plan.video.length; i++) {
+            v = plan.video[i];
+            if (!(v >= 1 && v <= seq.videoTracks.numTracks)) throw 'Nie ma toru V' + v + '.';
+            if (ptCutLocked(seq.videoTracks[v - 1])) throw 'Tor V' + v + ' jest zablokowany - odblokuj go.';
+        }
+
+        app.enableQE();
+        // 1. Ciecia. Od konca, jak w Auto-cut.
+        bounds.sort(function (x, y) { return y - x; });
+        for (i = 0; i < plan.video.length; i++) {
+            v = plan.video[i];
+            t = { kind: 'V', idx: v - 1, track: seq.videoTracks[v - 1] };
+            var rep = { v: v, razors: 0, on: 0, off: 0, clips: 0 };
+            out.tracks.push(rep);
+            items = ptCutItems(t.track);
+            if (!items.length) { notes.push('V' + v + ': pusty tor'); continue; }
+            qt = null;
+            try { qt = ptCutQeTrack(t); } catch (e) { notes.push('QE V' + v + ': ' + e); }
+            if (!qt) continue;
+            for (j = 0; j < bounds.length; j++) {
+                tk = bounds[j];
+                if (j > 0 && ptCutSame(tk, bounds[j - 1])) continue;
+                if (!ptCutInside(items, tk, pad)) continue;
+                res = ptCutRazor(t.track, qt, tk, fps, zeroSec, tol);
+                if (res === null) notes.push('razor V' + v + ' @' + (tk / PT_TICKS_PER_SEC).toFixed(2) + ' nic nie zrobil');
+                else if (res.charAt(0) === '!') { out.misses++; notes.push('razor V' + v + ' @' + (tk / PT_TICKS_PER_SEC).toFixed(2) + ' pociol obok'); }
+                else { out.razors++; rep.razors++; }
+            }
+        }
+        if (out.misses) {
+            out.ok = false;
+            out.error = 'Razor pociol nie w tych punktach (' + out.misses + ' razy). Widocznosci nie ruszam - cofnij Cmd+Z.';
+            return ptStr(out);
+        }
+
+        // 2. Widocznosc. Srodek klipu decyduje (razor klei do klatek).
+        for (i = 0; i < out.tracks.length; i++) {
+            rep = out.tracks[i];
+            items = ptCutItems(seq.videoTracks[rep.v - 1]);
+            for (j = 0; j < items.length; j++) {
+                rec = items[j];
+                mid = (rec.start + rec.end) / 2;
+                if (mid < from || mid > to) continue;
+                seg = null;
+                for (k = 0; k < segs.length; k++) {
+                    if (mid >= segs[k].start && mid < segs[k].end) { seg = segs[k]; break; }
+                }
+                if (!seg) continue;
+                want = seg.v !== rep.v;           // true = wylaczony
+                rep.clips++;
+                try { rec.clip.disabled = want; } catch (e) { notes.push('V' + rep.v + ' disabled: ' + e); }
+                got = null;
+                try { got = !!rec.clip.disabled; } catch (e) {}
+                if (got !== want) {
+                    out.ok = false;
+                    out.error = 'Premiere nie przyjal wylaczenia klipu (Enable) - ta wersja nie pozwala na to ze skryptu.';
+                    notes.push('V' + rep.v + ' @' + (rec.start / PT_TICKS_PER_SEC).toFixed(2) + ': disabled=' + got + ', chcialem ' + want);
+                    return ptStr(out);
+                }
+                if (want) { rep.off++; out.off++; } else { rep.on++; out.on++; }
+            }
+        }
+        return ptStr(out);
     } catch (e) { return ptFail(e); }
 }
 

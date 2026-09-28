@@ -414,6 +414,35 @@ zerowane (inaczej uklad sie nie zgadza) - komunikat w statusie, Cmd+Z cofa.
 
 localStorage: `prtoolkit.gridGap`, `gridMargin`, `gridLen`, `gridCrop`, `gridFilter`, `gridSnap`.
 
+## Podcast
+
+Kto mowi, ten jest w kadrze. Kazda osoba = swoj tor audio (mikrofon)
+i swoj tor wideo (kamera); przypisanie na gorze ekranu (2-4 osoby,
+`prtoolkit.podPairs`). "Sprawdz" nic nie tnie, "Potnij" tnie.
+
+1. Klipy audio przypisanych torow (`ptAutoCutSources(inOut, true)` - tez
+   z torow wyciszonych). Kazdy tor czytany osobno z pliku, jak w Auto-cut
+   (strumien albo kanal, `js/audio-src.js`).
+2. ffmpeg: RMS co 0,1 s (`astats` w oknach 1600 probek przy 16 kHz,
+   `ametadata` do pliku) - `Podcast.levelArgs`, `parseLevels`,
+   `trackLevels` (przez punkt wejscia i predkosc klipu).
+3. `Podcast.decide`: mowca = tor nad "Prog mowy" (-45 dB) i o "Przewaga"
+   (6 dB) glosniejszy od kazdego innego - przeslych z drugiego mikrofonu
+   sie nie liczy. Wypowiedz krotsza od "Ignoruj do" (0,4 s) nie przelacza.
+   Cisza i mowienie naraz trzymaja ostatnia osobe. Ujecie krotsze od
+   "Min. ujecie" (2 s) dokleja sie do dluzszego sasiada. Ciecie
+   "Wyprzedzenie" (0,2 s) przed wypowiedzia, na klatce.
+4. `ptPodcastApply`: razor na wszystkich torach wideo z par w kazdej
+   granicy ujecia i na brzegach In/Out (maszyneria Auto-cut, sprawdzana po
+   skutku), potem kazdy klip tych torow w zakresie: `disabled = true`, gdy
+   srodek klipu lezy w ujeciu innej osoby, `false` w swoim. Zapis Enable
+   sprawdzany odczytem. Dzwiek nietkniety. Ponowne uzycie liczy widocznosc
+   od nowa na istniejacych cieciach.
+
+Wynik: liczba ujec, czas i procent kazdej osoby, pasek kto kiedy w kadrze.
+Testy: `node test/test-podcast.js` (logika, ptPodcastApply na atrapie
+Premiere, prawdziwy ffmpeg na dwoch mikrofonach z przeslychem).
+
 ## Napisy
 
 Mowa z sekwencji zamieniona na napisy Premiere. Wynik to natywne napisy
@@ -785,6 +814,9 @@ komend Premiere), Marker Stills (strona 404, do zrobienia przez QE
     js/update.js   logika aktualizacji: wersje, wydanie, argumenty curl/tar/ditto/robocopy
     js/update-ui.js  pasek aktualizacji i przycisk (menu > Panel)
     js/config.js   eksport/import konfiguracji: budowa pliku, walidacja, scalanie
+    js/audio-src.js  dzwiek z plikow klipow: proba strumieni/kanalow, przebiegi ffmpeg (Auto-cut, Podcast)
+    js/podcast.js  logika Podcastu: poziomy mikrofonow, mowca, ujecia, plan ciec
+    js/podcast-ui.js  ekran Podcast: pary torow, Sprawdz, Potnij
     js/config-ui.js  przyciski Eksportuj / Importuj (menu > Panel)
     tools/release.sh  wydanie nowej wersji: repo prywatne + publiczne
     tools/sync-releases-repo.sh  instrukcja i instalator do repo publicznego

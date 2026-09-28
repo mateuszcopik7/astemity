@@ -55,6 +55,14 @@
       </span>
       <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
     </button>
+    <button class="menuCard" data-go="podcast">
+      <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Podcast</span>
+        <span class="menuDesc">Kamera na tej osobie, ktora mowi</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
     <button class="menuCard" data-go="subs">
       <span class="menuIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M6.5 13.5h5M14 13.5h3.5"/><path d="M6.5 16.5h3M12 16.5h5.5"/></svg></span>
       <span class="menuText">
@@ -585,6 +593,96 @@
 </footer>
 </div>
 
+<div id="screenPodcast" class="screen" data-screen="podcast" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Podcast</h1>
+  <span id="pdSeq" class="badge" title="Aktywna sekwencja">&#8212;</span>
+</header>
+<main>
+  <section class="card stack">
+    <div class="askLabel">Kto na ktorym torze</div>
+    <div id="pdPairs" class="pdPairs"></div>
+    <button id="pdAdd" class="plain small pdAdd">+ Osoba</button>
+  </section>
+
+  <section class="card cuOpts">
+    <div class="kv">
+      <span>Zakres</span>
+      <span class="seg grow" id="pdScope">
+        <button data-scope="all" class="on">Cala sekwencja</button><button data-scope="inout" title="Fragment miedzy znacznikami In i Out">In / Out</button>
+      </span>
+    </div>
+    <div class="kv"><span>Dlugosc</span><b id="pdLen">&#8212;</b></div>
+  </section>
+
+  <section class="card cuOpts" id="pdResult" hidden>
+    <div class="kv"><span>Ujecia</span><b id="pdShots">&#8212;</b></div>
+    <div id="pdPer" class="pdPer"></div>
+    <div id="pdBar" class="pdBar" title="Kto jest w kadrze - od poczatku do konca zakresu"></div>
+  </section>
+
+  <details class="advanced">
+    <summary>
+      <span>Zaawansowane</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <div class="cuAdvGrid">
+        <label class="cuSlide" title="Ponizej tego poziomu mikrofon liczy sie jako cichy">
+          <span>Prog mowy</span><b id="pdThrVal">&#8212;</b>
+          <input type="range" id="pdThr">
+        </label>
+        <label class="cuSlide" title="O tyle mowca musi byc glosniejszy od pozostalych mikrofonow - odcina przeslych">
+          <span>Przewaga</span><b id="pdMarginVal">&#8212;</b>
+          <input type="range" id="pdMargin">
+        </label>
+        <label class="cuSlide" title="Krotsze ujecie dokleja sie do sasiedniego - kamera nie skacze">
+          <span>Min. ujecie</span><b id="pdMinShotVal">&#8212;</b>
+          <input type="range" id="pdMinShot">
+        </label>
+        <label class="cuSlide" title="Krotsza wypowiedz (kaszel, mhm) nie przelacza kamery">
+          <span>Ignoruj do</span><b id="pdBlipVal">&#8212;</b>
+          <input type="range" id="pdBlip">
+        </label>
+        <label class="cuSlide" title="Ciecie tyle przed poczatkiem wypowiedzi">
+          <span>Wyprzedzenie</span><b id="pdLeadVal">&#8212;</b>
+          <input type="range" id="pdLead">
+        </label>
+        <button id="pdReset" class="plain small">Ustawienia domyslne</button>
+      </div>
+    </div>
+  </details>
+
+  <p class="hint" data-win="Tnie tory wideo z listy w tych samych miejscach i wylacza (Enable) kamere osoby, ktora nie mowi. Dzwiek zostaje nietkniety. Cofasz przez Ctrl+Z.">Tnie tory wideo z listy w tych samych miejscach i wylacza (Enable) kamere osoby, ktora nie mowi. Dzwiek zostaje nietkniety. Cofasz przez Cmd+Z.</p>
+  <ul id="pdNotes" class="problems"></ul>
+
+  <details class="advanced">
+    <summary>
+      <span>Diagnostyka</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="advBody">
+      <pre id="pdDump">&#8212;</pre>
+    </div>
+  </details>
+</main>
+<footer class="bar">
+  <div id="statusPod" class="status">Przypisz tory i kliknij Sprawdz - nic jeszcze nie tnie.</div>
+  <div class="barRow">
+    <button id="pdCheck" class="secondary">Sprawdz</button>
+    <button id="pdRun" class="primary" disabled>Potnij</button>
+  </div>
+</footer>
+</div>
+
 <div id="screenCut" class="screen" data-screen="cut" hidden>
 <header class="chrome">
   <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
@@ -976,6 +1074,8 @@
 <script src="../js/subs-ui.js"></script>
 <script src="../js/autocut.js"></script>
 <script src="../js/audio-src.js"></script>
+<script src="../js/podcast.js"></script>
+<script src="../js/podcast-ui.js"></script>
 <script src="../js/autocut-ui.js"></script>
 <script src="../js/youtube.js"></script>
 <script src="../js/youtube-ui.js"></script>

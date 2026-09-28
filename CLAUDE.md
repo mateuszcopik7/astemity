@@ -42,6 +42,7 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | YouTube (MP4 / MP3) | zbudowany 2026-09-19; yt-dlp + ffmpeg sprawdzone na zywo, ekran w atrapie; NIEPRZETESTOWANY w Premiere |
 | Windows (caly panel) | zbudowany, NIEPRZETESTOWANY na Windowsie |
 | Konfiguracja (eksport/import, menu > Panel) | zbudowana 2026-09-25, sprawdzona w atrapie |
+| Podcast (kamera na mowiacej osobie) | zbudowany 2026-09-28; logika + prawdziwy ffmpeg + ptPodcastApply na atrapie; NIEPRZETESTOWANY w Premiere |
 
 ## Audyt wszystkich ekranow (2026-09-18)
 
@@ -416,6 +417,43 @@ bylo sprawdzane; nie sa juz otwartymi pytaniami.
 
 Atrapa (`test/mock-premiere.js`) dostaje `MOCK.cut`: sekwencja, fps,
 udawane wyjscie ffmpeg, liczba torow i wynik ciecia.
+
+---
+
+# Podcast — kamera na tej osobie, ktora mowi
+
+Prosba uzytkownika 2026-09-28: 2 osoby, kazda na swoim torze audio; panel
+ma przypisac tor audio do toru wideo (kamery), pociac oba tory wideo
+w tych samych miejscach i wylaczyc widocznosc (Enable) kamery osoby,
+ktora w danym miejscu nie mowi. Szczegoly dzialania: README.md, "Podcast".
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| Mowca po przewadze glosnosci, nie po samej ciszy | Kazdy mikrofon slyszy tez druga osobe (przeslych). Sam prog lapalby przeslych jako mowe. RMS co 0,1 s i "Przewaga" 6 dB nad innymi torami. |
+| Cisza i mowienie naraz trzymaja ostatnia osobe | Bez tego kamera skakalaby przy kazdej pauzie. Wide shot odciety - jest tylko tyle kamer, ile osob. |
+| Min. ujecie 2 s, ignorowanie wypowiedzi do 0,4 s, wyprzedzenie 0,2 s | Typowy montaz rozmowy: bez migania, kaszel nie przelacza, kamera jest na osobie, zanim zacznie mowic. Wszystko w Zaawansowanych. |
+| Enable (`disabled`), nie usuwanie klipow | Prosba uzytkownika ("odznaczona widocznosc"). Da sie recznie wlaczyc z powrotem. Zapis sprawdzany odczytem - ExtendScript nie rzuca, gdy nie przyjmie. |
+| Ciecie wszystkich torow par w tych samych punktach | "Ciecie dwustronne" z prosby. Razor z Auto-cut, sprawdzany po skutku. Dzwiek nietkniety. |
+| Odczyt z plikow, kazdy tor osobno | Ten sam kod co Auto-cut (`js/audio-src.js`). Wyciszony tor tez sie liczy - mikrofon wycisza sie na czas montazu. |
+
+## Niewiadome do sprawdzenia w Premiere
+
+1. `trackItem.disabled = true` z ExtendScript - czy Premiere 2026 przyjmuje.
+   Panel sprawdza odczytem i mowi wprost, gdy nie.
+2. Czy razor QE na torze wideo tnie tez zlinkowany dzwiek. Nie szkodzi
+   (dzwiek bez przerw), ale zostawia dodatkowe ciecia na torach audio.
+3. Ile trwa kilkaset ciec na 2 torach w jednym wywolaniu (godzinny podcast
+   to ok. 300-600 ujec).
+
+## Pliki
+
+    js/podcast.js      czysta logika: filtr RMS, poziomy na osi, mowca, ujecia, plan
+    js/podcast-ui.js   ekran: pary torow, Sprawdz, Potnij, pasek ujec
+    js/audio-src.js    wspolny odczyt dzwieku z plikow (Auto-cut, Podcast)
+    jsx/host.jsx       ptPodcastApply (+ ptAutoCutSources, ptAutoCutInfo z listami torow)
+    test/test-podcast.js  logika, ptPodcastApply na atrapie, prawdziwy ffmpeg
 
 ---
 

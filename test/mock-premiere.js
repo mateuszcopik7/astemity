@@ -218,6 +218,21 @@
         setTimeout(function () {
           if (/osascript$|powershell\.exe$/i.test(file)) cb(null, JSON.stringify(clipboard), '');
           else if (/curl(\.exe)?$/i.test(file)) cb(null, fakeGroq(args), '');
+          else if (/ffmpeg(\.exe)?$/i.test(file) && /astats/.test(args.join(' '))) {
+            // Podcast: RMS co 0,1 s. Strumien 0 mowi w parzystych 8-sekundowych
+            // blokach, strumien 1 w nieparzystych; przeslych drugiego -50 dB.
+            var j = args.join(' '), mf = /file=((?:\\.|[^,\s\\])+)/.exec(j);
+            var st = /-map 0:a:(\d+)/.exec(j), ss = /-ss ([\d.]+)/.exec(j), tt = /-t ([\d.]+)/.exec(j);
+            var who = st ? Number(st[1]) : 0, from = ss ? Number(ss[1]) : 0, dur = tt ? Number(tt[1]) : 60, lines = [];
+            for (var q = 0; q * 0.1 < dur; q++) {
+              var tm = from + q * 0.1, turn = Math.floor(tm / 8) % 2;
+              lines.push('frame:' + q + ' pts:' + (q * 1600) + ' pts_time:' + (q * 0.1).toFixed(1));
+              lines.push('lavfi.astats.Overall.RMS_level=' + (turn === who ? -22 : -50));
+            }
+            if (mf) files[mf[1].replace(/\\(.)/g, '$1').replace(/\\(.)/g, '$1')] = lines.join('\n') + '\n';
+            cut.levelRuns = (cut.levelRuns || 0) + 1;
+            cb(null, '', '');
+          }
           else if (/ffmpeg(\.exe)?$/i.test(file) && /silencedetect/.test(args.join(' '))) {
             // Sciezka po ucieczkach filtra (AutoCut.filterPath) - zdejmujemy je jak ffmpeg.
             var m = /file=((?:\\.|[^,\s\\])+)/.exec(args.join(' '));
@@ -749,7 +764,16 @@
                video: cut.video, audio: cut.audio, locked: cut.locked,
                audioTracks: [{ n: 1, name: 'Mikrofon', clips: 3, muted: false }, { n: 2, name: 'Gra', clips: 3, muted: false },
                              { n: 3, name: 'Audio 3', clips: 0, muted: true }],
+               videoTracks: [{ n: 1, name: 'Kamera Ola', clips: 1, muted: false }, { n: 2, name: 'Kamera Adam', clips: 1, muted: false }],
                items: cut.items, tempDir: SYS.tmp };
+    },
+
+    ptPodcastApply: function (json) {
+      var plan = JSON.parse(json), cuts = Math.max(0, plan.segs.length - 1), on = 0, off = 0;
+      cut.podcastPlan = plan;
+      plan.segs.forEach(function () { on++; off += plan.video.length - 1; });
+      return { ok: true, razors: cuts * plan.video.length, misses: 0, on: on, off: off,
+               tracks: plan.video.map(function (v) { return { v: v }; }), notes: [] };
     },
 
     ptAutoCutSources: function (useInOut) {
