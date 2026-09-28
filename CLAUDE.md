@@ -370,14 +370,13 @@ Wszystko zapamietane w `localStorage` pod `prtoolkit.cut*` i schowane pod
 | Analiza z mixdownu calej sekwencji | Decyzja uzytkownika, mimo ograniczenia przy gameplayu (nizej). |
 | Przycisk "Sprawdz" osobno od "Potnij" | Dobranie progu na 30-minutowym materiale musi byc tanie i bez skutkow. |
 | Dzwiek z plikow klipow zamiast mixdownu (2026-09-26, domyslne) | Zgloszenie: na Windowsie "strasznie wolny" - eksport mixdownu z Premiere renderuje cala sekwencje. ffmpeg `-vn` na plikach zrodlowych: 10 min w 0,8 s. Mixdown zostaje jako przelacznik i jako automatyczny zapas (zagniezdzone sekwencje, brak pliku). Kosztem: glosnosc i efekty klipow nie sa brane pod uwage. Czeka na test w Premiere na Windowsie. |
+| Kazda sciezka audio czytana osobno, bez downmixu (2026-09-28) | Prosba uzytkownika. Plik z OBS ma mikrofon i gre w osobnych strumieniach; `-ac 1` na calym pliku mieszal je i gra zaslaniala pauzy. `AutoCut.groupStreams`: klipy z jednego pliku z tym samym poczatkiem = grupa, n-ty wg toru = n-ty strumien (`-map 0:a:n`) albo n-ty kanal (`pan=mono|c0=cn`) - rozstrzyga proba ffmpeg, czy strumien n-1 istnieje (`js/audio-src.js`). Wybor torow mowy "Mowa na" (`prtoolkit.cutSkip`); mixdown Premiere nadal slucha wszystkiego. Sprawdzone prawdziwym ffmpeg na pliku z 2 strumieniami i na stereo L/P. |
 | Ucieczki sciezki w filtrze ffmpeg | Na Windowsie `file=C:/...` w `ametadata` psulo filtr na dwukropku. `AutoCut.filterPath`: dwie warstwy ucieczek (opcja, potem opis filtra). Sprawdzone prawdziwym ffmpeg na sciezce z `:`, `'` i `,`. |
 
 ## Zakres odciety
 
-- **Wskazywanie toru do analizy.** Przy gameplayu z komentarzem dzwiek gry
-  zamaskuje pauzy i auto-cut bedzie tam bezuzyteczny. Uzytkownik wybral
-  mixdown swiadomie. Dolozenie wyboru toru (wyciszenie reszty na czas
-  eksportu, potem przywrocenie) nie wymaga przebudowy - mozna dodac pozniej.
+- ~~Wskazywanie toru do analizy.~~ Zrobione 2026-09-28 ("Mowa na", tylko
+  przy dzwieku z plikow).
 - Podgladu fali w panelu nie ma. Podglad to liczby: ile ciec, ile wylatuje.
 - Nie wykrywamy wypelniaczy ("yyy", "eee") - to juz nie jest cisza.
 - Nie ruszamy muzyki ani efektow na osobnych torach: ripple tnie cala os.

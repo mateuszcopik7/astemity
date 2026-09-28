@@ -300,7 +300,7 @@ check('zakres In/Out przycina czytanie',
       JSON.stringify(A.sourceJobs([{ path: 'a', start: 0, end: 100, inPoint: 10, speed: 1 }], 20, 50)
         .map(function (j) { return [j.from, j.to]; })) === '[[30,60]]');
 var sa = A.sourceArgs({ path: 'C:/N/x.mp4', from: 12.5, to: 42.5 }, 'o.txt', {});
-check('-ss i -t przed -i, bez obrazu', sa.join(' ').indexOf('-ss 12.500 -t 30.000 -i C:/N/x.mp4 -vn') > 0, sa.join(' '));
+check('-ss i -t przed -i, jeden strumien, bez obrazu', sa.join(' ').indexOf('-ss 12.500 -t 30.000 -i C:/N/x.mp4 -map 0:a:0 -vn') > 0, sa.join(' '));
 // Dwa tory: kamera (mowa 0-10, cisza 10-20, mowa 20-30) i drugi mikrofon, ktory
 // mowi w 14-16 - cisza osi to tylko 10-14 i 16-20.
 var cl = [{ path: 'cam', start: 0, end: 30, inPoint: 0, speed: 1 }, { path: 'mic', start: 0, end: 30, inPoint: 100, speed: 1 }];
@@ -318,6 +318,23 @@ g = A.sourceSilences(cl, [{ path: 'cam', from: 0, to: 30, text: 'lavfi.silence_s
                           { path: 'mic', from: 100, to: 130, text: 'lavfi.silence_start=0\n' }], 0, 30, { minSilence: 1.5 });
 check('za krotka cisza po zsumowaniu wypada', g.length === 0, JSON.stringify(g));
 
+console.log('Kazda sciezka osobno - bez mieszania:');
+var gr = A.groupStreams([{ path: 'obs', track: 2, start: 0, inPoint: 0 }, { path: 'obs', track: 1, start: 0, inPoint: 0 },
+                         { path: 'obs', track: 1, start: 50, inPoint: 50 }, { path: 'cam', track: 3, start: 0, inPoint: 0 }]);
+check('grupa: ten sam plik, poczatek i punkt wejscia, kolejnosc wg toru',
+      gr[1].sub === 0 && gr[0].sub === 1 && gr[0].group === 2 && gr[2].group === 1 && gr[3].group === 1,
+      JSON.stringify(gr.map(function (c) { return c.track + ':' + c.sub + '/' + c.group; })));
+check('proba potrzebna tylko dla grup wieloklipowych', JSON.stringify(A.probesNeeded(gr)) === '[{"path":"obs","n":2}]');
+A.applyProbe(gr, 'obs', false);
+check('bez drugiego strumienia = kanaly', gr[1].sel === 'c:0' && gr[0].sel === 'c:1' && !gr[2].sel);
+var ch = A.sourceInput({ path: 'obs', sel: 'c:1', from: 0, to: 5 }, 'X').join(' ');
+check('kanal: strumien 0 i pan na jeden kanal', ch.indexOf('-map 0:a:0') > 0 && ch.indexOf('pan=mono|c0=c1,X') > 0, ch);
+var st = A.sourceInput({ path: 'obs', sel: 'a:2', from: 0, to: 5 }, 'X').join(' ');
+check('strumien: -map 0:a:2 bez pan', st.indexOf('-map 0:a:2') > 0 && st.indexOf('pan=') < 0, st);
+check('osobne przebiegi dla strumieni tego samego pliku',
+      A.sourceJobs([{ path: 'f', sel: 'a:0', start: 0, end: 10, inPoint: 0, speed: 1 },
+                    { path: 'f', sel: 'a:1', start: 0, end: 10, inPoint: 0, speed: 1 }], 0, 10).length === 2);
+
 console.log('Szybka droga przez prawdziwy ffmpeg (sciezka z dwukropkiem i apostrofem):');
 try {
   var dir = path.join(tmp, "Nagrania: O'Brien, 1"), src = path.join(dir, 'kamera.m4a'), outTxt = path.join(dir, 'c:isza.txt');
@@ -334,6 +351,22 @@ try {
   check('dwie cisze w miejscach osi (1-4 i 8-11 od poczatku klipu)',
         gs.length === 2 && near(gs[0].start, 1, 0.1) && near(gs[0].end, 4, 0.1) && near(gs[1].start, 8, 0.1) && near(gs[1].end, 11, 0.1),
         JSON.stringify(gs) + ' w ' + (Date.now() - t0) + ' ms');
+  // OBS: mikrofon (strumien 0, mowa z pauzami) i gra (strumien 1, bez przerwy) w jednym pliku.
+  var obs = path.join(dir, 'obs.mp4');
+  cp.execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'lavfi', '-i', 'sine=f=220:d=20', '-f', 'lavfi', '-i', 'sine=f=500:d=20', '-filter_complex',
+    "[0]volume='if(between(mod(t,10),6,10),0,1)':eval=frame[m];[1]volume=0.5[g]", '-map', '[m]', '-map', '[g]', '-c:a', 'aac', obs]);
+  var oc = A.groupStreams([{ path: obs, track: 1, start: 0, end: 20, inPoint: 0, speed: 1 },
+                           { path: obs, track: 2, start: 0, end: 20, inPoint: 0, speed: 1 }]);
+  var pr = A.probesNeeded(oc)[0], okStream = true;
+  try { cp.execFileSync(FFMPEG, A.probeArgs(pr.path, pr.n - 1), { stdio: 'ignore' }); } catch (e) { okStream = false; }
+  A.applyProbe(oc, obs, okStream);
+  var mic = oc.filter(function (c) { return c.track === 1; }), oj = A.sourceJobs(mic, 0, 20);
+  cp.execFileSync(FFMPEG, A.sourceArgs(oj[0], outTxt, { db: -30, minSilence: 1 }));
+  oj[0].text = fs.readFileSync(outTxt, 'utf8');
+  var os = A.sourceSilences(mic, oj, 0, 20, { minSilence: 1 });
+  check('OBS: sam mikrofon, gra z drugiego strumienia nie zaslania pauz',
+        okStream && os.length === 2 && near(os[0].start, 6, 0.1) && near(os[1].end, 20, 0.1), JSON.stringify(os));
 } catch (e) {
   check('ffmpeg na pliku zrodlowym', false, String(e.message || e).split('\n')[0]);
 }

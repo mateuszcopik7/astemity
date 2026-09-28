@@ -397,6 +397,8 @@
     items: 9,                 // ile klipow "lezy" na torach
     // Szybka droga (ptAutoCutSources): klipy audio z plikami; bad = klipy bez pliku.
     sources: [{ path: '/Users/test/Nagrania/odcinek12.mp4', name: 'odcinek12.mp4', track: 1,
+                start: 0, end: 630, inPoint: 0, speed: 1 },
+              { path: '/Users/test/Nagrania/odcinek12.mp4', name: 'odcinek12.mp4', track: 2,
                 start: 0, end: 630, inPoint: 0, speed: 1 }],
     sourcesBad: [],
     ffmpegRuns: 0,
@@ -745,6 +747,8 @@
       return { ok: true, seq: cut.seq, fps: cut.fps, hasInOut: cut.hasInOut,
                inSec: cut.inSec, outSec: cut.outSec, end: cut.end,
                video: cut.video, audio: cut.audio, locked: cut.locked,
+               audioTracks: [{ n: 1, name: 'Mikrofon', clips: 3, muted: false }, { n: 2, name: 'Gra', clips: 3, muted: false },
+                             { n: 3, name: 'Audio 3', clips: 0, muted: true }],
                items: cut.items, tempDir: SYS.tmp };
     },
 

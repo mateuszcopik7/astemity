@@ -745,6 +745,7 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
 .grGuide { position: absolute; z-index: 5; pointer-events: none; background: #ff2d95; }
 .grGuide.gx { top: -4px; bottom: -4px; width: 1px; margin-left: -0.5px; }
 .grGuide.gy { left: -4px; right: -4px; height: 1px; margin-top: -0.5px; }
+.cuSpeech { margin: 0; justify-content: flex-end; }
 .grSnapRow { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.25rem; }
 .grSnapLabel { font-size: 0.72rem; color: var(--label-2); }
 .grSnap { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; }

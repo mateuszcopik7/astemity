@@ -610,6 +610,11 @@
         <button data-source="files" class="on" title="ffmpeg czyta dzwiek wprost z plikow klipow audio - sekundy zamiast renderu. Pomija glosnosc i efekty na klipach.">Z plikow (szybko)</button><button data-source="mix" title="Premiere renderuje mixdown calej sekwencji - wolno, ale z glosnoscia, efektami i zagniezdzonymi sekwencjami">Mixdown Premiere</button>
       </span>
     </div>
+    <div class="kv" id="cuSpeechRow" hidden>
+      <span title="Kazdy tor czytany osobno. Wylacz tory z gra albo muzyka - inaczej zaslonia pauzy w mowie.">Mowa na</span>
+      <span id="cuSpeech" class="grTypes cuSpeech"></span>
+    </div>
+    <p id="cuSpeechHint" class="hint" hidden>Wybor torow dziala przy dzwieku z plikow. Mixdown Premiere slucha wszystkiego naraz.</p>
     <div class="kv"><span>Dlugosc</span><b id="cuLen">&#8212;</b></div>
     <div class="kv"><span>Tory</span><b id="cuTracks">&#8212;</b></div>
   </section>
@@ -968,6 +973,7 @@
 <script src="js/subs.js"></script>
 <script src="js/subs-ui.js"></script>
 <script src="js/autocut.js"></script>
+<script src="js/audio-src.js"></script>
 <script src="js/autocut-ui.js"></script>
 <script src="js/youtube.js"></script>
 <script src="js/youtube-ui.js"></script>

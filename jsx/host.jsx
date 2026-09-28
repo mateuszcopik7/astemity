@@ -1413,6 +1413,20 @@ function ptCutShiftAt(cuts, ticks) {
     return sum;
 }
 
+// Tory do wyboru w panelu: numer od 1, nazwa, liczba klipow, wyciszony.
+function ptTrackList(list) {
+    var out = [], i, tr, nm, n, m;
+    for (i = 0; i < list.numTracks; i++) {
+        tr = list[i];
+        nm = ''; n = 0; m = false;
+        try { nm = String(tr.name); } catch (e) {}
+        try { n = tr.clips.numItems; } catch (e) {}
+        try { m = !!tr.isMuted(); } catch (e) {}
+        out.push({ n: i + 1, name: nm, clips: n, muted: m });
+    }
+    return out;
+}
+
 function ptAutoCutInfo() {
     try {
         var seq = ptSeq(), r = ptSubsRange(seq), fd = ptFrameDur(seq), t = ptCutTracks(seq);
@@ -1424,6 +1438,7 @@ function ptAutoCutInfo() {
         return ptStr({ ok: true, seq: String(seq.name), fps: fd ? 1 / fd : null,
                        hasInOut: r.hasInOut, inSec: r.inSec, outSec: r.outSec, end: r.end,
                        video: seq.videoTracks.numTracks, audio: seq.audioTracks.numTracks,
+                       audioTracks: ptTrackList(seq.audioTracks), videoTracks: ptTrackList(seq.videoTracks),
                        locked: locked, items: items, tempDir: Folder.temp.fsName });
     } catch (e) { return ptFail(e); }
 }
@@ -1438,7 +1453,7 @@ function ptAutoCutSources(useInOut) {
     try {
         var seq = ptSeq(), r = ptSubsRange(seq), want = !!useInOut && r.hasInOut;
         var a = want ? r.inSec : 0, b = want ? r.outSec : r.end, out = [], bad = [], muted = 0;
-        var t, i, tr, c, pi, path, st, en, sp, name, off;
+        var t, i, tr, c, pi, path, st, en, sp, name, off, no = function (why) { bad.push({ name: name, track: t + 1, why: why }); };
         for (t = 0; t < seq.audioTracks.numTracks; t++) {
             tr = seq.audioTracks[t];
             off = false;
@@ -1454,12 +1469,12 @@ function ptAutoCutSources(useInOut) {
                 try { name = String(c.name); } catch (e) {}
                 pi = null; path = '';
                 try { pi = c.projectItem; } catch (e) {}
-                try { if (pi && pi.isSequence && pi.isSequence()) { bad.push(name + ' (sekwencja)'); continue; } } catch (e) {}
+                try { if (pi && pi.isSequence && pi.isSequence()) { no('sekwencja'); continue; } } catch (e) {}
                 try { path = pi ? String(pi.getMediaPath()) : ''; } catch (e) {}
-                if (!path || !(new File(path)).exists) { bad.push(name + (path ? ' (brak pliku)' : ' (bez pliku)')); continue; }
+                if (!path || !(new File(path)).exists) { no(path ? 'brak pliku' : 'bez pliku'); continue; }
                 sp = 1;
                 try { sp = Number(c.getSpeed()); } catch (e) {}
-                try { if (c.isSpeedReversed && c.isSpeedReversed()) { bad.push(name + ' (odwrocony)'); continue; } } catch (e) {}
+                try { if (c.isSpeedReversed && c.isSpeedReversed()) { no('odwrocony'); continue; } } catch (e) {}
                 if (!(sp > 0)) sp = 1;
                 out.push({ path: path, name: name, track: t + 1, start: st, end: en,
                            inPoint: ptSecOf(c.inPoint), speed: sp });

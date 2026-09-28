@@ -62,38 +62,102 @@
   // ---------------------------------------------------------------
   // Szybka droga: dzwiek wprost z plikow klipow, bez eksportu z Premiere
   // ---------------------------------------------------------------
+  /* Kazda sciezka audio z Premiere czytana osobno, bez mieszania.
+     Plik z kilkoma strumieniami (OBS: mikrofon, gra, discord) daje w
+     Premiere po klipie na strumien, jeden pod drugim. Plik z jednym
+     strumieniem wielokanalowym (rejestrator: L = osoba 1, P = osoba 2)
+     rozbity na klipy mono daje po klipie na kanal. Klipy z tego samego
+     pliku, z tym samym poczatkiem na osi i w pliku, to jedna grupa;
+     n-ty w grupie (wg toru) = n-ty strumien albo n-ty kanal. Ktore z nich,
+     rozstrzyga panel proba ffmpeg (czy strumien n-1 istnieje). */
+  function groupStreams(clips) {
+    var by = {}, key;
+    (clips || []).forEach(function (c) {
+      key = c.path + '|' + Math.round(c.start * 100) + '|' + Math.round(c.inPoint * 100);
+      (by[key] = by[key] || []).push(c);
+    });
+    Object.keys(by).forEach(function (k) {
+      var g = by[k].sort(function (x, y) { return x.track - y.track; });
+      g.forEach(function (c, i) { c.sub = i; c.group = g.length; });
+    });
+    return clips;
+  }
+
+  // Wybor dzwieku klipu dla ffmpeg: 'a:N' strumien N, 'c:N' kanal N strumienia 0.
+  function selectOf(c) { return c.sel || 'a:' + (c.sub || 0); }
+
+  function jobKey(c) { return c.path + '#' + selectOf(c); }
+
   /* Przebiegi ffmpeg: zakresy pliku, ktore klipy pokazuja w [a, b] osi,
-     scalone, gdy dzieli je mniej niz JOIN s. Klip po wielu cieciach to
-     dziesiatki kawalkow jednego nagrania - czytamy je jednym przebiegiem,
-     a odlegle fragmenty 3-godzinnego pliku osobno, bez calosci miedzy nimi. */
+     scalone, gdy dzieli je mniej niz JOIN s - osobno dla kazdego strumienia
+     albo kanalu. Klip po wielu cieciach to dziesiatki kawalkow jednego
+     nagrania - czytamy je jednym przebiegiem, a odlegle fragmenty
+     3-godzinnego pliku osobno, bez calosci miedzy nimi. */
   var JOIN = 30;
   function sourceJobs(clips, a, b) {
     var by = {}, order = [], out = [];
     (clips || []).forEach(function (c) {
-      var s = Math.max(c.start, a), e = Math.min(c.end, b), sp = c.speed > 0 ? c.speed : 1;
+      var s = Math.max(c.start, a), e = Math.min(c.end, b), sp = c.speed > 0 ? c.speed : 1, k = jobKey(c);
       if (!(e > s)) return;
-      if (!by[c.path]) { by[c.path] = []; order.push(c.path); }
-      by[c.path].push({ start: Math.max(0, c.inPoint + (s - c.start) * sp), end: c.inPoint + (e - c.start) * sp });
+      if (!by[k]) { by[k] = { path: c.path, sel: selectOf(c), list: [] }; order.push(k); }
+      by[k].list.push({ start: Math.max(0, c.inPoint + (s - c.start) * sp), end: c.inPoint + (e - c.start) * sp });
     });
-    order.forEach(function (path) {
-      var r = by[path].sort(function (x, y) { return x.start - y.start; }), cur = null;
+    order.forEach(function (k) {
+      var g = by[k], r = g.list.sort(function (x, y) { return x.start - y.start; }), cur = null;
       r.forEach(function (q) {
         if (cur && q.start - cur.to <= JOIN) { cur.to = Math.max(cur.to, q.end); return; }
-        cur = { path: path, from: q.start, to: q.end };
+        cur = { key: k, path: g.path, sel: g.sel, from: q.start, to: q.end };
         out.push(cur);
       });
     });
     return out;
   }
 
-  /* -ss przed -i: skok bez dekodowania poczatku. -vn: obraz nie jest
-     dekodowany wcale - to on kosztuje w eksporcie z Premiere. Czasy
-     w wyniku licza sie od j.from. */
-  function sourceArgs(j, out, o) {
-    o = opts(o);
+  /* Wejscie ffmpeg dla przebiegu: -ss przed -i (skok bez dekodowania
+     poczatku), -vn (obraz nie jest dekodowany - to on kosztuje w eksporcie
+     z Premiere), jeden strumien albo jeden kanal - nigdy mieszanie sciezek.
+     Czasy w wyniku licza sie od j.from. */
+  function sourceInput(j, filter) {
+    var sel = String(j.sel || 'a:0'), n = parseInt(sel.slice(2), 10) || 0, af;
+    af = sel.charAt(0) === 'c' ? 'pan=mono|c0=c' + n + ',' + filter : filter;
     return ['-hide_banner', '-nostats', '-loglevel', 'error',
             '-ss', j.from.toFixed(3), '-t', (j.to - j.from).toFixed(3), '-i', j.path,
-            '-vn', '-sn', '-dn', '-ac', '1', '-af', detectFilter(out, o), '-f', 'null', '-'];
+            '-map', '0:a:' + (sel.charAt(0) === 'c' ? 0 : n), '-vn', '-sn', '-dn',
+            '-ac', '1', '-af', af, '-f', 'null', '-'];
+  }
+
+  function sourceArgs(j, out, o) {
+    return sourceInput(j, detectFilter(out, opts(o)));
+  }
+
+  /* Proba: czy plik ma strumien audio o numerze n (ffmpeg konczy bledem,
+     gdy mapowanie wskazuje w prozne). Tak = grupa klipow to strumienie,
+     nie = kanaly jednego strumienia. */
+  function probeArgs(path, n) {
+    return ['-hide_banner', '-nostats', '-loglevel', 'error', '-t', '0.05', '-i', path,
+            '-map', '0:a:' + n, '-f', 'null', '-'];
+  }
+
+  // Po probie: ustawia c.sel wszystkim klipom grupy.
+  function applyProbe(clips, path, streams) {
+    (clips || []).forEach(function (c) {
+      if (c.path !== path || !(c.group > 1)) return;
+      c.sel = (streams ? 'a:' : 'c:') + c.sub;
+    });
+    return clips;
+  }
+
+  // Pliki z grupami wieloklipowymi do sprawdzenia: [{ path, n }].
+  function probesNeeded(clips) {
+    var by = {}, out = [];
+    (clips || []).forEach(function (c) {
+      if (!(c.group > 1) || c.sel) return;
+      if (!by[c.path] || by[c.path].n < c.group) {
+        if (!by[c.path]) { by[c.path] = { path: c.path, n: c.group }; out.push(by[c.path]); }
+        else by[c.path].n = c.group;
+      }
+    });
+    return out;
   }
 
   function mergeRanges(list) {
@@ -116,7 +180,8 @@
     o = opts(o);
     var sil = {}, speech = [], i, gaps = [], pos, c, s, e, sp, list, k, x, y;
     jobs.forEach(function (j) {
-      sil[j.path] = (sil[j.path] || []).concat(parse(j.text, j.to - j.from).map(function (q) {
+      var k = j.key || j.path;
+      sil[k] = (sil[k] || []).concat(parse(j.text, j.to - j.from).map(function (q) {
         return { start: q.start + j.from, end: q.end + j.from };
       }));
     });
@@ -126,7 +191,7 @@
       e = Math.min(c.end, b);
       if (!(e > s)) continue;
       sp = c.speed > 0 ? c.speed : 1;
-      list = sil[c.path] || [];
+      list = sil[jobKey(c)] || sil[c.path] || [];
       pos = s;
       for (k = 0; k < list.length; k++) {
         x = c.start + (list[k].start - c.inPoint) / sp;
@@ -232,6 +297,8 @@
 
   root.AutoCut = { DEF: DEF, LIMITS: LIMITS, opts: opts, args: args, filterPath: filterPath,
                    sourceJobs: sourceJobs, sourceArgs: sourceArgs, sourceSilences: sourceSilences,
+                   sourceInput: sourceInput, groupStreams: groupStreams, probeArgs: probeArgs,
+                   applyProbe: applyProbe, probesNeeded: probesNeeded, jobKey: jobKey, mergeRanges: mergeRanges,
                    parse: parse, snap: snap, plan: plan, stats: stats, clock: clock };
   if (typeof module !== 'undefined') module.exports = root.AutoCut;
 })(this);

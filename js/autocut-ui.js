@@ -10,7 +10,8 @@
   var P = function (n, one, few, many) { return Extras.plural(n, one, few, many); };
 
   var K = { scope: 'prtoolkit.cutScope', db: 'prtoolkit.cutDb', minSil: 'prtoolkit.cutMinSil',
-            pad: 'prtoolkit.cutPad', minCut: 'prtoolkit.cutMinCut', source: 'prtoolkit.cutSource' };
+            pad: 'prtoolkit.cutPad', minCut: 'prtoolkit.cutMinCut', source: 'prtoolkit.cutSource',
+            skip: 'prtoolkit.cutSkip' };
 
   var POLL_MS = 700;
   var EXPORT_WAIT = 15 * 60 * 1000;
@@ -30,7 +31,8 @@
     probe: null,
     plan: null,                      // ostatni wynik Sprawdz
     scope: load(K.scope, 'all'),
-    source: load(K.source, 'files') === 'mix' ? 'mix' : 'files'   // skad dzwiek do analizy
+    source: load(K.source, 'files') === 'mix' ? 'mix' : 'files',  // skad dzwiek do analizy
+    skip: load(K.skip, [])                                         // tory audio, ktore nie sa mowa
   };
 
   function say(msg, kind) { ExtrasUI.say('statusCut', msg, kind); }
@@ -133,6 +135,38 @@
       b.disabled = inout && !(i && i.hasInOut);
       b.classList.toggle('on', b.dataset.scope === state.scope);
     });
+    showSpeech();
+  }
+
+  /* Ktore tory audio to mowa. Kazdy tor czytany osobno - gra albo muzyka
+     na swoim torze nie zaslania pauz w mowie. Dziala przy dzwieku z plikow;
+     mixdown Premiere miesza wszystko, co slychac. */
+  function speechTracks() {
+    var t = (state.info && state.info.audioTracks) || [];
+    return t.filter(function (x) { return !x.muted && state.skip.indexOf(x.n) < 0; }).map(function (x) { return x.n; });
+  }
+
+  function showSpeech() {
+    var box = el('cuSpeech'), t = (state.info && state.info.audioTracks) || [];
+    box.innerHTML = '';
+    t.forEach(function (x) {
+      var b = document.createElement('button'), on = !x.muted && state.skip.indexOf(x.n) < 0;
+      b.className = on ? 'on' : '';
+      b.disabled = x.muted || state.source === 'mix';
+      b.textContent = 'A' + x.n + (x.name && !/^Audio \d+$/.test(x.name) ? ' ' + x.name : '');
+      b.title = x.muted ? 'Tor wyciszony - pomijany' : (on ? 'Liczy sie jako mowa - kliknij, zeby pominac (np. gra, muzyka)' : 'Pomijany - kliknij, zeby liczyl sie jako mowa') +
+                ' · ' + x.clips + ' klipow';
+      b.onclick = function () {
+        var k = state.skip.indexOf(x.n);
+        if (k >= 0) state.skip.splice(k, 1); else state.skip.push(x.n);
+        store(K.skip, state.skip);
+        showSpeech();
+        dropPlan();
+      };
+      box.appendChild(b);
+    });
+    el('cuSpeechRow').hidden = !t.length;
+    el('cuSpeechHint').hidden = state.source !== 'mix';
   }
 
   // Oddaje surowa odpowiedz - komunikat bledu z Premiere jest konkretniejszy
@@ -214,30 +248,31 @@
      Wynik: { sil, from, len, how } albo null, gdy trzeba wrocic do
      mixdownu (klip bez pliku, zagniezdzona sekwencja, brak klipow). */
   function fromFiles(useInOut, o, t0) {
-    var bin = ExtrasUI.ffmpegPath();
+    var bin = ExtrasUI.ffmpegPath(), use = speechTracks();
     if (!bin) return Promise.reject(ExtrasUI.ffmpegHint());
+    if (!use.length) return Promise.reject('Zaden tor audio nie jest zaznaczony jako mowa.');
     return CEP.call('ptAutoCutSources(' + (useInOut ? 'true' : 'false') + ')').then(function (r) {
       if (!r.ok) throw r.error;
-      if (!r.clips.length) return { fallback: 'brak klipow audio w zakresie', src: r };
-      if (r.bad.length) return { fallback: 'nie da sie czytac z pliku: ' + r.bad.slice(0, 3).join(', ') + (r.bad.length > 3 ? '...' : ''), src: r };
-      var jobs = AutoCut.sourceJobs(r.clips, r.from, r.to), i = 0;
-      return (function next() {
-        if (i >= jobs.length) {
-          return { sil: AutoCut.sourceSilences(r.clips, jobs, r.from, r.to, o), from: r.from,
-                   len: r.to - r.from, src: r, jobs: jobs.length };
-        }
-        var j = jobs[i++], out = tmpPath('cisza', 'txt');
-        say('Czytam dzwiek z plikow' + (jobs.length > 1 ? ' ' + i + '/' + jobs.length : '') + '... ' +
-            Math.round((Date.now() - t0) / 1000) + ' s');
-        return CEP.exec(bin, AutoCut.sourceArgs(j, out, o), { timeout: FFMPEG_WAIT }).then(function (x) {
-          var txt = '';
-          if (CEP.stat(out).exists) { try { txt = CEP.readText(out); } catch (e) {} }
-          CEP.removeFile(out);
-          if (x.error) throw 'ffmpeg (' + j.path.split(/[\\/]/).pop() + '): ' + x.error;
-          j.text = txt;
-          return next();
+      var bad = AudioSrc.badText(r.bad, use), clips;
+      if (bad) return { fallback: 'nie da sie czytac z pliku: ' + bad, src: r };
+      say('Sprawdzam sciezki w plikach...');
+      // Proba strumieni na wszystkich klipach (grupa to caly plik), analiza na wybranych torach.
+      return AudioSrc.prepare(bin, r.clips).then(function () {
+        clips = r.clips.filter(function (c) { return use.indexOf(c.track) >= 0; });
+        if (!clips.length) return { fallback: 'brak klipow audio na wybranych torach', src: r };
+        var jobs = AutoCut.sourceJobs(clips, r.from, r.to);
+        return AudioSrc.run(bin, jobs, function (j, out) { return AutoCut.sourceArgs(j, out, o); },
+          function () { return tmpPath('cisza', 'txt'); },
+          function (i, n) {
+            say('Czytam dzwiek z plikow' + (n > 1 ? ' ' + i + '/' + n : '') + '... ' +
+                Math.round((Date.now() - t0) / 1000) + ' s');
+          }).then(function () {
+          return { sil: AutoCut.sourceSilences(clips, jobs, r.from, r.to, o), from: r.from,
+                   len: r.to - r.from, src: r, jobs: jobs.length, tracks: use,
+                   streams: clips.map(function (c) { return 'A' + c.track + '=' + (c.sel || 'a:' + (c.sub || 0)); })
+                     .filter(function (x, k, arr) { return arr.indexOf(x) === k; }) };
         });
-      })();
+      });
     });
   }
 
@@ -290,6 +325,7 @@
       showPlan(plan);
       dump('Sprawdzenie', { sekundy: ((Date.now() - t0) / 1000).toFixed(1), zrodlo: how,
                             dlaczegoMixdown: why, przebiegiFfmpeg: res.jobs,
+                            toryMowy: res.tracks, sciezki: res.streams,
                             klipy: res.src ? res.src.clips.length : undefined,
                             wyciszoneTory: res.src ? res.src.mutedTracks : undefined,
                             ustawienia: o, cisze: res.sil.length, ciecia: plan.cuts.length,
@@ -367,6 +403,7 @@
   segment(el('cuSource'), function (b) {
     state.source = b.dataset.source;
     store(K.source, state.source);
+    showSpeech();
     dropPlan();
   });
   FIELDS.forEach(function (f) {
