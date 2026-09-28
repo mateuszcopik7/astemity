@@ -80,6 +80,22 @@
   // Udawany Node: tylko to, czego uzywa panel.
   var execLog = [];
   var files = {};              // zapisane pliki: sciezka -> dane
+  /* Folder szablonow Motion Graphics: dwa .mogrt, jeden w podfolderze.
+     mogrtList(dir) -> nazwy albo null (to nie folder szablonow). */
+  var MG = '/Adobe/Common/Motion Graphics Templates';
+  function mogrtList(p) {
+    p = String(p).replace(/\\/g, '/');
+    if (p.slice(-MG.length) === MG) return ['Napisy Pop.mogrt', 'Paczka'];
+    if (p.slice(-(MG.length + 7)) === MG + '/Paczka') return ['Karaoke Zolty.mogrt'];
+    return null;
+  }
+  function seedMogrts(home) {
+    var d = home + '/Library/Application Support' + MG;
+    files[d + '/Napisy Pop.mogrt'] = 'mogrt';
+    files[d + '/Paczka/Karaoke Zolty.mogrt'] = 'mogrt';
+  }
+  seedMogrts('/Users/test');
+  files['C:/Users/test/AppData/Roaming' + MG + '/Napisy Pop.mogrt'] = 'mogrt';
 
   /* Biblioteka presetow Premiere. W atrapie to kilka kilobajtow zamiast 69 MB,
      ale budowa jest ta sama - wyciety kawalek prawdziwego pliku. */
@@ -250,6 +266,8 @@
     };
     if (name === 'fs') return {
       readdirSync: function (p) {
+        var mg = mogrtList(p);
+        if (mg) return mg;
         var base = LIB_DIR.replace(/\/Profile-test$/, '');
         if (p === base.replace(/\/26\.0$/, '')) return ['26.0'];
         if (p === base) return ['Profile-test'];
@@ -277,9 +295,10 @@
       },
       existsSync: function (p) { return SYS.bins.indexOf(p) !== -1 || !!files[p]; },
       statSync: function (p) {
+        if (mogrtList(p)) return { size: 0, mtimeMs: 1, isDirectory: function () { return true; } };
         var f = files[p];
         if (f === undefined) throw new Error('ENOENT ' + p);
-        return { size: f && f.opusBytes ? f.opusBytes : String(f).length, mtimeMs: 1 };
+        return { size: f && f.opusBytes ? f.opusBytes : String(f).length, mtimeMs: 1, isDirectory: function () { return false; } };
       },
       unlinkSync: function (p) { delete files[p]; },
       rmSync: function (p) {
@@ -324,6 +343,7 @@
   window.exports = window.module.exports;
   var pickFolder = '/Users/test/SFX';
   // Konfiguracja: plik z okna zapisu i z okna wyboru (MOCK.setPickConfig).
+  var pickMogrt = null;
   var pickConfig = null, savePath = '/Users/test/Desktop/konfiguracja.json';
   // Grid: pliki z okna wyboru i ich rozmiary (jak z metadanych Premiere).
   var pickFiles = ['/Users/test/Desktop/baner1.png', '/Users/test/Desktop/baner2.png', '/Users/test/Desktop/pionowe.mp4'];
@@ -337,6 +357,7 @@
     fs: {
       showOpenDialog: function (multi, dirs, title, init, types) {
         if (multi && !dirs) return { err: 0, data: pickFiles.slice() };
+        if (types && types.indexOf('mogrt') >= 0) return pickMogrt ? { err: 0, data: [pickMogrt] } : { err: 0, data: [] };
         if (types && types.indexOf('json') >= 0) return pickConfig ? { err: 0, data: [pickConfig] } : { err: 0, data: [] };
         return pickFolder ? { err: 0, data: [pickFolder] } : { err: 0, data: [] };
       },
@@ -396,6 +417,7 @@
     wavSize: 4000000, opusSize: 900000,
     exportDelay: 300, httpCode: '200', captionTrack: true,
     imported: [],
+    mogrt: [],
     words: [['Dzisiaj', 0, 0.42], ['pokaze', 0.45, 0.9], ['wam', 0.92, 1.1],
             ['jak', 1.12, 1.3], ['zbudowac', 1.32, 1.9], ['farme.', 1.92, 2.4],
             ['To', 3.2, 3.4], ['zajmie', 3.42, 3.8], ['piec', 3.82, 4.1], ['minut.', 4.12, 4.6]]
@@ -473,6 +495,7 @@
     cut: cut,
     setPickFiles: function (f) { pickFiles = f; },
     setPickConfig: function (p) { pickConfig = p; },
+    setPickMogrt: function (p) { pickMogrt = p; files[p] = 'mogrt'; },
     setSavePath: function (p) { savePath = p; },
     timeline: timeline,
     markers: markers,
@@ -863,6 +886,19 @@
       return { ok: true, name: String(path).split('/').pop(), bin: 'AstemityImports',
                track: subs.captionTrack, how: subs.captionTrack ? 'createCaptionTrack(item, start)' : null,
                notes: subs.captionTrack ? [] : ['createCaptionTrack(item, start): nie ma takiej metody'] };
+    },
+
+    /* Szablony: kazdy klip zapamietany (tor, czas, tekst). Pola jak
+       w szablonie z Premiere; mogrtField = nazwa pola, ktorego nie ma. */
+    ptSubsMogrt: function (json) {
+      var job = JSON.parse(json), track = job.track;
+      if (!files[job.path]) return { ok: false, error: 'Nie ma pliku szablonu: ' + job.path };
+      if (job.param && job.param !== 'Tekst glowny' && job.param !== 'Podpis')
+        return { ok: false, error: 'Szablon nie ma pola "' + job.param + '". Pola: Tekst glowny, Podpis' };
+      if (track < 0) track = 2;
+      subs.mogrt.push.apply(subs.mogrt, job.items.map(function (it) { return { v: track + 1, s: it.s, e: it.e, t: it.t, param: job.param }; }));
+      return { ok: true, placed: job.items.length, texts: job.items.length, ends: job.items.length, errors: [],
+               track: track, added: job.track < 0, fields: ['Tekst glowny', 'Podpis'], endHow: 'time' };
     },
 
     ptProbeImport: function () {

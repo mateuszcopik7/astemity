@@ -827,12 +827,15 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
 #cuReset { justify-self: start; margin-top: 0.125rem; }
 
 /* --- Napisy --- */
-.suOpts { margin-top: 0.5rem; padding: 0.5rem 0.375rem; display: grid; gap: 0.4375rem; }
+.suOpts { margin-top: 0.5rem; padding: 0.5rem 0.375rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4375rem; }
 .suOpts .seg button { flex: 1; min-width: 0; }
 .suOpts .switch { padding: 0 0.25rem; }
 .suOpts .switchText { font-size: 0.6875rem; }
 .suOpts .grOptRow { padding: 0 0.25rem; }
 .suOpts .grOpt { flex: 0 1 9rem; }
+.suSel { flex: 1; min-width: 0; font-size: 0.75rem; padding: 0.3rem 0.35rem; color: var(--label);
+         background: var(--surface-2); border: 1px solid var(--edge); border-radius: 8px; }
+.suOpts .hint { margin: 0 0.25rem; }
 
 /* --- dolny pasek: akcja zawsze pod reka --- */
 .bar {

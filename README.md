@@ -445,9 +445,10 @@ Premiere, prawdziwy ffmpeg na dwoch mikrofonach z przeslychem).
 
 ## Napisy
 
-Mowa z sekwencji zamieniona na napisy Premiere. Wynik to natywne napisy
-w domyslnym stylu, nie MOGRT i nie animacja - dlatego wchodza prosto na
-timeline, bez podgladu i bez edycji tekstu w panelu.
+Mowa z sekwencji zamieniona na napisy Premiere: natywna sciezka napisow
+(SRT) albo, od 2026-09-28, klipy szablonu `.mogrt` - po jednym na napis,
+z animacja i wygladem z szablonu (napisy w stylu TikTok/Hormozi, "animated
+captions" z darmowych paczek). Bez podgladu i bez edycji tekstu w panelu.
 
 Przebieg (jeden przycisk "Zrob napisy"):
 
@@ -474,8 +475,43 @@ Ustawienia na ekranie:
 - model: `whisper-large-v3` (dokladniejszy dla polskiego, 0,111 USD/h)
   albo `whisper-large-v3-turbo` (0,04 USD/h). Oba daja czasy slow,
 - podzial: po slowach (1-20) albo po znakach w linii (10-80) z liczba linii (1-2),
-- trzy przelaczniki obrobki, domyslnie wylaczone: usun wtracenia, bez
-  interpunkcji, wielkie litery.
+- przelaczniki obrobki, domyslnie wylaczone: usun wtracenia, bez
+  interpunkcji, wielkie litery, narasta slowo po slowie, bez przerw miedzy
+  napisami,
+- styl (`Subs.STYLES`): gotowe ustawienia powyzszych, podswietlony, gdy
+  ustawienia mu odpowiadaja (`Subs.styleOf`). 1 slowo (1, wielkie, bez
+  interpunkcji, bez przerw), Krotkie (3 slowa, jw.), Narasta (do 6 slow,
+  kazde slowo = nowy wpis), Klasyczne (42 znaki, 2 linie),
+- wstaw: sciezka napisow albo szablon `.mogrt` (lista z folderu Motion
+  Graphics Templates - `CEP.mogrtDir()` - i ostatnio wybranych; "Wybierz
+  plik..."), pole tekstu szablonu (Auto = pierwsze pole tekstowe; lista pol
+  znana po pierwszym wstawieniu, zapamietana per szablon).
+
+"Wstaw ponownie": ostatnia transkrypcja lezy w `CEP.configDir()/subs-last.json`
+(slowa z czasami, nazwa sekwencji, offset). Dla tej samej sekwencji przycisk
+wstawia ja jeszcze raz w obecnym stylu i postaci - bez eksportu i bez Groq
+(bez kosztu). Zmiana stylu = nowe wstawienie, nie przerobka starego.
+
+### Szablon .mogrt (`ptSubsMogrt`, testy `node test/test-subs-mogrt.js`)
+
+`Subs.clips` zamienia napisy na klipy: sekundy osi, granice na klatkach,
+bez nakladania (szablon wstawiony na zajete miejsce nadpisalby poprzedni),
+linie laczone `\r`. Panel wysyla porcje po 40; petla w ExtendScript:
+
+1. Pierwsza porcja wybiera tor: najnizszy wolny w calym zakresie napisow
+   i nad kazdym torem z materialem w tym zakresie. Brak = nowy tor na gorze
+   (`ptAddTopTrack`). Kolejne porcje ida na ten sam tor.
+2. `seq.importMGT(plik, ticki, tor, 0)`; gdy nic nie zwroci, klip szukany
+   na torze po czasie poczatku.
+3. Tekst: pola, ktorych `getValue()` jest napisem. Szablon z Premiere trzyma
+   tekst w JSON-ie (`textEditValue`) - podmieniany jest tylko tekst, styl
+   zostaje; szablon z After Effects - goly tekst. Sprawdzane odczytem.
+4. Koniec klipu: `Time`, potem ticki, potem sekundy - pierwsza postac,
+   ktora da odczyt zgodny do pol klatki, zostaje zapamietana.
+
+Karaoke (podswietlanie aktualnego slowa w calym zdaniu) wymaga szablonu,
+ktory to umie sam - panel tego nie rysuje. SRT nie niesie kolorow: Premiere
+przy imporcie zdejmuje znaczniki, wiec podswietlenia w sciezce napisow nie ma.
 
 ### Podzial na napisy (`js/subs.js`, testy `node test/test-subs.js`)
 

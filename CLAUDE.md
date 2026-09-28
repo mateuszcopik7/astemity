@@ -35,7 +35,7 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 |---|---|
 | Easing, Wklejanie | dziala |
 | Szkice (Rozdzialy, Beaty, Eksport shortow, SFX) | w budowie; karty w menu wyszarzone (`disabled`), nie da sie wejsc. Odblokowanie: usun `disabled` z karty w index.html |
-| Napisy (Groq + SRT) | dziala, sprawdzone w Premiere 2026 na macOS |
+| Napisy (Groq + SRT) | dziala, sprawdzone w Premiere 2026 na macOS; od 2026-09-28 style (1 slowo, Krotkie, Narasta, Klasyczne), wstawianie jako szablon `.mogrt` i "Wstaw ponownie" bez Groq - sprawdzone w atrapie, `.mogrt` NIEPRZETESTOWANY w Premiere |
 | Auto-cut | dziala, sprawdzone w Premiere 2026 na macOS |
 | Emoji | dziala; od 2026-09-18 obrazki z paczki PNG, nie z czcionki |
 | Grid v2 | zbudowany, NIEPRZETESTOWANY w Premiere; od 2026-09-25 "Zapisz uklad z osi jako preset" (recznie ulozone klipy -> preset) i siatka do recznego ukladania (przyciaganie do komorek, Dopasuj, plynne animacje), sprawdzone w atrapie |
@@ -454,6 +454,46 @@ ktora w danym miejscu nie mowi. Szczegoly dzialania: README.md, "Podcast".
     js/audio-src.js    wspolny odczyt dzwieku z plikow (Auto-cut, Podcast)
     jsx/host.jsx       ptPodcastApply (+ ptAutoCutSources, ptAutoCutInfo z listami torow)
     test/test-podcast.js  logika, ptPodcastApply na atrapie, prawdziwy ffmpeg
+
+---
+
+# Napisy animowane — style i szablony .mogrt
+
+Prosba uzytkownika 2026-09-28: "presety z napisami, automatyczne dodawanie
+napisow" jak w darmowych produktach ZickFX (zickfx.com). Strona zablokowana
+w srodowisku budowy - zrobione na wzor znanych paczek "animated captions"
+(TikTok/Hormozi: jedno-trzy slowa, wielkie litery, animacja w szablonie).
+Szczegoly: README.md, "Napisy".
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| Wyglad i animacja z szablonu `.mogrt`, panel daje tekst i czas | ExtendScript nie tworzy grafik ani nie styluje napisow per slowo. Szablon to jedyna droga do animacji, a uzytkownik moze uzyc darmowych paczek (ZickFX i inne). Plikow ZickFX nie kopiujemy. |
+| Styl = zestaw ustawien podzialu, widoczny i edytowalny | Jedno miejsce prawdy (pola ekranu). Zmiana pola gasi styl. |
+| Narasta: wpis na kazde slowo | Efekt "pojawia sie slowo po slowie" bez szablonu - dziala tez w natywnej sciezce napisow. |
+| Karaoke tylko przez szablon | SRT bez kolorow - Premiere zdejmuje znaczniki przy imporcie. |
+| Tor szablonow: wolny nad materialem, inaczej nowy | `importMGT` na zajetym miejscu nadpisuje klipy. |
+| Porcje po 40 napisow | Postep w panelu przy setkach napisow; petla i tak w ExtendScript. |
+| "Wstaw ponownie" z `subs-last.json` | Proba innego stylu bez ponownego eksportu i bez placenia Groq. |
+| Tekst w JSON-ie szablonu podmieniany regexem | ExtendScript nie ma JSON; eval + wlasny serializer moglby zgubic pola stylu. Podmiana samego `textEditValue`. |
+
+## Niewiadome do sprawdzenia w Premiere
+
+1. `seq.importMGT(sciezka, ticki jako napis, tor, 0)` - postac czasu. Panel
+   szuka klipu na torze po czasie; gdy go nie ma - blad na liscie.
+2. Zapis konca klipu (`clip.end = Time`) - trzy postacie, sprawdzane odczytem.
+3. Szablony z After Effects: czy `getValue()` pola tekstu to napis, czy JSON.
+   Obie postacie obsluzone.
+4. Czas 200-500 importow `.mogrt` w jednym projekcie.
+
+## Pliki
+
+    js/subs.js            STYLES, styleOf, grow (narastanie), hold, clips (klipy .mogrt)
+    js/subs-ui.js         styl, "Wstaw", szablon i pole, "Wstaw ponownie"
+    js/cep.js             mogrtDir, findMogrts
+    jsx/host.jsx          ptSubsMogrt (+ ptMgt*)
+    test/test-subs-mogrt.js  ptSubsMogrt na atrapie: JSON Premiere, tekst AE, tory, bledy
 
 ---
 

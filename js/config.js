@@ -9,7 +9,7 @@
   var VERSION = 1;
   var PREFIX = 'prtoolkit.';
   // Sciezki i stan chwilowy nie maja sensu na innym komputerze.
-  var SKIP = { 'prtoolkit.sfxDir': 1, 'prtoolkit.screen': 1 };
+  var SKIP = { 'prtoolkit.sfxDir': 1, 'prtoolkit.screen': 1, 'prtoolkit.subsMogrt': 1, 'prtoolkit.subsMogrts': 1 };
 
   function storable(key) {
     return typeof key === 'string' && key.indexOf(PREFIX) === 0 && !SKIP[key];

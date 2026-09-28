@@ -1224,6 +1224,147 @@ function ptSubsImport(srtPath) {
     } catch (e) { return ptFail(e); }
 }
 
+/* ---------------- Napisy jako grafika .mogrt ----------------
+   Jeden klip szablonu na napis: importMGT w punkcie, tekst do pierwszego
+   pola tekstowego szablonu (albo pola o podanej nazwie), koniec klipu na
+   koniec napisu. Wyglad i animacja (pop, podswietlenie) siedza w szablonie.
+   Panel wysyla porcje po kilkadziesiat napisow - petla jest tutaj.
+   Wszystko sprawdzane po skutku: klip na torze, tekst odczytany, koniec. */
+
+var PT_MGT_END = null;       // postac czasu, ktora przeszla przy ustawianiu konca
+
+// Tekst w JSON-ie szablonu: cudzyslow, backslash, nowa linia jako \r.
+function ptMgtEsc(t) {
+    return String(t).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r\n|\r|\n/g, '\\r');
+}
+
+// Pola tekstowe szablonu: te, ktorych wartosc jest napisem.
+function ptMgtTexts(comp) {
+    var out = [], props, i, p, v;
+    if (!comp) return out;
+    props = comp.properties;
+    for (i = 0; i < props.numItems; i++) {
+        p = props[i];
+        try { v = p.getValue(); } catch (e) { continue; }
+        if (typeof v === 'string') out.push(p);
+    }
+    return out;
+}
+
+function ptMgtParam(clip, want) {
+    var comp = null, list, i;
+    try { comp = clip.getMGTComponent(); } catch (e) {}
+    list = ptMgtTexts(comp);
+    if (!list.length) return null;
+    if (!want) return list[0];
+    for (i = 0; i < list.length; i++) if (String(list[i].displayName) === want) return list[i];
+    return null;
+}
+
+/* Szablon z Premiere trzyma tekst w JSON-ie ({"textEditValue": "..."}),
+   szablon z After Effects czesto jako goly napis. Podmieniamy tylko tekst,
+   styl w JSON-ie zostaje. Udane = odczyt zawiera nowy tekst. */
+function ptMgtSetText(p, text) {
+    var v = String(p.getValue()), esc = ptMgtEsc(text), nv, back;
+    if (/"textEditValue"\s*:\s*"/.test(v)) {
+        nv = v.replace(/("textEditValue"\s*:\s*")(?:[^"\\]|\\.)*(")/, function (m, a, b) { return a + esc + b; });
+        p.setValue(nv, true);
+        back = String(p.getValue());
+        return back.indexOf('"' + esc + '"') >= 0;
+    }
+    nv = String(text).replace(/\r\n|\n/g, '\r');
+    p.setValue(nv, true);
+    return String(p.getValue()) === nv;
+}
+
+function ptMgtEndForms(sec) {
+    return [['time', function () { var t = new Time(); t.seconds = sec; return t; }],
+            ['ticks', function () { return String(Math.round(sec * PT_TICKS_PER_SEC)); }],
+            ['secs', function () { return sec; }]];
+}
+
+// Koniec klipu na "sec". Sprawdzone odczytem, dobra postac idzie pierwsza.
+function ptMgtSetEnd(clip, sec, tol) {
+    var forms = ptMgtEndForms(sec), i, f, list = [];
+    for (i = 0; i < forms.length; i++) if (forms[i][0] === PT_MGT_END) list.push(forms[i]);
+    for (i = 0; i < forms.length; i++) if (forms[i][0] !== PT_MGT_END) list.push(forms[i]);
+    for (i = 0; i < list.length; i++) {
+        f = list[i];
+        try { clip.end = f[1](); } catch (e) { continue; }
+        if (Math.abs(ptTicks(clip.end) / PT_TICKS_PER_SEC - sec) <= tol) { PT_MGT_END = f[0]; return true; }
+    }
+    return false;
+}
+
+// Klip zaczynajacy sie w "at" (ticki) - gdy importMGT nic nie zwrocil.
+function ptMgtAt(track, at, tol) {
+    var i, c;
+    for (i = 0; i < track.clips.numItems; i++) {
+        c = track.clips[i];
+        if (Math.abs(ptTicks(c.start) - at) <= tol) return c;
+    }
+    return null;
+}
+
+/* Tor na napisy: wolny w [from, to) i nad kazdym torem z materialem
+   w tym zakresie. Brak takiego = nowy tor na gorze. */
+function ptMgtTrack(seq, from, to) {
+    var n = seq.videoTracks.numTracks, top = -1, i;
+    for (i = 0; i < n; i++) if (!ptTrackFree(seq.videoTracks[i], from, to)) top = i;
+    for (i = top + 1; i < n; i++) {
+        if (ptTrackFree(seq.videoTracks[i], from, to) && !ptCutLocked(seq.videoTracks[i])) return { idx: i, added: false };
+    }
+    return { idx: ptAddTopTrack(seq), added: true };
+}
+
+/* job = { path, track: -1 (sam wybierz) | indeks od 0, param: '' | nazwa pola,
+           from, to (sekundy, caly zakres napisow - do wyboru toru),
+           items: [{ s, e, t }] } */
+function ptSubsMogrt(jobJson) {
+    try {
+        var job = eval('(' + jobJson + ')');     // dane z naszego panelu
+        var seq = ptSeq(), fd = ptFrameDur(seq), frame = (fd || 1 / 60) * PT_TICKS_PER_SEC, tol = frame / 2;
+        var out = { ok: true, placed: 0, texts: 0, ends: 0, errors: [], track: job.track, added: false, fields: null, endHow: null };
+        var tr, track, i, it, at, clip, p, list, k;
+        if (!new File(job.path).exists) throw 'Nie ma pliku szablonu: ' + job.path;
+        if (job.track < 0) {
+            tr = ptMgtTrack(seq, job.from * PT_TICKS_PER_SEC, job.to * PT_TICKS_PER_SEC);
+            out.track = tr.idx; out.added = tr.added;
+        }
+        if (!(out.track >= 0 && out.track < seq.videoTracks.numTracks)) throw 'Nie ma toru V' + (out.track + 1) + '.';
+        track = seq.videoTracks[out.track];
+        if (ptCutLocked(track)) throw 'Tor V' + (out.track + 1) + ' jest zablokowany.';
+
+        for (i = 0; i < job.items.length; i++) {
+            it = job.items[i];
+            at = Math.round(it.s * PT_TICKS_PER_SEC);
+            clip = null;
+            try { clip = seq.importMGT(job.path, String(at), out.track, 0); }
+            catch (e) { if (!out.placed && i === 0) throw 'importMGT: ' + e; if (out.errors.length < 20) out.errors.push(it.s.toFixed(2) + ' s: importMGT ' + e); }
+            if (!clip || typeof clip.getMGTComponent !== 'function' || Math.abs(ptTicks(clip.start) - at) > tol) clip = ptMgtAt(track, at, tol);
+            if (!clip) { if (out.errors.length < 20) out.errors.push(it.s.toFixed(2) + ' s: szablon nie wszedl na tor'); continue; }
+            out.placed++;
+            if (out.fields === null) {
+                // Nazwy pol z pierwszego klipu - do diagnostyki i do wyboru w panelu.
+                out.fields = [];
+                try {
+                    list = ptMgtTexts(clip.getMGTComponent());
+                    for (k = 0; k < list.length; k++) out.fields.push(String(list[k].displayName));
+                } catch (e) {}
+                if (!out.fields.length) throw 'Szablon nie ma pola tekstowego, ktore da sie ustawic z panelu.';
+            }
+            p = ptMgtParam(clip, job.param);
+            if (!p) throw 'Szablon nie ma pola "' + job.param + '". Pola: ' + out.fields.join(', ');
+            try { if (ptMgtSetText(p, it.t)) out.texts++; else if (out.errors.length < 20) out.errors.push(it.s.toFixed(2) + ' s: tekst nie przyjety'); }
+            catch (e) { if (out.errors.length < 20) out.errors.push(it.s.toFixed(2) + ' s: tekst ' + e); }
+            if (ptMgtSetEnd(clip, it.e, tol / PT_TICKS_PER_SEC)) out.ends++;
+            else if (out.errors.length < 20) out.errors.push(it.s.toFixed(2) + ' s: nie da sie ustawic konca');
+        }
+        out.endHow = PT_MGT_END;
+        return ptStr(out);
+    } catch (e) { return ptFail(e); }
+}
+
 /* ---------------- Auto-cut ----------------
    Panel wykrywa cisze w eksportowanym dzwieku (ffmpeg silencedetect)
    i przysyla tu gotowa liste zakresow do wyciecia z osi. Tu dzieje sie

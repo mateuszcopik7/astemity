@@ -117,6 +117,22 @@ check('z nazwy sekwencji', S.fileName('Odcinek 12', 'pl') === 'Odcinek 12.pl.srt
 check('bez zlych znakow', S.fileName('a/b:c*?', 'en') === 'a-b-c--.en.srt', S.fileName('a/b:c*?', 'en'));
 check('pusta nazwa', S.fileName('', 'pl') === 'sekwencja.pl.srt');
 
+console.log('\nStyle:');
+var st1 = S.style('word').set, w1 = S.build({ words: raw(['Ala', 'ma', 'kota.']) }, st1, 0).caps;
+check('1 slowo: wielkie, bez kropki', w1.length === 3 && w1[2].text === 'KOTA', w1.map(function (c) { return c.text; }).join('|'));
+check('1 slowo: trzyma sie do nastepnego', w1[0].end === w1[1].start && w1[1].end === w1[2].start, JSON.stringify(w1.map(function (c) { return [c.start, c.end]; })));
+check('styl rozpoznany z ustawien', S.styleOf(st1) === 'word' && S.styleOf(S.style('classic').set) === 'classic' && S.styleOf({ words: 7 }) === '');
+var bu = S.build({ words: raw(['raz', 'dwa', 'trzy', 'cztery'], [2]) }, S.style('build').set, 0).caps;
+check('narasta: raz / raz dwa, po pauzie nowy napis', bu.map(function (c) { return c.text; }).join('|') === 'raz|raz dwa|trzy|trzy cztery',
+      bu.map(function (c) { return c.text; }).join('|'));
+check('narasta: krok do nastepnego slowa, bez dziur', bu[0].end === bu[1].start && bu[2].end === bu[3].start, JSON.stringify(bu.map(function (c) { return [c.start, c.end]; })));
+check('narasta: SRT ma wpis na kazde slowo', S.build({ words: raw(['a1', 'b2', 'c3']) }, S.style('build').set, 0).srt.split('-->').length === 4);
+var hold = S.build({ words: raw(['a1', 'b2', 'c3', 'd4'], [2]) }, { mode: 'words', words: 1, hold: true, minDur: 0 }, 0).caps;
+check('hold nie mostkuje pauzy dluzszej niz gap', hold[1].end < hold[2].start && hold[0].end === hold[1].start, JSON.stringify(hold.map(function (c) { return [c.start, c.end]; })));
+var cl = S.clips([{ start: 0.01, end: 0.02, lines: ['A'] }, { start: 0.02, end: 1, lines: ['B', 'C'] }, { start: 0.99, end: 2, lines: ['D'] }], 10, 25);
+check('mogrt: klatki, offset, min. klatka, bez nakladania, linie \\r', JSON.stringify(cl) ===
+      JSON.stringify([{ s: 10, e: 10.04, t: 'A' }, { s: 10.04, e: 11, t: 'B\rC' }, { s: 11, e: 12, t: 'D' }]), JSON.stringify(cl));
+
 console.log('\nDuze wejscie:');
 var many = [], i;
 for (i = 0; i < 12000; i++) many.push({ word: 'slowo' + i, start: i * 0.4, end: i * 0.4 + 0.35 });

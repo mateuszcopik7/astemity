@@ -536,6 +536,7 @@
   </section>
 
   <section class="card suOpts">
+    <span class="seg grow suStyle" id="suStyle" title="Gotowe ustawienia podzialu - ponizej mozna je zmienic"></span>
     <div class="kv">
       <span>Podzial</span>
       <span class="seg grow" id="suMode">
@@ -569,8 +570,37 @@
       <span class="track"><span class="knob"></span></span>
       <span class="switchText">Wielkie litery</span>
     </label>
+    <label class="switch" title="Kazde slowo to nowy wpis: napis rosnie, az zdanie jest cale">
+      <input type="checkbox" id="suBuild">
+      <span class="track"><span class="knob"></span></span>
+      <span class="switchText">Narasta slowo po slowie</span>
+    </label>
+    <label class="switch" title="Napis zostaje na ekranie do nastepnego, gdy przerwa w mowie jest krotka">
+      <input type="checkbox" id="suHold">
+      <span class="track"><span class="knob"></span></span>
+      <span class="switchText">Bez przerw miedzy napisami</span>
+    </label>
   </section>
 
+  <section class="card suOpts">
+    <div class="kv">
+      <span>Wstaw</span>
+      <span class="seg grow" id="suOut">
+        <button data-out="captions" class="on" title="Natywna sciezka napisow Premiere z pliku SRT">Sciezka napisow</button><button data-out="mogrt" title="Jeden klip szablonu .mogrt na kazdy napis - animacje i wyglad z szablonu">Szablon .mogrt</button>
+      </span>
+    </div>
+    <div class="kv" id="suMogrtRow" hidden>
+      <span>Szablon</span>
+      <select id="suMogrt" class="suSel" title="Szablony z folderu Motion Graphics Templates i ostatnio wybrane"></select>
+    </div>
+    <div class="kv" id="suFieldRow" hidden>
+      <span>Pole tekstu</span>
+      <select id="suField" class="suSel" title="Do ktorego pola szablonu idzie napis. Auto = pierwsze pole tekstowe"></select>
+    </div>
+    <p class="hint" id="suOutHint">Wyglad napisow ustawiasz w Premiere: Essential Graphics &gt; styl sciezki.</p>
+  </section>
+
+  <p class="hint" id="suLast" hidden></p>
   <p class="hint">Napisy wchodza na nowa sciezke, stare zostaja. Plik SRT zapisuje sie obok projektu.</p>
   <ul id="suNotes" class="problems"></ul>
 
@@ -588,6 +618,7 @@
 <footer class="bar">
   <div id="statusSubs" class="status">Otworz sekwencje i kliknij Zrob napisy.</div>
   <div class="barRow">
+    <button id="suAgain" title="Wstaw jeszcze raz z ostatniej transkrypcji tej sekwencji - bez wysylania do Groq, np. w innym stylu" hidden>Wstaw ponownie</button>
     <button id="suRun" class="primary">Zrob napisy</button>
   </div>
 </footer>

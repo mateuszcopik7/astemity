@@ -256,6 +256,33 @@
     return h + '/Library/Application Support/pr-toolkit';
   }
 
+  /* Lokalny folder szablonow Motion Graphics (Essential Graphics > Local
+     Templates Folder). Tam laduja .mogrt instalowane przez Premiere. */
+  function mogrtDir() {
+    var h = homeDir(), e = sysEnv();
+    if (isWin()) return slash(e.APPDATA || (h + '/AppData/Roaming')) + '/Adobe/Common/Motion Graphics Templates';
+    return h + '/Library/Application Support/Adobe/Common/Motion Graphics Templates';
+  }
+
+  // Pliki .mogrt z folderu (do 3 poziomow w dol, najwyzej 200). Bez Node - pusto.
+  function findMogrts(dir) {
+    var req = node(), fs, out = [];
+    if (!req || !dir) return out;
+    fs = req('fs');
+    (function walk(d, depth) {
+      var names;
+      if (depth > 3 || out.length >= 200) return;
+      try { names = fs.readdirSync(d); } catch (e) { return; }
+      names.forEach(function (n) {
+        var p = d + '/' + n, st;
+        if (n.charAt(0) === '.' || out.length >= 200) return;
+        try { st = fs.statSync(p); if (st.isDirectory()) { walk(p, depth + 1); return; } } catch (e) { return; }
+        if (/\.mogrt$/i.test(n)) out.push(p);
+      });
+    })(slash(dir).replace(/\/+$/, ''), 0);
+    return out;
+  }
+
   function makeDir(p) {
     var req = node(), c;
     try {
@@ -397,7 +424,7 @@
                restartHint: restartHint,
                tempDir: tempDir, fileExists: fileExists, resolveBin: resolveBin,
                stat: stat, readText: readText, readBase64: readBase64,
-               homeDir: homeDir, configDir: configDir, makeDir: makeDir,
+               homeDir: homeDir, configDir: configDir, makeDir: makeDir, mogrtDir: mogrtDir, findMogrts: findMogrts,
                writeText: writeText, readRange: readRange, readChunks: readChunks,
                presetLibrary: presetLibrary,
                assetPath: assetPath, removeFile: removeFile, removeDir: removeDir,

@@ -29,8 +29,41 @@
     sentences: true,   // kropka, znak pytania i wykrzyknik koncza napis
     fillers: false,
     noPunct: false,
-    upper: false
+    upper: false,
+    build: false,      // napis narasta slowo po slowie (kazde slowo = nowy wpis)
+    hold: false        // napis trzyma sie do nastepnego, gdy przerwa krotsza niz gap
   };
+
+  /* Style w stylu paczek "animated captions" (TikTok, Hormozi, karaoke).
+     Styl to tylko zestaw ustawien ponizej - wyglad i animacje daje szablon
+     .mogrt albo styl sciezki napisow w Premiere. */
+  var STYLES = [
+    { id: 'word', name: '1 slowo', desc: 'Jedno slowo naraz, wielkie litery',
+      set: { mode: 'words', words: 1, upper: true, noPunct: true, build: false, hold: true } },
+    { id: 'short', name: 'Krotkie', desc: 'Po 3 slowa, wielkie litery (TikTok, shorty)',
+      set: { mode: 'words', words: 3, upper: true, noPunct: true, build: false, hold: true } },
+    { id: 'build', name: 'Narasta', desc: 'Zdanie pojawia sie slowo po slowie',
+      set: { mode: 'words', words: 6, upper: false, noPunct: true, build: true, hold: true } },
+    { id: 'classic', name: 'Klasyczne', desc: 'Do 42 znakow w linii, 2 linie, jak w filmie',
+      set: { mode: 'chars', chars: 42, lines: 2, upper: false, noPunct: false, build: false, hold: false } }
+  ];
+
+  // Styl, ktoremu odpowiadaja ustawienia, albo '' (wlasne).
+  function styleOf(o) {
+    var i, k, st, ok;
+    o = opts(o);
+    for (i = 0; i < STYLES.length; i++) {
+      st = STYLES[i].set; ok = true;
+      for (k in st) if (st.hasOwnProperty(k) && o[k] !== st[k]) ok = false;
+      if (ok) return STYLES[i].id;
+    }
+    return '';
+  }
+
+  function style(id) {
+    for (var i = 0; i < STYLES.length; i++) if (STYLES[i].id === id) return STYLES[i];
+    return null;
+  }
 
   var LIMITS = { words: [1, 20], chars: [10, 80], lines: [1, 2] };
 
@@ -58,7 +91,7 @@
     out.gap = num(out.gap, 0, 10, DEF.gap);
     out.maxDur = num(out.maxDur, 1, 30, DEF.maxDur);
     out.minDur = num(out.minDur, 0, 5, DEF.minDur);
-    ['sentences', 'fillers', 'noPunct', 'upper'].forEach(function (k) { out[k] = !!out[k]; });
+    ['sentences', 'fillers', 'noPunct', 'upper', 'build', 'hold'].forEach(function (k) { out[k] = !!out[k]; });
     return out;
   }
 
@@ -133,7 +166,7 @@
       var rows = o.mode === 'chars' ? (wrap(cur, o.chars, o.lines) || [cur.map(txt).join(' ')])
                                     : [cur.map(txt).join(' ')];
       caps.push({ start: cur[0].start, end: cur[cur.length - 1].end, lines: rows,
-                  text: rows.join('\n'), words: cur.length });
+                  text: rows.join('\n'), words: cur.length, items: cur });
       cur = [];
     }
     function txt(w) { return w.text; }
@@ -149,16 +182,37 @@
       else if (o.sentences && ENDS.test(w.text)) flush();
     }
     flush();
-    return pace(caps, o);
+    return pace(o.build ? grow(caps, o) : caps, o);
   }
 
-  // Za krotkie napisy wydluzamy, ale nigdy na nastepny napis.
+  /* Narastanie: napis z n slowami -> n wpisow, kazdy o slowo dluzszy.
+     Wpis trwa do poczatku nastepnego slowa, ostatni do konca napisu. */
+  function grow(caps, o) {
+    var out = [], i, j, c, part, rows;
+    for (i = 0; i < caps.length; i++) {
+      c = caps[i];
+      for (j = 0; j < c.items.length; j++) {
+        part = c.items.slice(0, j + 1);
+        rows = o.mode === 'chars' ? (wrap(part, o.chars, o.lines) || [part.map(function (w) { return w.text; }).join(' ')])
+                                  : [part.map(function (w) { return w.text; }).join(' ')];
+        out.push({ start: c.items[j].start, end: j + 1 < c.items.length ? c.items[j + 1].start : c.end,
+                   lines: rows, text: rows.join('\n'), words: j + 1, items: part, step: true, last: j + 1 === c.items.length });
+      }
+    }
+    return out;
+  }
+
+  /* Za krotkie napisy wydluzamy, ale nigdy na nastepny napis.
+     hold: napis zostaje do nastepnego, gdy przerwa krotsza niz gap -
+     bez migania pustego ekranu miedzy slowami. Kroki narastania trzymaja
+     sie zawsze, bo to ten sam napis. */
   function pace(caps, o) {
     var i, c, next;
     for (i = 0; i < caps.length; i++) {
       c = caps[i];
       next = caps[i + 1];
-      if (c.end - c.start < o.minDur) {
+      if (next && (c.step && !c.last || o.hold && next.start - c.end < o.gap)) c.end = Math.max(c.end, next.start);
+      if (c.end - c.start < o.minDur && !(c.step && !c.last)) {
         c.end = c.start + o.minDur;
         if (next && c.end > next.start) c.end = Math.max(c.start + 0.05, next.start);
       } else if (next && c.end > next.start) c.end = next.start;
@@ -192,6 +246,27 @@
     return out.join('\n');
   }
 
+  /* Klipy .mogrt na osi: sekundy od poczatku sekwencji, granice na klatkach,
+     bez nakladania (szablon wstawiony na zajete miejsce nadpisuje poprzedni).
+     Linie laczone \r - tak lamie tekst After Effects i Essential Graphics. */
+  function clips(caps, offset, fps) {
+    var off = num(offset, 0, 1e9, 0), f = fps > 0 ? fps : 0, fr = f ? 1 / f : 0.001, out = [], i, c, s, e, prev;
+    function snap(t) { return f ? Math.round(t * f) / f : Math.round(t * 1000) / 1000; }
+    for (i = 0; i < caps.length; i++) {
+      c = caps[i];
+      s = +snap(c.start + off).toFixed(6);
+      e = +snap(c.end + off).toFixed(6);
+      prev = out[out.length - 1];
+      if (prev && s < prev.e) {
+        if (s - prev.s >= fr - 1e-9) prev.e = s;
+        else s = prev.e;
+      }
+      if (e - s < fr - 1e-9) e = s + fr;
+      out.push({ s: +s.toFixed(6), e: +e.toFixed(6), t: c.lines.join('\r') });
+    }
+    return out;
+  }
+
   // Jednym wywolaniem: odpowiedz API -> { caps, srt, stats }.
   function build(data, o, offset) {
     var p = parse(data), cfg = opts(o);
@@ -222,6 +297,7 @@
   }
 
   root.Subs = { LANGS: LANGS, MODELS: MODELS, DEF: DEF, LIMITS: LIMITS, FILLER: FILLER,
+                STYLES: STYLES, style: style, styleOf: styleOf, grow: grow, clips: clips,
                 opts: opts, parse: parse, clean: clean, wrap: wrap, group: group,
                 stamp: stamp, srt: srt, build: build, stats: stats, fileName: fileName };
   if (typeof module !== 'undefined') module.exports = root.Subs;

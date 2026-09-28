@@ -36,14 +36,15 @@ function loadCEP(opts) {
 
 var MAC = {
   osPlatform: 'darwin', tmpdir: '/tmp',
-  env: { PATH: '/usr/bin:/opt/homebrew/bin:/usr/local/bin' },
+  env: { PATH: '/usr/bin:/opt/homebrew/bin:/usr/local/bin', HOME: '/Users/m' },
   files: ['/usr/bin/curl', '/opt/homebrew/bin/ffmpeg'],
   sysPath: 'file:///Users/m/Library/Application%20Support/Adobe/CEP/extensions/pl.mateusz.prtoolkit'
 };
 var WIN = {
   osPlatform: 'win32', tmpdir: 'C:\\Users\\m\\AppData\\Local\\Temp',
   env: { PATH: 'C:\\Windows\\System32;C:\\ffmpeg\\bin', SystemRoot: 'C:\\Windows',
-         LOCALAPPDATA: 'C:\\Users\\m\\AppData\\Local' },
+         LOCALAPPDATA: 'C:\\Users\\m\\AppData\\Local', APPDATA: 'C:\\Users\\m\\AppData\\Roaming',
+         USERPROFILE: 'C:\\Users\\m' },
   files: ['C:/Windows/System32/curl.exe', 'C:/ffmpeg/bin/ffmpeg.exe'],
   sysPath: 'file:///C:/Users/m/AppData/Roaming/Adobe/CEP/extensions/pl.mateusz.prtoolkit'
 };
@@ -58,6 +59,7 @@ check('ffmpeg z PATH', C.resolveBin('ffmpeg', []) === '/opt/homebrew/bin/ffmpeg'
 check('brak programu = null', C.resolveBin('nieistnieje', []) === null);
 check('sciezka panelu bez file://', C.extensionPath() ===
       '/Users/m/Library/Application Support/Adobe/CEP/extensions/pl.mateusz.prtoolkit', C.extensionPath());
+check('folder szablonow .mogrt', C.mogrtDir() === '/Users/m/Library/Application Support/Adobe/Common/Motion Graphics Templates', C.mogrtDir());
 
 console.log('Windows:');
 C = loadCEP(WIN);
@@ -71,6 +73,7 @@ check('podpowiedz przed PATH', C.resolveBin('curl', ['C:/ffmpeg/bin/curl.exe', '
 check('brak programu = null', C.resolveBin('nieistnieje', []) === null);
 check('litera dysku bez wiodacego ukosnika', C.extensionPath() ===
       'C:/Users/m/AppData/Roaming/Adobe/CEP/extensions/pl.mateusz.prtoolkit', C.extensionPath());
+check('folder szablonow .mogrt', C.mogrtDir() === 'C:/Users/m/AppData/Roaming/Adobe/Common/Motion Graphics Templates', C.mogrtDir());
 check('slash zamienia backslashe', C.slash('C:\\a\\b') === 'C:/a/b', C.slash('C:\\a\\b'));
 
 /* Panel bez Node: CEP daje wtedy tylko cep.fs, a systemu trzeba sie
