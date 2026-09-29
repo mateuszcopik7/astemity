@@ -501,6 +501,18 @@
     document.dispatchEvent(new CustomEvent('pt:screen', { detail: name }));
   }
 
+  /* Ikona narzedzia z menu powtorzona przy tytule jego ekranu - jeden
+     rysunek w HTML, kolor z tej samej klasy t-<ekran>. */
+  [].forEach.call(document.querySelectorAll('.menuCard[data-go]'), function (card) {
+    var ic = card.querySelector('.menuIcon'),
+        h1 = document.querySelector('.screen[data-screen="' + card.dataset.go + '"] .chrome h1'), c;
+    if (!ic || !h1 || h1.previousElementSibling && h1.previousElementSibling.classList.contains('hdrIcon')) return;
+    c = ic.cloneNode(true);
+    c.classList.add('hdrIcon');
+    c.setAttribute('aria-hidden', 'true');
+    h1.parentNode.insertBefore(c, h1);
+  });
+
   // --- start ---
   hlPresets = new ChipHighlight(el('presets'));
   hlMine = new ChipHighlight(el('mine'));

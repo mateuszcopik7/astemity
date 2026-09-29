@@ -44,6 +44,17 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | Konfiguracja (eksport/import, menu > Panel) | zbudowana 2026-09-25, sprawdzona w atrapie |
 | Podcast (kamera na mowiacej osobie) | zbudowany 2026-09-28; logika + prawdziwy ffmpeg + ptPodcastApply na atrapie; NIEPRZETESTOWANY w Premiere |
 
+## Wyglad (2026-09-29)
+
+Prosba uzytkownika: nowoczesny, "apple look", kazda ikona w innym kolorze,
+zolta poswiata na tle. Kafelki ikon jak w ustawieniach iOS (gradient w kolorze
+narzedzia, bialy znak) - klasa `t-<ekran>` na `.menuIcon`; ta sama ikona
+klonowana przy tytule ekranu (`main.js`). Tlo: `body::before` z gradientami,
+`position: fixed` (jedna warstwa, przewijanie jej nie rysuje). Karty lekko
+przezroczyste (`--surface`), paski przyklejone z rozmyciem (`--bar-bg`,
+`--blur`), menu rozwijane i kontrolki pelne. Akcent `#fff700` bez zmian.
+Start panelu: JS ok. 0,1 s - nie wymagal zmian.
+
 ## Audyt wszystkich ekranow (2026-09-18)
 
 Sprawdzone w atrapie, nie w Premiere. Co poprawione i dlaczego:
