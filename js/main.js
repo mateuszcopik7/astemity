@@ -72,7 +72,7 @@
     el('bez').disabled = !!fn;
     el('editHint').textContent = fn
       ? 'Bounce to seria odbic, nie bezier — bez uchwytow'
-      : 'Przeciagnij uchwyty · Shift poziomo · Alt pionowo';
+      : 'Kliknij uchwyt, przesun, kliknij · Shift poziomo · Alt pionowo · Esc cofa';
 
     /* Przy animowanym przejsciu liczby prowadzi onMorph, klatka po klatce.
        Wpisanie tu wartosci docelowej rozjechaloby je z tym, co widac na

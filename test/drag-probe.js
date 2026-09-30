@@ -146,6 +146,47 @@
     return out;
   };
 
+  /* Klik - ruch bez przycisku - klik. Tak jest plynnie w Premiere, bo ruch
+     bez wcisnietego przycisku przychodzi bez opoznienia. Esc cofa. */
+  window.carryProbe = async function () {
+    var outsider = document.querySelector('.bar');
+    document.querySelector('#presets button[data-name="Smooth"]').click();
+    var out = { start: await settleTo('0.42, 0, 0.58, 1') && bez() }, i, v, track = [];
+    function plain(target, p) { mouse(target, 'mousemove', p, { buttons: 0 }); }
+    press(pg(0.42, 0));
+    release(canvas(), pg(0.42, 0));
+    for (i = 1; i <= 10; i++) {
+      plain(i < 6 ? canvas() : outsider, pg(0.42 - i * 0.03, i * 0.1));
+      await frame();
+      v = bez().split(',').map(Number);
+      track.push(Math.abs(v[0] - (0.42 - i * 0.03)) < 0.011 && Math.abs(v[1] - i * 0.1) < 0.011);
+    }
+    out.niesionySledzi = track.every(Boolean);
+    mouse(outsider, 'mousedown', pg(0.12, 1.0), { buttons: 1 });
+    mouse(outsider, 'mouseup', pg(0.12, 1.0), { buttons: 0 });
+    out.poUpuszczeniu = bez();
+    plain(canvas(), pg(0.7, 0.3)); await frame();
+    out.poUpuszczeniuNieRusza = bez() === out.poUpuszczeniu;
+    out.nazwa = document.getElementById('curveName').textContent;
+
+    // Esc w trakcie niesienia wraca do stanu sprzed chwytu
+    var przed = bez();
+    press(pg(0.12, 1.0));
+    release(canvas(), pg(0.12, 1.0));
+    plain(canvas(), pg(0.5, 0.5)); await frame();
+    out.wTrakcie = bez();
+    window.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 27, key: 'Escape', bubbles: true }));
+    await frame();
+    out.escCofa = bez() === przed && out.wTrakcie !== przed;
+    plain(canvas(), pg(0.8, 0.8)); await frame();
+    out.poEscNieRusza = bez() === przed;
+
+    out.zgodne = out.start && out.niesionySledzi && Math.abs(out.poUpuszczeniu.split(',').map(Number)[0] - 0.12) <= 0.011 &&
+                 Math.abs(out.poUpuszczeniu.split(',').map(Number)[1] - 1) <= 0.011 &&
+                 out.poUpuszczeniuNieRusza && out.nazwa === 'Wlasna' && out.escCofa && out.poEscNieRusza;
+    return out;
+  };
+
   // Lista "Co wygladzamy?" - przelaczanie wierszy zdarzeniami jak w CEP.
   window.pickerProbe = async function () {
     var dd = document.getElementById('target');

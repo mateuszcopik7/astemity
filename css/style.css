@@ -444,11 +444,6 @@ pre {
   animation: logoIn 620ms var(--ease) both;
 }
 @keyframes logoIn { from { opacity: 0; transform: translateY(8px) scale(.97); filter: none; } }
-.tagline {
-  margin: 0;
-  font-size: 0.75rem; font-weight: 500; letter-spacing: 0.02em;
-  color: var(--label-2);
-}
 
 .menuMain { padding-top: 0; }
 .menuGroup {

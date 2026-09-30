@@ -54,6 +54,10 @@ klonowana przy tytule ekranu (`main.js`). Tlo: `body::before` z gradientami,
 przezroczyste (`--surface`), paski przyklejone z rozmyciem (`--bar-bg`,
 `--blur`), menu rozwijane i kontrolki pelne. Akcent `#fff700` bez zmian.
 Start panelu: JS ok. 0,1 s - nie wymagal zmian.
+2026-09-30: bez napisu pod logo. Edytor krzywej (Easing): klik-przesun-klik
+jako glowny gest (Premiere opoznia ruch z wcisnietym przyciskiem), rysowanie
+raz na klatke, Retina, wygladzanie widocznego uchwytu, Esc cofa. README,
+"Edytor krzywej".
 
 ## Audyt wszystkich ekranow (2026-09-18)
 

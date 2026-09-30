@@ -126,7 +126,9 @@ przy przelaczaniu; zamyka je klik obok, Esc albo ponowny klik w przycisk.
 Presety sa punktem wyjscia - klikniecie ladauje preset do edytora, potem
 dociagasz go po swojemu.
 
-- Przeciagnij pomaranczowe uchwyty.
+- Kliknij uchwyt, przesun mysz (bez trzymania przycisku), kliknij, zeby
+  upuscic. Esc w trakcie cofa. Zwykle przeciaganie tez dziala, ale w Premiere
+  jest opoznione (nizej) - klik-przesun-klik jest plynny.
 - **Shift** - ruch tylko w poziomie (blokada osi Y).
 - **Alt** - ruch tylko w pionie (blokada osi X).
 - X uchwytow jest przyciete do 0..1, Y siega -0.45..1.45, wiec overshoot
@@ -169,10 +171,18 @@ z `buttons=6`. Z tego samego powodu panel nie ufa `e.buttons`, a `blur`
 W trakcie gestu ruch jest sluchany na `window`, wiec dziala poza wykresem.
 Gest konczy `mouseup`.
 
-Wykres jest w wersji bazowej: jeden canvas, kwadratowe uchwyty, bez gradientu (spowalnial panel w Premiere), rysowanie
-tylko przy zmianie, bez animacji i podswietlen. Shift = poziomo, Alt = pionowo.
+Wykres: jeden canvas, bez gradientu (spowalnial panel w Premiere), rysowanie
+tylko przy zmianie i najwyzej raz na klatke (`requestAnimationFrame` zbiera
+ruchy myszy). Bufor w pikselach urzadzenia - ostre linie na Retinie. Uchwyt
+najechany rosnie, chwycony zmienia sie w kolo z obwodka w akcencie, kursor
+nie przeskakuje na srodek uchwytu przy chwycie. Widoczny uchwyt dochodzi do
+celu wykladniczo (ok. 35 ms) - rzadkie zdarzenia nie skacza, liczby w polu
+beziera ida od razu. Shift = poziomo, Alt = pionowo.
 Zmierzone w Premiere: przy wcisnietym przycisku Premiere oddaje ruch myszy
-z opoznieniem 0.5-1.6 s (dzieje sie to poza panelem).
+z opoznieniem 0.5-1.6 s (dzieje sie to poza panelem). Dlatego od 2026-09-30
+glowny gest to klik-przesun-klik (ruch bez przycisku przychodzi od razu),
+jak w edycji Grid. Sondy w atrapie: `dragProbe`, `dragOutsideProbe`,
+`carryProbe` (test/drag-probe.js).
 
 Inne ustalenia wydajnosci, ktore zostaja:
 - auto-odswiezanie milczy, gdy kursor jest w panelu (i 1,5 s po ostatnim
