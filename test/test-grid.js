@@ -307,4 +307,52 @@ t('wydajnosc: kazda liczba elementow ponizej 150 ms', () => {
   }
 });
 
+// --- Rozsuniecie (jednorazowy odstep) ---
+const R = (x, y, w, h) => ({ x, y, w, h });
+const mid = rs => { const b = { x0: Math.min(...rs.map(r => r.x)), x1: Math.max(...rs.map(r => r.x + r.w)), y0: Math.min(...rs.map(r => r.y)), y1: Math.max(...rs.map(r => r.y + r.h)) }; return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
+
+t('rozsuniecie: rzad - kazda szczelina +40, srodek zostaje', () => {
+  const row = [R(100, 400, 500, 300), R(610, 400, 500, 300), R(1120, 400, 500, 300)];
+  const o = G.spread(row, HD, 48, 40, 0);
+  assert(near(o[1].x - (o[0].x + o[0].w), 50) && near(o[2].x - (o[1].x + o[1].w), 50));
+  assert(near(mid(o)[0], mid(row)[0]) && o.every((r, i) => r.y === row[i].y && r.w === row[i].w));
+});
+
+t('rozsuniecie: 0 i 0 nic nie zmienia, ujemne zbliza', () => {
+  const row = [R(100, 400, 500, 300), R(700, 400, 500, 300)];
+  assert.deepStrictEqual(G.spread(row, HD, 48, 0, 0), row);
+  const o = G.spread(row, HD, 48, -60, 0);
+  assert(near(o[1].x - (o[0].x + o[0].w), 40));
+});
+
+t('rozsuniecie: siatka 3+2 - rzedy dalej wysrodkowane, szczeliny w obu osiach', () => {
+  const l = { slots: [R(340, 200, 400, 225), R(760, 200, 400, 225), R(1180, 200, 400, 225), R(550, 445, 400, 225), R(970, 445, 400, 225)] };
+  const o = G.spread(l.slots, HD, 48, 30, 25);
+  const top = o.slice(0, 3), bot = o.slice(3);
+  assert(near(mid(top)[0], 960) && near(mid(bot)[0], 960), 'rzedy na srodku');
+  assert(near(top[1].x - (top[0].x + top[0].w), 50) && near(bot[1].x - (bot[0].x + bot[0].w), 50));
+  assert(near(bot[0].y - (top[0].y + top[0].h), 45), 'odstep pionowy');
+});
+
+t('rozsuniecie: duzy z lewej i dwa z prawej - prawa kolumna odjezdza, duzy stoi w pionie', () => {
+  const s = [R(100, 100, 1000, 880), R(1124, 100, 700, 428), R(1124, 552, 700, 428)];
+  const o = G.spread(s, HD, 48, 40, 30);
+  assert(near(o[1].x - (o[0].x + o[0].w), 64) && near(o[2].x, o[1].x));
+  assert(near(o[0].y, 100) && near(o[2].y - (o[1].y + o[1].h), 54));
+});
+
+t('rozsuniecie: kolumny 2 i 3 - prawa kolumna o krok, nie o dwa', () => {
+  const s = [R(100, 100, 800, 430), R(100, 550, 800, 430), R(920, 100, 800, 280), R(920, 400, 800, 280), R(920, 700, 800, 280)];
+  const o = G.spread(s, HD, 48, 50, 0);
+  assert(o.slice(2).every(r => near(r.x - (o[0].x + o[0].w), 70)));
+});
+
+t('rozsuniecie: wyjscie poza kadr - zmniejszenie, wszystko w kadrze bez marginesu', () => {
+  const l = G.layout(many(4, { w: 1920, h: 1080 }), HD, OPTS, 'grid:2');
+  const o = G.spread(l.slots, HD, 48, 200, 150), b = { x0: Math.min(...o.map(r => r.x)), x1: Math.max(...o.map(r => r.x + r.w)), y0: Math.min(...o.map(r => r.y)), y1: Math.max(...o.map(r => r.y + r.h)) };
+  assert(b.x0 >= 48 - 0.01 && b.x1 <= 1920 - 48 + 0.01 && b.y0 >= 48 - 0.01 && b.y1 <= 1080 - 48 + 0.01, JSON.stringify(b));
+  assert(near(o[0].w / o[0].h, l.slots[0].w / l.slots[0].h), 'proporcje pol');
+  assert(o[1].x - (o[0].x + o[0].w) > l.slots[1].x - (l.slots[0].x + l.slots[0].w), 'odstep wiekszy');
+});
+
 console.log('\n' + n + ' testow OK');

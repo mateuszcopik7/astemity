@@ -424,6 +424,23 @@ zerowane (inaczej uklad sie nie zgadza) - komunikat w statusie, Cmd+Z cofa.
 
 localStorage: `prtoolkit.gridGap`, `gridMargin`, `gridLen`, `gridCrop`, `gridFilter`, `gridSnap`.
 
+
+### Odstep miedzy elementami (jednorazowo)
+
+Dwa suwaki pod podgladem: Poziomo i Pionowo, w px sekwencji (od -1/10 do
++1/5 wymiaru kadru). Dzialaja na kazdy wybrany uklad - propozycje, preset
+i wlasny - i nie trafiaja do presetu (`Grid.spread`):
+- pole dostaje krok = najdluzszy lancuch sasiadow po lewej (w tym samym pasie
+  w pionie), jedzie o odstep x krok - kazda szczelina rosnie o tyle samo,
+- kazdy pas (rzad) wraca na swoj srodek, wiec krotszy ostatni rzad siatki
+  zostaje wysrodkowany; duzy element obok kolumny malych stoi w miejscu,
+- gdy calosc nie miesci sie w kadrze bez marginesu - zmniejszenie wokol
+  srodka, a wystajace bokiem - dosuniecie.
+Reczna zmiana pola albo zapis presetu wpisuje odstep w pola i zeruje
+suwaki (bez podwojenia). Kolko myszy nad suwakiem: 4 px, z Shift 20 px -
+w Premiere przeciaganie suwaka jest opoznione (patrz edytor krzywej),
+kolko nie. Podwojny klik albo "Zeruj" wraca do 0.
+
 ## Podcast
 
 Kto mowi, ten jest w kadrze. Kazda osoba = swoj tor audio (mikrofon)

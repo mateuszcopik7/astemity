@@ -613,6 +613,88 @@
   }
 
   // ---------------------------------------------------------------
+  // Rozsuniecie: jednorazowo wiekszy (albo mniejszy) odstep miedzy polami
+  // ---------------------------------------------------------------
+  /* Dziala na kazdym ukladzie, tez na presecie i recznym - bez znajomosci
+     drzewa. Dla osi X: pole i lezy na prawo od j, gdy nie zachodza na siebie
+     w poziomie, a zachodza w pionie (ten sam pas). Krok pola = najdluzszy
+     lancuch takich sasiadow po lewej, pole jedzie o dx * krok - kazda
+     szczelina miedzy sasiadami rosnie o dx. Potem kazdy pas (pola spiete
+     zachodzeniem w pionie) wraca na swoj srodek: rzedy zostaja wysrodkowane,
+     tez krotszy ostatni rzad siatki. Os Y tak samo. Gdy calosc wyjdzie poza
+     kadr bez marginesu - zmniejszenie wokol srodka kadru, zeby sie zmiescila. */
+  var SPREAD_EPS = 0.5;       // px - styk dwoch pol to jeszcze nie zachodzenie
+
+  function overlap(a0, a1, b0, b1) { return Math.min(a1, b1) - Math.max(a0, b0) > SPREAD_EPS; }
+
+  function spreadAxis(rects, d, X) {
+    var n = rects.length, a = X ? 'x' : 'y', s = X ? 'w' : 'h', b = X ? 'y' : 'x', t = X ? 'h' : 'w';
+    var order = rects.map(function (r, i) { return i; }).sort(function (i, j) { return rects[i][a] - rects[j][a]; });
+    var step = new Array(n), out = rects.map(function (r) { return { x: r.x, y: r.y, w: r.w, h: r.h }; });
+    var i, j, k, p, q, band, seen = new Array(n), stack, lo0, hi0, lo1, hi1, shift;
+    if (!d) return out;
+    var cross = function (i, j) { return overlap(rects[i][b], rects[i][b] + rects[i][t], rects[j][b], rects[j][b] + rects[j][t]); };
+    for (k = 0; k < n; k++) {
+      i = order[k];
+      step[i] = 0;
+      for (q = 0; q < k; q++) {
+        j = order[q];
+        if (rects[j][a] + rects[j][s] <= rects[i][a] + SPREAD_EPS && cross(i, j)) step[i] = Math.max(step[i], step[j] + 1);
+      }
+    }
+    for (i = 0; i < n; i++) out[i][a] = rects[i][a] + d * step[i];
+    // Pasy: skladowe spojne grafu "zachodza w poprzek osi"; kazdy wraca na swoj srodek.
+    for (i = 0; i < n; i++) {
+      if (seen[i]) continue;
+      band = []; stack = [i]; seen[i] = true;
+      while (stack.length) {
+        p = stack.pop(); band.push(p);
+        for (j = 0; j < n; j++) if (!seen[j] && cross(p, j)) { seen[j] = true; stack.push(j); }
+      }
+      lo0 = Infinity; hi0 = -Infinity; lo1 = Infinity; hi1 = -Infinity;
+      band.forEach(function (m) {
+        lo0 = Math.min(lo0, rects[m][a]); hi0 = Math.max(hi0, rects[m][a] + rects[m][s]);
+        lo1 = Math.min(lo1, out[m][a]); hi1 = Math.max(hi1, out[m][a] + out[m][s]);
+      });
+      shift = (lo0 + hi0) / 2 - (lo1 + hi1) / 2;
+      band.forEach(function (m) { out[m][a] += shift; });
+    }
+    return out;
+  }
+
+  function bounds(list) {
+    var o = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    list.forEach(function (r) {
+      o.x0 = Math.min(o.x0, r.x); o.y0 = Math.min(o.y0, r.y);
+      o.x1 = Math.max(o.x1, r.x + r.w); o.y1 = Math.max(o.y1, r.y + r.h);
+    });
+    return o;
+  }
+
+  /* Osie liczone niezaleznie od pierwotnych pol (kazda zmienia tylko swoja
+     wspolrzedna). Miejsce: kadr bez marginesu, a gdy uklad juz wczesniej
+     z niego wystawal - tyle, ile zajmowal. Wieksze = zmniejszenie wokol
+     srodka, wystajace bokiem = dosuniecie do srodka. */
+  function spread(slots, frame, margin, dx, dy) {
+    var X = spreadAxis(slots, dx || 0, true), Y = spreadAxis(slots, dy || 0, false);
+    var out = slots.map(function (r, i) { return { x: X[i].x, y: Y[i].y, w: r.w, h: r.h }; });
+    if (!frame || !out.length || (!dx && !dy)) return out;
+    var m = margin || 0, b0 = bounds(slots), b = bounds(out), k, cx, cy, sx = 0, sy = 0;
+    var room = { x0: Math.min(m, b0.x0), y0: Math.min(m, b0.y0),
+                 x1: Math.max(frame.w - m, b0.x1), y1: Math.max(frame.h - m, b0.y1) };
+    k = Math.min(1, (room.x1 - room.x0) / (b.x1 - b.x0), (room.y1 - room.y0) / (b.y1 - b.y0));
+    if (k < 1 - 1e-9) {
+      cx = (b.x0 + b.x1) / 2; cy = (b.y0 + b.y1) / 2;
+      out = out.map(function (r) { return { x: cx + (r.x - cx) * k, y: cy + (r.y - cy) * k, w: r.w * k, h: r.h * k }; });
+      b = bounds(out);
+    }
+    if (b.x0 < room.x0) sx = room.x0 - b.x0; else if (b.x1 > room.x1) sx = room.x1 - b.x1;
+    if (b.y0 < room.y0) sy = room.y0 - b.y0; else if (b.y1 > room.y1) sy = room.y1 - b.y1;
+    if (!sx && !sy) return out;
+    return out.map(function (r) { return { x: r.x + sx, y: r.y + sy, w: r.w, h: r.h }; });
+  }
+
+  // ---------------------------------------------------------------
   // Presety: pola w ulamkach kadru, wiec pasuja do kazdego rozmiaru sekwencji
   // ---------------------------------------------------------------
   function r5(v) { return Math.round(v * 1e5) / 1e5; }
@@ -708,7 +790,7 @@
               splits: splits, trees: trees, analyze: analyze, pick: pick, suggest: suggest, counts: counts, layout: layout,
               place: place, motion: motion, swap: swap, aspect: aspect,
               guides: guides, snapMove: snapMove, resize: resize, panBy: panBy, scaleAround: scaleAround,
-              toPreset: toPreset, fromPreset: fromPreset, validPreset: validPreset,
+              spread: spread, toPreset: toPreset, fromPreset: fromPreset, validPreset: validPreset,
               fromPose: fromPose, readingOrder: readingOrder, cells: snapCells, fitCells: fitCells };
   root.Grid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

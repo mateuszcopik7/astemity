@@ -863,6 +863,21 @@
     <div id="grStage" class="grStage"></div>
     <p id="grStageHint" class="hint grStageHint"></p>
 
+    <section class="card grSpread" title="Jednorazowo - nie zapisuje sie w presecie. Kolko myszy nad suwakiem tez dziala">
+      <div class="grSpreadHead">
+        <span>Odstep miedzy elementami</span>
+        <button id="grSpreadReset" class="plain small" hidden>Zeruj</button>
+      </div>
+      <label class="cuSlide">
+        <span>Poziomo</span><b id="grSpreadXVal">0 px</b>
+        <input type="range" id="grSpreadX" min="-200" max="400" step="2" value="0">
+      </label>
+      <label class="cuSlide">
+        <span>Pionowo</span><b id="grSpreadYVal">0 px</b>
+        <input type="range" id="grSpreadY" min="-100" max="240" step="2" value="0">
+      </label>
+    </section>
+
     <section id="grInspect" class="card grInspect" hidden>
       <div class="grInsHead">
         <b class="grNum" id="grInsNum">1</b><span id="grInsName" class="name"></span>
