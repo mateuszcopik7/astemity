@@ -826,6 +826,9 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
   width 140ms var(--ease), height 140ms var(--ease), background-color 120ms ease; }
 .grEdit.dragging .grCell, .grEdit.dragging .grSel, .grEdit.dragging .grGhost { transition: none; }
 .grStageHint { min-height: 2.2em; }
+.grSpread { margin-top: 0.25rem; padding: 0.5rem 0.375rem; display: grid; gap: 0.375rem; }
+.grSpreadHead { display: flex; align-items: center; justify-content: space-between; min-height: 1.5rem;
+  padding: 0 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--label-2); }
 .grStageHint.on { color: var(--accent-ink); }
 
 .grInspect { margin-top: 0.375rem; padding: 0.375rem; display: grid; gap: 0.3125rem; }

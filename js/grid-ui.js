@@ -36,7 +36,8 @@
     pans: {},                   // item.key -> { x, y } przesuniecie kadru
     presets: [], presetError: null,
     snap: SNAPS.indexOf(load(K.snap, '3x3')) >= 0 ? load(K.snap, '3x3') : '3x3',
-    sel: -1, swapFrom: -1, busy: false
+    sel: -1, swapFrom: -1, busy: false,
+    spread: { x: 0, y: 0 }      // jednorazowy dodatkowy odstep (px sekwencji), nie trafia do presetu
   };
 
   function say(msg, kind) { ExtrasUI.say('statusGrid', msg, kind); }
@@ -115,7 +116,18 @@
   // ---------------------------------------------------------------
   // Uklad wybrany i rozmieszczenie
   // ---------------------------------------------------------------
+  /* Wybrany uklad z dolozonym jednorazowym odstepem. Reczna zmiana pola
+     i zapis presetu wpisuja odstep w pola i zeruja suwaki (bez podwojenia). */
   function current() {
+    var l = base();
+    if (!l || (!state.spread.x && !state.spread.y)) return l;
+    var c = {}, k;
+    for (k in l) c[k] = l[k];
+    c.slots = Grid.spread(l.slots, state.frame, state.opts.margin, state.spread.x, state.spread.y);
+    return c;
+  }
+
+  function base() {
     var k = state.key;
     if (!k || !state.frame || !state.items.length) return null;
     if (k === 'custom') return state.custom && { key: k, type: 'custom', label: 'Wlasny', slots: state.custom.slots };
@@ -413,6 +425,7 @@
       state.key = 'custom';
     }
     state.custom.slots = state.opts.crop ? copy(l.slots) : pl.map(function (p) { return copy(p.rect); });
+    if (state.spread.x || state.spread.y) setSpread(0, 0, true);
   }
 
   var api = {
@@ -550,6 +563,7 @@
     state.presets = list;
     state.key = presetKey(p);
     state.custom = null;
+    setSpread(0, 0, true);                       // odstep jest juz w polach presetu
     openSave(false);
     render();
     say((replaced ? 'Nadpisano preset "' : 'Zapisano preset "') + name + '" (' + p.count + ' el.) w ' + PRESET_FILE + '.', 'ok');
@@ -769,6 +783,58 @@
   }
 
   // ---------------------------------------------------------------
+  // Jednorazowy odstep (suwaki)
+  // ---------------------------------------------------------------
+  var spreadFrame = 0;
+  function showSpread() {
+    var f = function (v) { return (v > 0 ? '+' : '') + v + ' px'; };
+    el('grSpreadXVal').textContent = f(state.spread.x);
+    el('grSpreadYVal').textContent = f(state.spread.y);
+    el('grSpreadReset').hidden = !state.spread.x && !state.spread.y;
+  }
+
+  // quiet = bez przerysowania (wolajacy i tak rysuje)
+  function setSpread(x, y, quiet) {
+    state.spread = { x: x, y: y };
+    el('grSpreadX').value = x;
+    el('grSpreadY').value = y;
+    showSpread();
+    if (quiet) return;
+    // Raz na klatke: suwak w ruchu daje dziesiatki zdarzen na sekunde.
+    if (spreadFrame) return;
+    spreadFrame = requestAnimationFrame(function () {
+      spreadFrame = 0;
+      edit.render();
+      renderInspector();
+      renderNotes(current() ? places() : []);
+    });
+  }
+
+  // Zakres suwakow wg rozmiaru sekwencji: w poziomie do 1/5 szerokosci, w pionie do 1/5 wysokosci.
+  function spreadRange() {
+    var f = state.frame;
+    if (!f) return;
+    el('grSpreadX').min = -Math.round(f.w / 10); el('grSpreadX').max = Math.round(f.w / 5);
+    el('grSpreadY').min = -Math.round(f.h / 10); el('grSpreadY').max = Math.round(f.h / 5);
+  }
+
+  ['X', 'Y'].forEach(function (a) {
+    var input = el('grSpread' + a);
+    var set = function (v) {
+      v = Math.max(Number(input.min), Math.min(Number(input.max), Math.round(v)));
+      if (a === 'X') setSpread(v, state.spread.y); else setSpread(state.spread.x, v);
+    };
+    input.oninput = function () { set(Number(input.value)); };
+    // Kolko: Premiere opoznia ruch myszy przy wcisnietym przycisku, kolko przychodzi od razu.
+    input.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      set(Number(input.value) + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 20 : 4));
+    }, { passive: false });
+    input.ondblclick = function () { set(0); };
+  });
+  el('grSpreadReset').onclick = function () { setSpread(0, 0); };
+
+  // ---------------------------------------------------------------
   // Rozstawienie
   // ---------------------------------------------------------------
   function cropOut(c) {
@@ -835,6 +901,7 @@
       } else {
         var f = state.frame;
         state.frame = r.frame;
+        spreadRange();
         if (f && (f.w !== r.frame.w || f.h !== r.frame.h)) {
           // Wlasny uklad byl w px starej sekwencji - przenies proporcjonalnie.
           if (state.custom) state.custom.slots = Grid.fromPreset(Grid.toPreset('x', f, state.custom.slots, [], false), r.frame);
