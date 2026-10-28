@@ -147,6 +147,13 @@
     </div>
     <div class="card stack">
       <div class="upRow">
+        <span>Konto <b id="acEmail">-</b></span>
+        <button id="acOut" class="plain small">Wyloguj</button>
+      </div>
+      <div id="acInfo" class="hint"></div>
+    </div>
+    <div class="card stack">
+      <div class="upRow">
         <span>Konfiguracja</span>
         <span class="cfgBtns">
           <button id="cfgExport" class="plain small" title="Zestawy efektow, presety Grid i ustawienia ekranow w jednym pliku .json">Eksportuj</button>
@@ -1157,6 +1164,38 @@
   </button>
 </footer>
 
+<!-- Konto pxel.pl: zaslania panel, dopoki nie ma dostepu (auth-ui.js).
+     Widoczna od startu, zeby panel nie mignal przed sprawdzeniem. -->
+<div id="authGate" class="authGate">
+  <div class="authBox">
+    <img class="logo" src="../LOGO.png" alt="Astemity">
+    <form id="authLogin" class="card stack" hidden>
+      <div class="field">
+        <label for="authEmail">Email konta pxel.pl</label>
+        <input type="text" id="authEmail" autocomplete="username" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="authPass">Haslo</label>
+        <input type="password" id="authPass" autocomplete="current-password">
+      </div>
+      <button id="authGo" class="primary" type="submit">Zaloguj</button>
+      <div id="authStatus" class="status"></div>
+    </form>
+    <div id="authLock" class="card stack" hidden>
+      <h2 id="authTitle" class="authTitle"></h2>
+      <p id="authText" class="authText"></p>
+      <button id="authRetry" class="primary">Sprawdz ponownie</button>
+      <div id="authLockStatus" class="status"></div>
+      <button id="authOut" class="plain small">Wyloguj</button>
+    </div>
+    <p class="authLinks">
+      <button class="plain small" data-url="https://pxel.pl/konto/#rejestracja">Zaloz konto</button>
+      <button class="plain small" data-url="https://pxel.pl/konto/#reset">Nie pamietam hasla</button>
+      <button class="plain small" data-url="https://pxel.pl/konto/">Moje konto</button>
+    </p>
+  </div>
+</div>
+
 <script src="./mock-lib.js"></script>
   <script src="./mock-premiere.js"></script>
   <script src="../js/cep.js"></script>
@@ -1193,6 +1232,8 @@
 <script src="../js/update-ui.js"></script>
 <script src="../js/config.js"></script>
 <script src="../js/config-ui.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/auth-ui.js"></script>
 <script src="../js/main.js"></script>
   <script src="./drag-probe.js"></script>
 </body>

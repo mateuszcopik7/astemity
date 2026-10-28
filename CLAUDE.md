@@ -3,7 +3,8 @@
 ## Czym to jest
 
 Panel CEP do Adobe Premiere Pro. Narzedzia do wlasnego montazu: easing
-keyframe'ow, wklejanie, emoji, grid, napisy. Jeden uzytkownik, macOS i Windows.
+keyframe'ow, wklejanie, emoji, grid, napisy. Uzytkownik i kilku kolegow,
+dostep przez konto pxel.pl (od 2026-10-29), macOS i Windows.
 
 Nazwa od 2026-09-19: Astemity (wczesniej PR Toolkit). Zmienione wszystko,
 co widac: menu Premiere, instalatory, zip, folder `AstemityImports`, repo
@@ -44,6 +45,7 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | Konfiguracja (eksport/import, menu > Panel) | zbudowana 2026-09-25, sprawdzona w atrapie |
 | Podcast (kamera na mowiacej osobie) | zbudowany 2026-09-28; logika + prawdziwy ffmpeg + ptPodcastApply na atrapie; NIEPRZETESTOWANY w Premiere |
 | Klucz Groq (menu > Panel) | 2026-10-26: tylko w Astemity Test. Pole + Zapisz: `GROQ_API_KEY` w `.env` panelu (`Config.envWith`), maska `gsk_...1234`, sprawdzenie `curl GET /openai/v1/models` (200 ok, 401 zly). W Astemity Test `.env` to symlink do repo - zapis zmienia klucz w repo. Sprawdzone w atrapie, w Premiere NIESPRAWDZONE. `curlPath` przeniesiony do `CEP.curlPath` |
+| Konto pxel.pl (logowanie, blokada) | 2026-10-29: dziala. Atrapa na lokalnym API (logowanie, zly login, brak dostepu, offline 2/8 dni, wygasniecie offline, wylogowanie) i Premiere na macOS (Astemity Test: logowanie do api.pxel.pl, panel odblokowany, urzadzenie zapisane). Windows NIESPRAWDZONY. Sekcja "Konto pxel.pl" nizej |
 | Exploder (tekst na warstwy slow) | 2026-10-05: tylko w Astemity Test. Klatka PNG z alfa i podzial sprawdzone w Premiere. Rozbij (wycinanie PNG + wstawianie na os) zbudowany, w Premiere NIESPRAWDZONY. Sekcja "Exploder" nizej |
 
 ## Panel testowy "Astemity Test" (2026-10-05)
@@ -1005,3 +1007,53 @@ w piksel). Dziala na kilku zaznaczonych klipach naraz.
   `ptExplodeFrame`, `ptExplodeRestore`, `ptExplodeApply` (cala petla po
   klipach w jednym wywolaniu). Wybor sciezki w host (`ptExplodeTrack`),
   nie w panelu - po kazdej warstwie stan osi sie zmienia.
+
+---
+
+# Konto pxel.pl - dostep do panelu
+
+Ustalenia 2026-10-28/29. Serwer, baza i strony: `../Strony/pxel-konta/CLAUDE.md`.
+Panel od tej zmiany nie jest juz tylko dla jednego uzytkownika: kazdy, kto
+go uzywa, loguje sie kontem z pxel.pl, a dostep nadaje wlasciciel w
+`pxel.pl/admin`. Ten Mac (folder z `.git`) tez sie loguje - wybor uzytkownika.
+
+## Przebieg
+
+1. Start panelu: blokada (`#authGate`) widoczna od razu, zeby panel nie
+   mignal. Jest sesja i swiezy dostep = blokada znika, w tle jedno
+   `GET /access?product=astemity`.
+2. Brak sesji: formularz email + haslo. Logowanie wysyla `device_id`
+   (losowy, `prtoolkit.device`, zostaje po wylogowaniu) i nazwe komputera
+   (`CEP.hostName`). Limit 2 komputerow na konto pilnuje serwer.
+3. Odpowiedz `/access`: 200 = nowy stan, 401 = wylogowanie, siec/5xx = stan
+   bez zmian.
+4. Blokada: brak dostepu, data konca minela (takze offline), ponad 7 dni bez
+   udanego sprawdzenia. Przyciski "Sprawdz ponownie" i "Wyloguj", linki do
+   pxel.pl (`CEP.openUrl`).
+5. Co minute ponowna ocena (data konca, limit offline), co 6 h pytanie serwera.
+6. Menu > Panel > Konto: email, poziom, data konca, Wyloguj.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| `fetch`, nie curl | API ma CORS `*` i odpowiada JSON-em. curl w update-ui jest do pobierania plikow. Sprawdzone w Premiere na macOS 2026-10-29: zapytanie z `file://` przechodzi. |
+| Stan w localStorage `prtoolkit.auth`, nie w `configDir` | Stan nalezy do instalacji panelu, nie do ustawien przenoszonych eksportem. Eksport konfiguracji go nie niesie. |
+| Blokada w dniu konca takze offline | Wybor uzytkownika. Panel zna `expires_at` z ostatniego sprawdzenia. |
+| Reload widoczny przy blokadzie | Blokada konczy sie nad paskiem `globalBar`. Po recznej instalacji nowej wersji Reload ma dzialac. |
+| Atrapa na localhost pyta `localhost:8787` | Testy bez produkcyjnej bazy. Lokalne API: serwer `pxel-api` w `.claude/launch.json`. |
+| Zamek dla uczciwych | Swiadomie: kod panelu jest czytelny, sprawdzenie da sie wyciac. Ustalone przy projekcie kont. |
+
+## Pliki
+
+    js/auth.js         czysta logika: decyzja (login/checking/no_access/expired/offline/ok),
+                       odpowiedz serwera, kiedy pytac, komunikaty bledow
+    js/auth-ui.js      blokada, logowanie, karta Konto, zapytania do api.pxel.pl
+    js/cep.js          hostName, openUrl
+    test/test-auth.js  testy logiki bez sieci
+
+## Przed wydaniem
+
+Wydanie z tym kodem zablokuje panel kazdemu bez konta z dostepem. Przed
+`release.sh`: koledzy zakladaja konta, wlasciciel nadaje dostep w /admin.
+Test w Premiere na tym Macu zrobiony (2026-10-29), Windows jeszcze nie.

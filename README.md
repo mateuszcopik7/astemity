@@ -1054,3 +1054,12 @@ Szkice:
 - Czy nowe keyframe'y wychodza liniowe (powinny). Jesli nie - krzywa bedzie
   lekko "miekka" na stykach i trzeba bedzie wymusic tryb Linear.
 
+
+## Konto pxel.pl
+
+Panel dziala tylko po zalogowaniu kontem z pxel.pl z nadanym dostepem.
+Logowanie: email + haslo na ekranie startowym. Bez internetu panel dziala
+7 dni od ostatniego sprawdzenia; w dniu konca dostepu blokuje sie takze
+offline. Konto i komputery (max 2): pxel.pl/konto. Nadawanie dostepu:
+pxel.pl/admin. Logika `js/auth.js` (testy `test/test-auth.js`), ekran
+`js/auth-ui.js`. Ustalenia: CLAUDE.md, sekcja "Konto pxel.pl".

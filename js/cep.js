@@ -454,6 +454,23 @@
     } catch (e) {}
   }
 
+  // Nazwa komputera (lista urzadzen konta pxel.pl). Pusty napis = brak Node.
+  function hostName() {
+    var req = node();
+    try { return req ? String(req('os').hostname()) : ''; } catch (e) { return ''; }
+  }
+
+  // Adres w domyslnej przegladarce. Poza CEP (atrapa) - nowa karta.
+  function openUrl(url) {
+    try {
+      if (window.cep && window.cep.util && window.cep.util.openURLInDefaultBrowser) {
+        window.cep.util.openURLInDefaultBrowser(url);
+        return;
+      }
+    } catch (e) {}
+    window.open(url, '_blank');
+  }
+
   // Przeniesienie pliku; miedzy dyskami rename nie dziala - wtedy kopia.
   function moveFile(a, b) {
     var fs = node() && node()('fs');
@@ -464,7 +481,7 @@
 
   root.CEP = { available: available, call: call, on: on, reload: reload,
                extensionPath: extensionPath, node: node, exec: exec, env: env,
-               spawn: spawn, moveFile: moveFile,
+               spawn: spawn, moveFile: moveFile, hostName: hostName, openUrl: openUrl,
                platform: platform, isWin: isWin, sysEnv: sysEnv, slash: slash,
                restartHint: restartHint, isTest: isTest,
                tempDir: tempDir, fileExists: fileExists, resolveBin: resolveBin, curlPath: curlPath,
