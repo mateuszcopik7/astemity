@@ -33,6 +33,18 @@
     return t + (t && !/\n$/.test(t) ? '\n' : '') + line + '\n';
   }
 
+  // Klucz do pokazania w panelu: poczatek i 4 ostatnie znaki.
+  function maskKey(key) {
+    var k = String(key || '');
+    if (!k) return '';
+    return k.length <= 12 ? k.slice(0, 2) + '...' : k.slice(0, 4) + '...' + k.slice(-4);
+  }
+
+  // Klucz wklejony przez uzytkownika: bez spacji, cudzyslowow i "GROQ_API_KEY=".
+  function cleanKey(text) {
+    return String(text || '').trim().replace(/^GROQ_API_KEY[ \t]*=[ \t]*/, '').replace(/^['"]|['"]$/g, '').trim();
+  }
+
   /* src = { storage: {klucz: surowy tekst}, sets: tekst sets.json,
              grid: tekst grid-presets.json, env: tekst .env | null,
              withKey: bool, platform, version, date } */
@@ -117,7 +129,7 @@
     return 'astemity-konfiguracja-' + String(date || '').slice(0, 10) + '.json';
   }
 
-  var api = { APP: APP, VERSION: VERSION, storable: storable, envKey: envKey, envWith: envWith,
+  var api = { APP: APP, VERSION: VERSION, storable: storable, envKey: envKey, envWith: envWith, maskKey: maskKey, cleanKey: cleanKey,
               build: build, parse: parse, mergeSets: mergeSets, mergeGrid: mergeGrid, fileName: fileName };
   root.Config = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

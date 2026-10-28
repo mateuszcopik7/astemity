@@ -245,6 +245,13 @@
     return out;
   }
 
+  // curl: macOS ma go w /usr/bin, Windows 10 i nowszy w System32.
+  function curlPath() {
+    return resolveBin('curl', isWin()
+      ? [slash(sysEnv().SystemRoot || 'C:/Windows') + '/System32/curl.exe']
+      : ['/usr/bin/curl']);
+  }
+
   /* Premiere odpalone z Findera albo z menu Start nie widzi calego PATH,
      wiec programu szukamy sami: najpierw typowe miejsca instalacji,
      potem katalogi z PATH. Zwraca pelna sciezke albo null. */
@@ -272,9 +279,16 @@
   /* Ustawienia leza u uzytkownika, nie w katalogu panelu. install.bat
      robi robocopy /E i nadpisalby wszystko obok index.html. */
   function configDir() {
-    var h = homeDir(), e = sysEnv();
-    if (isWin()) return slash(e.APPDATA || (h + '/AppData/Roaming')) + '/pr-toolkit';
-    return h + '/Library/Application Support/pr-toolkit';
+    var h = homeDir(), e = sysEnv(), name = isTest() ? 'pr-toolkit-test' : 'pr-toolkit';
+    if (isWin()) return slash(e.APPDATA || (h + '/AppData/Roaming')) + '/' + name;
+    return h + '/Library/Application Support/' + name;
+  }
+
+  /* Panel "Astemity Test" (tools/install-test.sh) ma ID z koncowka .test
+     i osobne ustawienia - kod w budowie nie nadpisze prawdziwych danych. */
+  function isTest() {
+    try { return /\.test$/.test(String(window.__adobe_cep__.getExtensionId())); }
+    catch (e) { return false; }
   }
 
   /* Lokalny folder szablonow Motion Graphics (Essential Graphics > Local
@@ -322,6 +336,16 @@
     c = window.cep && window.cep.fs;
     if (!c) throw 'Brak dostepu do plikow - ' + restartHint() + '.';
     r = c.writeFile(p, text);
+    if (r.err) throw 'Nie moge zapisac pliku (cep.fs ' + r.err + '): ' + p;
+  }
+
+  function writeBase64(p, b64) {
+    var req = node(), c, r;
+    makeDir(p.replace(/\/[^\/]*$/, ''));
+    if (req) { req('fs').writeFileSync(p, Buffer.from(b64, 'base64')); return; }
+    c = window.cep && window.cep.fs;
+    if (!c) throw 'Brak dostepu do plikow - ' + restartHint() + '.';
+    r = c.writeFile(p, b64, window.cep.encoding.Base64);
     if (r.err) throw 'Nie moge zapisac pliku (cep.fs ' + r.err + '): ' + p;
   }
 
@@ -442,11 +466,11 @@
                extensionPath: extensionPath, node: node, exec: exec, env: env,
                spawn: spawn, moveFile: moveFile,
                platform: platform, isWin: isWin, sysEnv: sysEnv, slash: slash,
-               restartHint: restartHint,
-               tempDir: tempDir, fileExists: fileExists, resolveBin: resolveBin,
+               restartHint: restartHint, isTest: isTest,
+               tempDir: tempDir, fileExists: fileExists, resolveBin: resolveBin, curlPath: curlPath,
                stat: stat, readText: readText, readBase64: readBase64,
                homeDir: homeDir, configDir: configDir, makeDir: makeDir, mogrtDir: mogrtDir, findMogrts: findMogrts, wingetBins: wingetBins,
-               writeText: writeText, readRange: readRange, readChunks: readChunks,
+               writeText: writeText, writeBase64: writeBase64, readRange: readRange, readChunks: readChunks,
                presetLibrary: presetLibrary,
                assetPath: assetPath, removeFile: removeFile, removeDir: removeDir,
                stats: stats, busy: function () { return inFlight > 0; } };

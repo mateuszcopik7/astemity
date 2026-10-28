@@ -304,6 +304,10 @@ Elementy (maks. 12):
   rozmiar), a na os trafiaja dopiero przy "Rozstaw": od playheada, kazdy na
   nowym torze, obraz z dlugoscia z pola "Obrazy", wideo bez audio
   (`ptPlaceFile`, ta sama regula co Wklejanie).
+- Kolejnosc: przeciagniecie wiersza na liscie albo strzalki przy wierszu.
+  Pola ukladu zostaja, elementy zmieniaja pola (`Grid.move`); propozycja
+  staje sie najpierw ukladem "Wlasny" ("Wroc do propozycji" dziala).
+  Przeciaganie w samym Premiere NIESPRAWDZONE - strzalki sa zapasem.
 - Rozmiar: metadane projektu `Column.Intrinsic.VideoInfo` ("1920 x 1080 (1.0)",
   w nawiasie proporcja piksela). Bez rozmiaru element jest pomijany.
 

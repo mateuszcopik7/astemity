@@ -352,13 +352,22 @@
     var list = el('grItems');
     list.innerHTML = state.items.map(function (it, i) {
       var size = it.w + '×' + it.h + (it.par && it.par !== 1 ? ' (' + it.par + ')' : '');
-      return '<li class="' + (i === state.sel ? 'sel' : '') + '" data-i="' + i + '"><b class="grNum">' + (i + 1) + '</b>' +
+      return '<li class="' + (i === state.sel ? 'sel' : '') + '" data-i="' + i + '" draggable="true" title="Przeciagnij, zeby zmienic kolejnosc">' +
+        '<b class="grNum">' + (i + 1) + '</b>' +
         '<span class="name">' + esc(it.name) + '</span>' +
         '<span class="meta">' + size + ' · ' + (it.kind === 'clip' ? 'na osi' : 'plik') + '</span>' +
+        '<button class="grMove" data-i="' + i + '" data-to="' + (i - 1) + '" title="W gore" aria-label="W gore"' + (i ? '' : ' disabled') + '>↑</button>' +
+        '<button class="grMove" data-i="' + i + '" data-to="' + (i + 1) + '" title="W dol" aria-label="W dol"' + (i < state.items.length - 1 ? '' : ' disabled') + '>↓</button>' +
         '<button class="grDel" data-i="' + i + '" title="Usun z gridu" aria-label="Usun">×</button></li>';
     }).join('');
     [].forEach.call(list.querySelectorAll('li'), function (li) {
       li.onclick = function () { select(Number(li.dataset.i)); };
+    });
+    [].forEach.call(list.querySelectorAll('.grMove'), function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        reorder(Number(b.dataset.i), Number(b.dataset.to));
+      };
     });
     [].forEach.call(list.querySelectorAll('.grDel'), function (b) {
       b.onclick = function (e) {
@@ -413,6 +422,20 @@
     // Propozycja: uklad przeliczany dla nowej kolejnosci.
     state.items = Grid.swap(state.items, i, j);
     state.sel = j;
+    recompute();
+  }
+
+  // Zmiana kolejnosci na liscie: pola ukladu zostaja, elementy zmieniaja pola.
+  // Propozycja liczy pola z proporcji elementow, wiec najpierw staje sie wlasnym ukladem.
+  function reorder(from, to) {
+    if (from === to || to < 0 || to >= state.items.length) return;
+    var l = current();
+    if (l && l.type !== 'custom' && l.type !== 'preset') {
+      state.custom = { slots: copy(l.slots), back: state.key };
+      state.key = 'custom';
+    }
+    state.items = Grid.move(state.items, from, to);
+    state.sel = to;
     recompute();
   }
 
@@ -747,6 +770,7 @@
   function onDrop(e) {
     e.preventDefault();
     el('screenGrid').classList.remove('dropping');
+    if (rowDrag >= 0) return;
     if (el('screenGrid').hidden) return;
     var paths = dropPaths(e.dataTransfer);
     if (!paths.length) {
@@ -932,10 +956,52 @@
   bindOpt('grMargin', 'margin', K.margin, 'px');
   bindOpt('grLen', 'len', K.len, 's');
 
+  // Przeciaganie wierszy listy elementow (HTML5). Klasy po setTimeout(0) -
+  // zmiana w samym dragstart przerywa przeciaganie w Chromium (jak w Zestawach).
+  var rowDrag = -1;
+  (function () {
+    var list = el('grItems');
+    var clear = function () {
+      [].forEach.call(list.querySelectorAll('.lifted, .over, .overUp'), function (n) { n.classList.remove('lifted', 'over', 'overUp'); });
+    };
+    list.addEventListener('dragstart', function (e) {
+      var li = e.target.closest && e.target.closest('li');
+      if (!li) return;
+      rowDrag = Number(li.dataset.i);
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', String(rowDrag)); } catch (x) {}
+      setTimeout(function () { if (rowDrag >= 0) li.classList.add('lifted'); }, 0);
+    });
+    list.addEventListener('dragend', function () { rowDrag = -1; clear(); });
+    list.addEventListener('dragover', function (e) {
+      var li = rowDrag >= 0 && e.target.closest('li');
+      if (!li) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      var to = Number(li.dataset.i);
+      [].forEach.call(list.querySelectorAll('.over'), function (n) { if (n !== li) n.classList.remove('over', 'overUp'); });
+      // Linia tam, gdzie element wyladuje: nad celem przy ruchu w gore, pod nim w dol.
+      li.classList.toggle('over', to !== rowDrag);
+      li.classList.toggle('overUp', to < rowDrag);
+    });
+    list.addEventListener('drop', function (e) {
+      var li = rowDrag >= 0 && e.target.closest('li');
+      if (!li) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var from = rowDrag, to = Number(li.dataset.i);
+      rowDrag = -1;
+      clear();
+      // Przerysowanie po dragend: wiersz usuniety w trakcie nie dostalby dragend.
+      setTimeout(function () { reorder(from, to); }, 0);
+    });
+  })();
+
   // Upuszczony plik bez obslugi otworzylby sie zamiast panelu - blokujemy na kazdym ekranie.
   document.addEventListener('dragover', function (e) {
     e.preventDefault();
-    if (!el('screenGrid').hidden) el('screenGrid').classList.add('dropping');
+    if (rowDrag < 0 && !el('screenGrid').hidden) el('screenGrid').classList.add('dropping');
   });
   document.addEventListener('dragleave', function (e) {
     if (!e.relatedTarget) el('screenGrid').classList.remove('dropping');

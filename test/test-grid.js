@@ -298,6 +298,14 @@ t('zamiana: nowa tablica, oryginal nietkniety', () => {
   assert.deepStrictEqual(a, [1, 2, 3]);
 });
 
+t('przeniesienie: w dol i w gore, oryginal nietkniety', () => {
+  const a = [1, 2, 3, 4];
+  assert.deepStrictEqual(G.move(a, 0, 2), [2, 3, 1, 4]);
+  assert.deepStrictEqual(G.move(a, 3, 1), [1, 4, 2, 3]);
+  assert.deepStrictEqual(G.move(a, 2, 2), [1, 2, 3, 4]);
+  assert.deepStrictEqual(a, [1, 2, 3, 4]);
+});
+
 t('wydajnosc: kazda liczba elementow ponizej 150 ms', () => {
   const mix = [HD, VERT, { w: 800, h: 200 }, { w: 1024, h: 1024 }];
   for (let n = 1; n <= 12; n++) {

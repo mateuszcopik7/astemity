@@ -540,6 +540,11 @@
   buildMine();
   if (!restoreLast()) selectCurve('Smooth', Easing.presets.smooth.bezier, null);
   showDensity(null);
+  /* Ekrany w budowie widac tylko w panelu "Astemity Test" (i w atrapie
+     z ?test w adresie). W zwyklym panelu karta i grupa zostaja ukryte. */
+  var testMode = CEP.isTest() || /[?&]test\b/.test(location.search);
+  [].forEach.call(document.querySelectorAll('[data-test-only]'), function (n) { n.hidden = !testMode; });
+  if (!testMode) [].forEach.call(document.querySelectorAll('[data-test-only] .menuCard'), function (c) { c.disabled = true; });
   var last = load(SCREEN_KEY, 'menu');
   // ekran w budowie zapamietany sprzed wylaczenia - wracamy do menu
   if (document.querySelector('.menuCard[data-go="' + last + '"]:disabled')) last = 'menu';

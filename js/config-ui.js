@@ -1,6 +1,7 @@
 /* Menu > Panel: eksport i import konfiguracji (js/config.js).
    Eksport zapisuje jeden plik .json, import dopisuje zestawy i presety,
-   nadpisuje ustawienia ekranow i przed zmiana robi kopie obecnego stanu. */
+   nadpisuje ustawienia ekranow i przed zmiana robi kopie obecnego stanu.
+   Tu tez karta klucza Groq (na razie tylko w Astemity Test). */
 (function () {
   'use strict';
 
@@ -89,11 +90,57 @@
     el('cfgReload').hidden = false;
   }
 
+  // --- Klucz Groq: zapis w .env panelu, sprawdzenie w Groq ---
+
+  function showKey() {
+    var key = Config.envKey(readOr(envPath()));
+    el('gqState').textContent = key ? Config.maskKey(key) : 'brak';
+  }
+
+  /* GET /models z kluczem: 200 = dziala, 401 = zly klucz. Klucz idzie
+     plikiem -K jak w Napisach, nie w argumentach procesu. */
+  function checkKey(key) {
+    var bin = CEP.curlPath(), conf = CEP.tempDir() + '/astemity-groq-check.conf';
+    if (!bin) return Promise.resolve('Zapisany, ale nie sprawdzony - brak programu curl.');
+    CEP.writeText(conf, 'header = "Authorization: Bearer ' + key + '"\n');
+    return CEP.exec(bin, ['-sS', '-K', conf, '-o', CEP.tempDir() + '/astemity-groq-check.json',
+                          '-w', '%{http_code}', 'https://api.groq.com/openai/v1/models'], { timeout: 20000 }).then(function (r) {
+      CEP.removeFile(conf);
+      CEP.removeFile(CEP.tempDir() + '/astemity-groq-check.json');
+      var code = String(r.out || '').replace(/\s/g, '').slice(-3);
+      if (code === '200') return null;
+      if (code === '401') throw 'Groq odrzucil klucz (401). Sprawdz, czy skopiowales calosc.';
+      throw 'Zapisany, ale Groq nie odpowiedzial' + (r.error ? ': ' + r.error : ' (HTTP ' + (code || '?') + ')') + '.';
+    });
+  }
+
+  function saveKey() {
+    var key = Config.cleanKey(el('gqKey').value);
+    if (!key) { ExtrasUI.say('gqStatus', 'Wklej klucz z console.groq.com.', 'err'); return; }
+    if (/\s/.test(key)) { ExtrasUI.say('gqStatus', 'Klucz nie moze zawierac spacji.', 'err'); return; }
+    try { CEP.writeText(envPath(), Config.envWith(readOr(envPath()), key)); }
+    catch (e) { ExtrasUI.say('gqStatus', 'Nie zapisalem .env: ' + (e.message || e), 'err'); return; }
+    el('gqKey').value = '';
+    showKey();
+    el('gqSave').disabled = true;
+    ExtrasUI.say('gqStatus', 'Zapisany. Sprawdzam w Groq...', '');
+    checkKey(key).then(function (warn) {
+      ExtrasUI.say('gqStatus', warn || 'Klucz dziala. Napisy uzyja go od razu.', warn ? 'warn' : 'ok');
+    }, function (e) {
+      ExtrasUI.say('gqStatus', String(e), 'err');
+    }).then(function () { el('gqSave').disabled = false; });
+  }
+
   function init() {
     if (!el('cfgExport')) return;
     el('cfgExport').onclick = exportCfg;
     el('cfgImport').onclick = importCfg;
     el('cfgReload').onclick = function () { CEP.reload(); };
+    if (el('gqSave')) {
+      showKey();
+      el('gqSave').onclick = saveKey;
+      el('gqKey').onkeydown = function (e) { if (e.key === 'Enter') saveKey(); };
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

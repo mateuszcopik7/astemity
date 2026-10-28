@@ -786,9 +786,16 @@
     return out;
   }
 
+  // Element z miejsca i na miejsce j, reszta sie przesuwa.
+  function move(list, i, j) {
+    var out = list.slice();
+    out.splice(j, 0, out.splice(i, 1)[0]);
+    return out;
+  }
+
   var api = { MAX: MAX, MIN: MIN, TYPES: TYPES, NAMES: NAMES,
               splits: splits, trees: trees, analyze: analyze, pick: pick, suggest: suggest, counts: counts, layout: layout,
-              place: place, motion: motion, swap: swap, aspect: aspect,
+              place: place, motion: motion, swap: swap, move: move, aspect: aspect,
               guides: guides, snapMove: snapMove, resize: resize, panBy: panBy, scaleAround: scaleAround,
               spread: spread, toPreset: toPreset, fromPreset: fromPreset, validPreset: validPreset,
               fromPose: fromPose, readingOrder: readingOrder, cells: snapCells, fitCells: fitCells };

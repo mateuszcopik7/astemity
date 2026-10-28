@@ -25,14 +25,6 @@
     catch (e) { return null; }
   }
 
-  // curl: macOS ma go w /usr/bin, Windows 10 i nowszy w System32.
-  function curlPath() {
-    var e = CEP.sysEnv();
-    return CEP.resolveBin('curl', CEP.isWin()
-      ? [CEP.slash(e.SystemRoot || 'C:/Windows') + '/System32/curl.exe']
-      : ['/usr/bin/curl']);
-  }
-
   function sys() { return { win: CEP.isWin(), systemRoot: CEP.sysEnv().SystemRoot }; }
 
   /* Program do konca: { code, out, err }. spawn zamiast exec, bo robocopy
@@ -58,7 +50,7 @@
   /* Zapytanie o ostatnie wydanie. Zwraca wydanie albo null (brak nowszej).
      Bledy leca jako tekst - przy starcie panelu sa polykane. */
   function check() {
-    var bin = curlPath(), dir, body;
+    var bin = CEP.curlPath(), dir, body;
     if (!bin) return Promise.reject('Nie znalazlem programu curl.');
     if (!CEP.node()) return Promise.reject('Brak Node w panelu - ' + CEP.restartHint() + '.');
     dir = tmpDir();
@@ -135,7 +127,7 @@
   function install() {
     var rel = state.latest, bin, s, dir, zip, xdir, timer = null, total = 0;
     if (!rel || state.busy) return;
-    bin = curlPath(); s = sys(); dir = tmpDir();
+    bin = CEP.curlPath(); s = sys(); dir = tmpDir();
     zip = dir + '/' + Update.assetName(rel.version); xdir = dir + '/x';
     state.busy = true;
     el('upGo').classList.add('busy');

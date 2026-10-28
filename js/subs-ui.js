@@ -118,14 +118,6 @@
     return dir.replace(/\/+$/, '') + '/prtoolkit-' + tag + '-' + Date.now() + '.' + ext;
   }
 
-  // curl: macOS ma go w /usr/bin, Windows 10 i nowszy w System32.
-  function curlPath() {
-    var e = CEP.sysEnv();
-    return CEP.resolveBin('curl', CEP.isWin()
-      ? [CEP.slash(e.SystemRoot || 'C:/Windows') + '/System32/curl.exe']
-      : ['/usr/bin/curl']);
-  }
-
   // ---------------------------------------------------------------
   // Klucz API
   // ---------------------------------------------------------------
@@ -189,7 +181,7 @@
      takiego zapytania. Klucz idzie plikiem konfiguracyjnym, zeby nie
      wisial w argumentach widocznych dla calego systemu. */
   function transcribe(file, o, key) {
-    var bin = curlPath(), conf, body, args;
+    var bin = CEP.curlPath(), conf, body, args;
     if (!bin) return Promise.reject('Nie znalazlem programu curl - bez niego nie wysle nagrania.');
     conf = tmpPath('groq', 'conf');
     body = tmpPath('groq', 'json');

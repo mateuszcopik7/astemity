@@ -25,6 +25,15 @@ t('eksport: klucz Groq tylko na zyczenie', () => {
   assert.strictEqual(C.build({ env: '', withKey: true }).groqKey, undefined);
 });
 
+t('klucz: maska i czyszczenie wklejonego tekstu', () => {
+  assert.strictEqual(C.maskKey('gsk_abcdefghijklmnop1234'), 'gsk_...1234');
+  assert.strictEqual(C.maskKey('short'), 'sh...');
+  assert.strictEqual(C.maskKey(''), '');
+  assert.strictEqual(C.cleanKey('  "gsk_1"  '), 'gsk_1');
+  assert.strictEqual(C.cleanKey('GROQ_API_KEY = gsk_2\n'), 'gsk_2');
+  assert.strictEqual(C.envKey(C.envWith('# x\nGROQ_API_KEY=old\n', 'gsk_3')), 'gsk_3');
+});
+
 t('eksport: uszkodzone pliki = puste listy, nie wyjatek', () => {
   const d = C.build({ sets: '{zle', grid: null });
   assert.deepStrictEqual([d.sets, d.gridPresets], [[], []]);

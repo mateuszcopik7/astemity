@@ -87,6 +87,17 @@
       <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
     </button>
     </div>
+    <h2 class="menuGroup" data-test-only hidden>Test <span class="badge">tylko w Astemity Test</span></h2>
+    <div class="menuList" data-test-only hidden>
+    <button class="menuCard" data-go="explode">
+      <span class="menuIcon t-explode"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="10" y="9" width="4" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1"/><path d="M5.5 6V4M12 6V3M18.5 6V4M5.5 18v2M12 18v3M18.5 18v2"/></svg></span>
+      <span class="menuText">
+        <span class="menuTitle">Exploder</span>
+        <span class="menuDesc">Tekst rozbity na warstwy slow</span>
+      </span>
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+    </div>
     <h2 class="menuGroup">Szkice <span class="badge">w budowie</span></h2>
     <div class="menuList">
     <button class="menuCard" data-go="chapters" disabled>
@@ -145,6 +156,17 @@
       <label class="cfgKey" title="Klucz API z pliku .env. Plik z kluczem trzymaj dla siebie."><input type="checkbox" id="cfgKey"> Dolacz klucz Groq (Napisy)</label>
       <div id="cfgStatus" class="status"></div>
       <button id="cfgReload" class="tinted" hidden>Przeladuj panel</button>
+    </div>
+    <div class="card stack" data-test-only hidden>
+      <div class="upRow">
+        <span>Klucz Groq <span class="keyHint">(Napisy)</span></span>
+        <b id="gqState">brak</b>
+      </div>
+      <div class="field row">
+        <input type="password" id="gqKey" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+        <button id="gqSave" class="plain small">Zapisz</button>
+      </div>
+      <div id="gqStatus" class="status"></div>
     </div>
   </main>
 </div>
@@ -998,6 +1020,45 @@
 </footer>
 </div>
 
+<div id="screenExplode" class="screen" data-screen="explode" hidden>
+<header class="chrome">
+  <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <h1>Exploder</h1>
+</header>
+<main>
+  <section class="card stack">
+    <p class="hint">Zaznacz na osi klipy tekstu z narzedzia Type. Rozbij: kazde slowo (albo litera) jako PNG na wolnej sciezce nad oryginalem, ten sam czas, oryginal wylaczony. Panel na chwile wylacza inne sciezki wideo, zeby wyrenderowac sam tekst. Podglad pokazuje ramki podzialu bez zmian na osi.</p>
+  </section>
+  <section class="card stack" id="xpPreview" hidden>
+    <div class="kv">
+      <span>Podzial</span><b id="xpCount">&#8212;</b>
+      <span class="seg" id="xpUnit">
+        <button data-unit="words" class="on">Slowa</button><button data-unit="letters">Litery</button>
+      </span>
+    </div>
+    <canvas id="xpCanvas" class="xpCanvas"></canvas>
+  </section>
+  <section class="card stack">
+    <div class="barRow">
+      <button id="xpCopyOut" class="plain small" disabled>Kopiuj wynik</button>
+    </div>
+    <pre id="xpDump" class="xpDump">&#8212;</pre>
+  </section>
+</main>
+<footer class="bar">
+  <div id="statusExplode" class="status">Zaznacz klip tekstu.</div>
+  <div class="barRow">
+    <button id="xpFrame" class="plain">Podglad</button>
+    <button id="xpRun" class="primary">Rozbij</button>
+  </div>
+</footer>
+</div>
+
 <div id="screenSets" class="screen" data-screen="sets" hidden>
 <header class="chrome">
   <button class="icon back" data-go="menu" title="Menu" aria-label="Menu">
@@ -1124,6 +1185,8 @@
 <script src="js/youtube-ui.js"></script>
 <script src="js/sets.js"></script>
 <script src="js/sets-ui.js"></script>
+<script src="js/explode.js"></script>
+<script src="js/explode-ui.js"></script>
 <script src="js/update.js"></script>
 <script src="js/update-ui.js"></script>
 <script src="js/config.js"></script>

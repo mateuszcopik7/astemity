@@ -2697,3 +2697,162 @@ function ptSetsIntrinsic(mn, dn) {
            mn === 'AE.ADBE Time Remapping' || dn === 'Motion' || dn === 'Opacity' ||
            dn === 'Volume' || dn === 'Channel Volume' || dn === 'Panner';
 }
+
+
+/* ---------------- Exploder ----------------
+   Tekst rozbity na warstwy metoda rastrowa. Panel prosi o klatke kazdego
+   zaznaczonego klipu (ptExplodeFrame), sam dzieli piksele i zapisuje PNG
+   per slowo albo litera, potem jednym wywolaniem ptExplodeApply wstawia
+   je na os. Ustalenia: CLAUDE.md, sekcja "Exploder". */
+var PT_EXPLODE_BIN = 'Astemity Exploder';
+
+// Sciezka wideo klipu po id. -1, gdy brak.
+function ptTrackOf(seq, clip) {
+    var id = ptClipId(clip), t, c, tr;
+    for (t = 0; t < seq.videoTracks.numTracks; t++) {
+        tr = seq.videoTracks[t];
+        for (c = 0; c < tr.clips.numItems; c++) if (ptClipId(tr.clips[c]) === id) return t;
+    }
+    return -1;
+}
+
+// Folder na PNG: <folder projektu>/<nazwa projektu>_Astemity/explode.
+function ptExplodeDir() {
+    try {
+        var base = ptProjectDir(), name, top, dir;
+        if (!base) throw 'Zapisz projekt - PNG laduja obok pliku .prproj.';
+        name = String(app.project.name).replace(/\.prproj$/i, '');
+        top = new Folder(base + ptSep() + name + '_Astemity');
+        if (!top.exists && !top.create()) throw 'Nie udalo sie utworzyc folderu: ' + top.fsName;
+        dir = new Folder(top.fsName + ptSep() + 'explode');
+        if (!dir.exists && !dir.create()) throw 'Nie udalo sie utworzyc folderu: ' + dir.fsName;
+        return ptStr({ ok: true, dir: dir.fsName });
+    } catch (e) { return ptFail(e); }
+}
+
+// Zaznaczone klipy wideo w kolejnosci osi.
+function ptExplodeTargets() {
+    try {
+        var seq = ptSeq(), sel = null, out = [], i, c;
+        try { sel = seq.getSelection(); } catch (e) {}
+        for (i = 0; sel && i < sel.length; i++) {
+            c = sel[i];
+            if (!c || String(c.mediaType) !== 'Video') continue;
+            out.push({ id: ptClipId(c), name: String(c.name), start: ptTicks(c.start) });
+        }
+        if (!out.length) out.push({ id: ptClipId(ptSelectedClip().clip), name: '', start: 0 });
+        out.sort(function (a, b) { return a.start - b.start; });
+        return ptStr({ ok: true, clips: out });
+    } catch (e) { return ptFail(e); }
+}
+
+/* Klatka ze srodka klipu do PNG przez QE exportFramePNG, z wylaczonymi
+   wszystkimi innymi sciezkami wideo. Zapis moze isc w tle, wiec stan
+   sciezek wraca dopiero w ptExplodeRestore, gdy panel zobaczy plik.
+   id = klip po ptClipId; brak = pierwszy zaznaczony. */
+function ptExplodeFrame(path, id) {
+    var seq, clip, t, out = { ok: true, notes: [] }, muted = [], i, tr, m;
+    try {
+        seq = ptSeq();
+        clip = id ? ptFindClip(seq, id) : ptSelectedClip().clip;
+        if (!clip) throw 'Nie znaleziono klipu na osi.';
+        t = ptTrackOf(seq, clip);
+        if (t < 0) throw 'Nie znaleziono sciezki klipu.';
+    } catch (e) { return ptFail(e); }
+    for (i = 0; i < seq.videoTracks.numTracks; i++) {
+        tr = seq.videoTracks[i]; m = false;
+        try { m = !!tr.isMuted(); } catch (e) { out.notes.push('isMuted V' + (i + 1) + ': ' + e); }
+        muted.push(m);
+        if (i !== t && !m) { try { tr.setMute(1); } catch (e) { out.notes.push('setMute V' + (i + 1) + ': ' + e); } }
+    }
+    out.muted = muted;
+    try {
+        var st = seq.getSettings(), fr = (ptFrameDur(seq) || 0.04) * PT_TICKS_PER_SEC;
+        var mid = Math.floor((ptTicks(clip.start) + ptTicks(clip.end)) / 2 / fr) * fr, tc, qs;
+        out.id = ptClipId(clip);
+        out.name = String(clip.name);
+        out.track = t;
+        out.frame = { w: st.videoFrameWidth, h: st.videoFrameHeight };
+        out.keyed = [];
+        for (i = 0; i < clip.components.numItems; i++) {
+            var c = clip.components[i], j;
+            for (j = 0; j < c.properties.numItems; j++) {
+                try { if (c.properties[j].isTimeVarying()) out.keyed.push(String(c.displayName) + '/' + String(c.properties[j].displayName)); } catch (e) {}
+            }
+        }
+        tc = ptTimeOf(mid).getFormatted(st.videoFrameRate, st.videoDisplayFormat);
+        out.timecode = String(tc);
+        app.enableQE();
+        qs = qe.project.getActiveSequence();
+        try { out.exported = String(qs.exportFramePNG(tc, path)); } catch (e) { out.notes.push('exportFramePNG: ' + e); }
+        return ptStr(out);
+    } catch (e) {
+        ptExplodeRestore(ptStr(muted));
+        return ptFail(e);
+    }
+}
+
+// Przywraca wyciszenie sciezek wideo zapisane w ptExplodeFrame.
+function ptExplodeRestore(mutedJson) {
+    try {
+        var muted = eval('(' + mutedJson + ')'), seq = ptSeq(), i, n = 0;   // dane z naszego panelu
+        for (i = 0; i < muted.length && i < seq.videoTracks.numTracks; i++) {
+            try { seq.videoTracks[i].setMute(muted[i] ? 1 : 0); n++; } catch (e) {}
+        }
+        return ptStr({ ok: true, restored: n });
+    } catch (e) { return ptFail(e); }
+}
+
+// Pierwsza wolna, niezablokowana sciezka nad "origin" w [from, to).
+// Brak = nowa na gorze.
+function ptExplodeTrack(seq, origin, from, to) {
+    var t, tr;
+    for (t = origin + 1; t < seq.videoTracks.numTracks; t++) {
+        tr = seq.videoTracks[t];
+        if (ptTrackFree(tr, from, to) && !ptCutLocked(tr)) return t;
+    }
+    return ptAddTopTrack(seq);
+}
+
+/* job = { clips: [{ id, files: [sciezki PNG w kolejnosci czytania],
+                     offsets: [przesuniecie startu w sekundach, na razie 0] }] }
+   Kazdy PNG: wolna sciezka nad oryginalem, czas oryginalu (+ offset).
+   Oryginal wylaczony. Wszystkie klipy w jednym wywolaniu. */
+function ptExplodeApply(jobJson) {
+    try {
+        var job = eval('(' + jobJson + ')');     // dane z naszego panelu
+        var seq = ptSeq(), bin = ptImportBin(PT_EXPLODE_BIN), out = { ok: true, clips: 0, layers: 0, warnings: [] };
+        var tol = (ptFrameDur(seq) || 0.04) * PT_TICKS_PER_SEC / 2, k;
+        for (k = 0; k < job.clips.length; k++) ptExplodeOne(seq, bin, job.clips[k], tol, out);
+        return ptStr(out);
+    } catch (e) { return ptFail(e); }
+}
+
+function ptExplodeOne(seq, bin, it, tol, out) {
+    var clip = ptFindClip(seq, it.id), origin, from, to, i, item, at, len, v, placed, want;
+    if (!clip) { out.warnings.push('nie ma klipu na osi: ' + it.id); return; }
+    origin = ptTrackOf(seq, clip);
+    from = ptTicks(clip.start); to = ptTicks(clip.end);
+    try { app.project.importFiles(it.files, true, bin, false); } catch (e) { out.warnings.push('import: ' + e); }
+    for (i = 0; i < it.files.length; i++) {
+        item = ptImportOne(bin, it.files[i]);
+        at = from + Math.round(((it.offsets && it.offsets[i]) || 0) * PT_TICKS_PER_SEC);
+        len = to - at;
+        if (len <= tol) { out.warnings.push('warstwa poza klipem: ' + item.name); continue; }
+        ptItemTicks(item, true, len / PT_TICKS_PER_SEC);
+        v = ptExplodeTrack(seq, origin, at, to);
+        placed = ptOverwrite(seq, v, item, at, len, tol);
+        want = at + len;
+        if (Math.abs(ptTicks(placed.end) - want) > tol) {
+            try { placed.end = ptTimeOf(want); } catch (e) {}
+            placed = ptPlacedClip(seq.videoTracks[v], item, at, tol) || placed;
+            if (Math.abs(ptTicks(placed.end) - want) > tol) out.warnings.push('dlugosc rozna od oryginalu: ' + item.name);
+        }
+        out.layers++;
+    }
+    // Oryginal po wstawieniu - overwrite moze podmienic obiekt klipu.
+    clip = ptFindClip(seq, it.id) || clip;
+    try { clip.disabled = true; } catch (e) {}
+    if (clip.disabled !== true) out.warnings.push('nie udalo sie wylaczyc oryginalu: ' + clip.name);
+    out.clips++;
+}

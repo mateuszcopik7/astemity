@@ -43,6 +43,24 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | Windows (caly panel) | zbudowany, NIEPRZETESTOWANY na Windowsie |
 | Konfiguracja (eksport/import, menu > Panel) | zbudowana 2026-09-25, sprawdzona w atrapie |
 | Podcast (kamera na mowiacej osobie) | zbudowany 2026-09-28; logika + prawdziwy ffmpeg + ptPodcastApply na atrapie; NIEPRZETESTOWANY w Premiere |
+| Klucz Groq (menu > Panel) | 2026-10-26: tylko w Astemity Test. Pole + Zapisz: `GROQ_API_KEY` w `.env` panelu (`Config.envWith`), maska `gsk_...1234`, sprawdzenie `curl GET /openai/v1/models` (200 ok, 401 zly). W Astemity Test `.env` to symlink do repo - zapis zmienia klucz w repo. Sprawdzone w atrapie, w Premiere NIESPRAWDZONE. `curlPath` przeniesiony do `CEP.curlPath` |
+| Exploder (tekst na warstwy slow) | 2026-10-05: tylko w Astemity Test. Klatka PNG z alfa i podzial sprawdzone w Premiere. Rozbij (wycinanie PNG + wstawianie na os) zbudowany, w Premiere NIESPRAWDZONY. Sekcja "Exploder" nizej |
+
+## Panel testowy "Astemity Test" (2026-10-05)
+
+Drugi panel w Premiere do sprawdzania funkcji w budowie, obok zainstalowanego
+Astemity. `bash tools/install-test.sh` (usuniecie: `... remove`). Folder
+`extensions/pl.mateusz.astemity.test`: wlasny manifest (ID z koncowka `.test`,
+menu "Astemity Test"), reszta to symlinki do repo - zmiana kodu widoczna po
+Reload. `.git` tez symlink, wiec updater w tescie jest wylaczony. Ustawienia
+osobno: `CEP.isTest()` -> `configDir()` = `pr-toolkit-test` (wybor
+uzytkownika; na start kopia prawdziwych). Zmiana `CSXS/manifest.xml` w repo =
+uruchomic skrypt ponownie i zrestartowac Premiere.
+Ryzyko: Premiere moze dzielic jeden silnik ExtendScript miedzy panelami -
+host.jsx z testu nadpisze wtedy funkcje `pt*` zwyklego panelu do jego Reload.
+Ekran w budowie = karta i grupa z atrybutem `data-test-only` w index.html.
+`main.js` pokazuje je tylko w Astemity Test (`CEP.isTest()`) albo w atrapie
+z `?test` w adresie (`mock.html?test`). W zwyklym panelu i w wydaniu ukryte.
 
 ## Wyglad (2026-09-29)
 
@@ -844,3 +862,146 @@ workflow ruszyl), instalator na zywym Windowsie, DMG na drugim Macu.
     installer/README-publiczne.md instrukcja dla odbiorcow = README repo publicznego
     tools/sync-releases-repo.sh   wysylka powyzszych do repo publicznego
     tools/release.sh              wydanie: repo prywatne + publiczne
+
+---
+
+# Exploder — tekst rozbity na warstwy slow
+
+Ustalenia z wywiadu 2026-10-05. Sonda 1 w Premiere 26.2 wykluczyla metode
+"kopia tekstu z jednym widocznym slowem" (wyniki nizej). Uzytkownik wybral
+metode rastrowa (PNG). Etap 2: sonda klatki (`ptExplodeFrame` +
+`ptExplodeRestore`, przycisk Podglad) - sprawdzona w Premiere, PNG ma
+alfe (wyniki nizej). Etap 3: podzial pikseli `Explode.segment` - zbudowany,
+podglad ramek na ekranie, sprawdzony na prawdziwej klatce. Etap 4: Rozbij
+(wycinanie PNG w panelu, `ptExplodeApply` w host.jsx) - zbudowany,
+w Premiere NIESPRAWDZONY. Sondy z etapu 1 usuniete z kodu.
+
+## Wynik sondy 2 - klatka (2026-10-05, Premiere 26.2.0)
+
+- QE `exportFramePNG(timecode, sciezka)` dziala i DOPISUJE `.png`: podane
+  `x.png` daje plik `x.png.png`. Panel szuka obu nazw.
+- PNG w rozdzielczosci sekwencji (1080x1920) z PRAWDZIWA alfa: 2 038 383 px
+  przezroczystych, 7608 polprzezroczystych (antyaliasing), 27 609 pelnych.
+  Wariant z dwoma tlami niepotrzebny.
+- Klatka: srodek klipu, timecode z `Time.getFormatted` (`00:00:02:15`).
+- `setMute` + `ptExplodeRestore`: 3 sciezki przywrocone, bez bledu.
+  Wszystkie byly wczesniej wlaczone (`muted` = false x3).
+- Potwierdzone na klipie z materialem pod tekstem (tekst na V2, wideo na
+  V1): PNG identyczny jak bez materialu - `setMute` usuwa obraz innych
+  sciezek z klatki.
+- Podzial na prawdziwej klatce: 2 linie, 3 slowa, 15 liter - zgodny z
+  tekstem.
+
+## Rozbij - przebieg (zbudowany 2026-10-05)
+
+1. Panel: `ptExplodeDir()` zaklada `<folder projektu>/<nazwa>_Astemity/explode`.
+2. `ptExplodeTargets()` - zaznaczone klipy wideo w kolejnosci osi.
+3. Dla kazdego klipu po kolei: `ptExplodeFrame(path, id)`, czekanie na
+   PNG, `ptExplodeRestore`, `Explode.segment`, zapis PNG per kawalek
+   (`CEP.writeBase64`). Nazwa `<klip>_<znacznik czasu>_<nr>.png` - nowa
+   przy kazdym rozbiciu, Premiere nie podsuwa starej wersji.
+4. Jedno wywolanie `ptExplodeApply(job)`: import do binu `Astemity Exploder`,
+   kazdy PNG na pierwsza wolna, niezablokowana sciezke nad oryginalem
+   (brak = nowa na gorze), in/out obrazu = dlugosc oryginalu, koniec
+   poprawiany jak w `ptPlaceFile`, potem `clip.disabled = true` z odczytem.
+   `offsets` per warstwa (na razie 0) - miejsce na schodek.
+5. Keyframe'y w klipie: ostrzezenie w statusie, rozbicie i tak idzie
+   (wyglad ze srodka klipu).
+
+Niesprawdzone w Premiere: `clip.disabled` jako zapis, dlugosc PNG po
+`setOutPoint`, czy 1080x1920 PNG wchodzi bez skalowania (ustawienie
+"Scale to frame size" nie powinno zmienic obrazu o rozmiarze klatki).
+
+## Podzial pikseli (`Explode.segment`)
+
+Klatka RGBA, tusz = alfa >= 16 (slaba poswiata nie skleja slow). Linie po
+pustych wierszach; kawalek nizszy niz 0.35 najwyzszej linii (kropka nad i,
+kreska nad o) dolacza do najblizszej linii. W linii kolumny tuszu = litery;
+slowa = litery sklejone, gdy przerwa < 0.2 wysokosci linii. Prostokat
+wyciecia siega do srodka przerwy z sasiadem i do krawedzi klatki - wszystkie
+razem pokrywaja klatke bez nakladania, wiec poswiata i antyaliasing nie
+gina. Sprawdzone na tekscie z canvas (Arial bold 90 px, 2 linie): 4 slowa,
+19 liter. Z grubym obrysem litery sie stykaja i lacza (zgodnie z metoda).
+
+## Wynik sondy 1 (2026-10-05, Premiere 26.2.0)
+
+- Tekst z Type: `clip.projectItem` = null, wiec `overwriteClip` nie ma czego
+  wstawic. ExtendScript nie ma duplikowania klipu. Kopia klipu niemozliwa.
+- `Source Text` (komponent `AE.ADBE Text`, parametr 0) z `getValue()` zwraca
+  1 znak ("Ő") - dane binarne, nieczytelne. Tekstu i stylu nie da sie odczytac.
+  JSON z `textEditValue` jest tylko w szablonach .mogrt.
+- Komponenty: Opacity, Motion (z Crop L/T/R/B), Vector Motion, Text
+  (Position, Scale, Rotation, Anchor, ...). `getMGTComponent()` = null.
+
+## Metoda rastrowa (wybor uzytkownika 2026-10-05)
+
+Klatka z samym tekstem (inne sciezki wideo wylaczone na czas renderu) do PNG
+w rozdzielczosci sekwencji. Panel dzieli piksele na slowa/litery po
+przerwach (tresci tekstu nie znamy). Kazde slowo = osobny PNG pelnej klatki
+(reszta przezroczysta), wstawiony na sciezke nad oryginalem - pozycja
+piksel w piksel. Warstwy nie sa edytowalnym tekstem.
+
+Ustalenia:
+| Decyzja | Powod |
+|---|---|
+| Tylko statyczny tekst, klatka ze srodka klipu | Wybor uzytkownika. Keyframe'y na klipie: ostrzezenie. |
+| Podzial automatyczny, staly prog | Wybor uzytkownika (bez podgladu z suwakiem). |
+| PNG obok projektu: `<nazwa projektu>_Astemity/explode`, bin `Astemity Exploder` | Wybor uzytkownika. |
+| Efekty klipu wypalone w PNG | Wybor uzytkownika. PNG = to, co widac. |
+| Litery nachodzace na siebie (kursywa, kerning) laczone w jedna warstwe | Wynika z metody - nie da sie ich rozdzielic po pikselach. |
+
+## Cel
+
+Klip tekstu z narzedzia Type rozbity na osobne warstwy: kazde slowo (albo
+litera) na swojej sciezce, w dokladnie tym samym miejscu na ekranie co
+w oryginale. Uzytkownik potem animuje kazda warstwe sam.
+
+## Wejscie
+
+- Zaznaczone klipy na osi: natywna grafika tekstowa Premiere (narzedzie
+  Type / Essential Graphics). Wiele klipow naraz, kazdy rozbity osobno.
+- Ustawienie: jednostka `slowa` albo `litery`.
+- Tekst jedno- i wielowierszowy. Zawijanie w polu tekstowym bez znaczenia -
+  podzial idzie po pikselach.
+
+## Wyjscie
+
+- Jedna warstwa PNG na slowo (lub litere), ten sam czas startu i konca co
+  oryginal, wyglad 1:1 z klatki (efekty wypalone).
+- Warstwy na wolnych sciezkach nad oryginalem: najpierw puste miejsca
+  w tym przedziale czasu, brakujace sciezki dodawane na gorze.
+- Oryginal wylaczony (disabled), nie usuniety.
+- Spacje i puste linie nie daja warstw.
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| Nowy ekran w menu, nie sekcja w Napisach | Wybor uzytkownika. |
+| Slowa albo litery (przelacznik) | Wybor uzytkownika. Ten sam mechanizm, inny podzial. |
+| Wszystkie warstwy z czasem oryginalu, bez schodka | Uzytkownik dopasowuje recznie. Kod dzielenia i wstawiania ma przyjmowac przesuniecie startu per warstwa (na razie 0), zeby schodek byl latwy do dodania. |
+| Wolne sciezki nad oryginalem | Wybor uzytkownika: mniej sciezek niz zawsze nowe na gorze. |
+| Oryginal wylaczony, nie usuniety | Latwy powrot bez Cmd+Z. |
+
+## Zakres odciety
+
+- Gotowe animacje wejscia (pop, fade, slide, krzywa z Easing) - moze pozniej.
+- Schodek czasowy - moze pozniej (patrz decyzje).
+- Szablony .mogrt (takze napisy z Astemity) i tekst z After Effects.
+- Podzial na linie jako osobny tryb.
+
+## Kryterium sukcesu
+
+Na klipie tekstu z 2-3 liniami, wylaczenie oryginalu i wlaczenie warstw
+nie zmienia obrazu na podgladzie (porownanie klatki przed i po, piksel
+w piksel). Dziala na kilku zaznaczonych klipach naraz.
+
+## Pliki
+
+- `js/explode.js` - logika czysta: `segment` (podzial pikseli), `alphaStats`.
+  Testy: `test/test-explode.js`.
+- `js/explode-ui.js` - ekran: Podglad (ramki podzialu), Rozbij (PNG + wstawienie).
+- `jsx/host.jsx` (koniec pliku) - `ptExplodeDir`, `ptExplodeTargets`,
+  `ptExplodeFrame`, `ptExplodeRestore`, `ptExplodeApply` (cala petla po
+  klipach w jednym wywolaniu). Wybor sciezki w host (`ptExplodeTrack`),
+  nie w panelu - po kazdej warstwie stan osi sie zmienia.
