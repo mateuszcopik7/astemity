@@ -1,6 +1,6 @@
 #!/bin/bash
 # Wysyla zawartosc publicznego repo z wydaniami (instrukcja, skrypt Inno
-# Setup, workflow budujacy .exe). Zrodlo: installer/ w tym repo.
+# Setup, workflow budujacy .exe i whisper-cli). Zrodlo: installer/ w tym repo.
 #   tools/sync-releases-repo.sh
 # Uruchamiaj po zmianie czegokolwiek w installer/. Wydania robi release.sh.
 set -euo pipefail
@@ -25,6 +25,7 @@ mkdir -p installer .github/workflows
 cp "$ROOT/installer/README-publiczne.md" README.md
 cp "$ROOT/installer/astemity.iss" installer/astemity.iss
 cp "$ROOT/installer/.github/workflows/build-exe.yml" .github/workflows/build-exe.yml
+cp "$ROOT/installer/.github/workflows/build-whisper.yml" .github/workflows/build-whisper.yml
 
 if [ -z "$(git status --porcelain)" ]; then
   echo "Nic sie nie zmienilo."

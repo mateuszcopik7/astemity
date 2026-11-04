@@ -1,0 +1,435 @@
+{
+ "systeminfo": "WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | ACCELERATE = 1 | REPACK = 1 | ",
+ "model": {
+  "type": "large",
+  "multilingual": true,
+  "vocab": 51866,
+  "audio": {
+   "ctx": 1500,
+   "state": 1280,
+   "head": 20,
+   "layer": 32
+  },
+  "text": {
+   "ctx": 448,
+   "state": 1280,
+   "head": 20,
+   "layer": 4
+  },
+  "mels": 128,
+  "ftype": 7
+ },
+ "params": {
+  "model": "ggml-large-v3-turbo-q8_0.bin",
+  "language": "pl",
+  "translate": false
+ },
+ "result": {
+  "language": "pl"
+ },
+ "transcription": [
+  {
+   "timestamps": {
+    "from": "00:00:00,000",
+    "to": "00:00:02,020"
+   },
+   "offsets": {
+    "from": 0,
+    "to": 2020
+   },
+   "text": " Oraz na opatę. Zobaczymy.",
+   "tokens": [
+    {
+     "text": "[_BEG_]",
+     "timestamps": {
+      "from": "00:00:00,000",
+      "to": "00:00:00,000"
+     },
+     "offsets": {
+      "from": 0,
+      "to": 0
+     },
+     "id": 50365,
+     "p": 0.986957,
+     "t_dtw": -1
+    },
+    {
+     "text": " O",
+     "timestamps": {
+      "from": "00:00:00,000",
+      "to": "00:00:00,100"
+     },
+     "offsets": {
+      "from": 0,
+      "to": 100
+     },
+     "id": 422,
+     "p": 0.249946,
+     "t_dtw": -1
+    },
+    {
+     "text": "raz",
+     "timestamps": {
+      "from": "00:00:00,100",
+      "to": "00:00:00,200"
+     },
+     "offsets": {
+      "from": 100,
+      "to": 200
+     },
+     "id": 30695,
+     "p": 0.985612,
+     "t_dtw": -1
+    },
+    {
+     "text": " na",
+     "timestamps": {
+      "from": "00:00:00,450",
+      "to": "00:00:00,610"
+     },
+     "offsets": {
+      "from": 450,
+      "to": 610
+     },
+     "id": 1667,
+     "p": 0.994865,
+     "t_dtw": -1
+    },
+    {
+     "text": " op",
+     "timestamps": {
+      "from": "00:00:00,610",
+      "to": "00:00:00,810"
+     },
+     "offsets": {
+      "from": 610,
+      "to": 810
+     },
+     "id": 999,
+     "p": 0.577252,
+     "t_dtw": -1
+    },
+    {
+     "text": "at",
+     "timestamps": {
+      "from": "00:00:00,810",
+      "to": "00:00:01,010"
+     },
+     "offsets": {
+      "from": 810,
+      "to": 1010
+     },
+     "id": 267,
+     "p": 0.990203,
+     "t_dtw": -1
+    },
+    {
+     "text": "ę",
+     "timestamps": {
+      "from": "00:00:01,010",
+      "to": "00:00:01,120"
+     },
+     "offsets": {
+      "from": 1010,
+      "to": 1120
+     },
+     "id": 1274,
+     "p": 0.999872,
+     "t_dtw": -1
+    },
+    {
+     "text": ".",
+     "timestamps": {
+      "from": "00:00:01,310",
+      "to": "00:00:01,310"
+     },
+     "offsets": {
+      "from": 1310,
+      "to": 1310
+     },
+     "id": 13,
+     "p": 0.733603,
+     "t_dtw": -1
+    },
+    {
+     "text": " Z",
+     "timestamps": {
+      "from": "00:00:01,350",
+      "to": "00:00:01,360"
+     },
+     "offsets": {
+      "from": 1350,
+      "to": 1360
+     },
+     "id": 1176,
+     "p": 0.49594,
+     "t_dtw": -1
+    },
+    {
+     "text": "ob",
+     "timestamps": {
+      "from": "00:00:01,360",
+      "to": "00:00:01,470"
+     },
+     "offsets": {
+      "from": 1360,
+      "to": 1470
+     },
+     "id": 996,
+     "p": 0.996622,
+     "t_dtw": -1
+    },
+    {
+     "text": "aczy",
+     "timestamps": {
+      "from": "00:00:01,470",
+      "to": "00:00:01,670"
+     },
+     "offsets": {
+      "from": 1470,
+      "to": 1670
+     },
+     "id": 14691,
+     "p": 0.997229,
+     "t_dtw": -1
+    },
+    {
+     "text": "my",
+     "timestamps": {
+      "from": "00:00:01,730",
+      "to": "00:00:01,810"
+     },
+     "offsets": {
+      "from": 1730,
+      "to": 1810
+     },
+     "id": 2226,
+     "p": 0.999987,
+     "t_dtw": -1
+    },
+    {
+     "text": ".",
+     "timestamps": {
+      "from": "00:00:01,810",
+      "to": "00:00:02,020"
+     },
+     "offsets": {
+      "from": 1810,
+      "to": 2020
+     },
+     "id": 13,
+     "p": 0.979445,
+     "t_dtw": -1
+    },
+    {
+     "text": "[_TT_101]",
+     "timestamps": {
+      "from": "00:00:02,020",
+      "to": "00:00:02,020"
+     },
+     "offsets": {
+      "from": 2020,
+      "to": 2020
+     },
+     "id": 50466,
+     "p": 0.314384,
+     "t_dtw": -1
+    }
+   ]
+  },
+  {
+   "timestamps": {
+    "from": "00:00:02,580",
+    "to": "00:00:03,380"
+   },
+   "offsets": {
+    "from": 2580,
+    "to": 3380
+   },
+   "text": " Zbieramy piece.",
+   "tokens": [
+    {
+     "text": " Z",
+     "timestamps": {
+      "from": "00:00:02,580",
+      "to": "00:00:02,580"
+     },
+     "offsets": {
+      "from": 2580,
+      "to": 2580
+     },
+     "id": 1176,
+     "p": 0.999828,
+     "t_dtw": -1
+    },
+    {
+     "text": "b",
+     "timestamps": {
+      "from": "00:00:02,580",
+      "to": "00:00:02,580"
+     },
+     "offsets": {
+      "from": 2580,
+      "to": 2580
+     },
+     "id": 65,
+     "p": 0.999903,
+     "t_dtw": -1
+    },
+    {
+     "text": "ier",
+     "timestamps": {
+      "from": "00:00:02,580",
+      "to": "00:00:02,580"
+     },
+     "offsets": {
+      "from": 2580,
+      "to": 2580
+     },
+     "id": 811,
+     "p": 0.999855,
+     "t_dtw": -1
+    },
+    {
+     "text": "amy",
+     "timestamps": {
+      "from": "00:00:02,580",
+      "to": "00:00:02,680"
+     },
+     "offsets": {
+      "from": 2580,
+      "to": 2680
+     },
+     "id": 7804,
+     "p": 0.999853,
+     "t_dtw": -1
+    },
+    {
+     "text": " piece",
+     "timestamps": {
+      "from": "00:00:02,680",
+      "to": "00:00:03,100"
+     },
+     "offsets": {
+      "from": 2680,
+      "to": 3100
+     },
+     "id": 2522,
+     "p": 0.959708,
+     "t_dtw": -1
+    },
+    {
+     "text": ".",
+     "timestamps": {
+      "from": "00:00:03,100",
+      "to": "00:00:03,380"
+     },
+     "offsets": {
+      "from": 3100,
+      "to": 3380
+     },
+     "id": 13,
+     "p": 0.928635,
+     "t_dtw": -1
+    },
+    {
+     "text": "[_TT_169]",
+     "timestamps": {
+      "from": "00:00:03,380",
+      "to": "00:00:03,380"
+     },
+     "offsets": {
+      "from": 3380,
+      "to": 3380
+     },
+     "id": 50534,
+     "p": 0.138059,
+     "t_dtw": -1
+    }
+   ]
+  },
+  {
+   "timestamps": {
+    "from": "00:00:04,660",
+    "to": "00:00:05,220"
+   },
+   "offsets": {
+    "from": 4660,
+    "to": 5220
+   },
+   "text": " Crafting.",
+   "tokens": [
+    {
+     "text": " C",
+     "timestamps": {
+      "from": "00:00:04,660",
+      "to": "00:00:04,660"
+     },
+     "offsets": {
+      "from": 4660,
+      "to": 4660
+     },
+     "id": 383,
+     "p": 0.875418,
+     "t_dtw": -1
+    },
+    {
+     "text": "raf",
+     "timestamps": {
+      "from": "00:00:04,660",
+      "to": "00:00:04,660"
+     },
+     "offsets": {
+      "from": 4660,
+      "to": 4660
+     },
+     "id": 10437,
+     "p": 0.999786,
+     "t_dtw": -1
+    },
+    {
+     "text": "ting",
+     "timestamps": {
+      "from": "00:00:04,660",
+      "to": "00:00:04,700"
+     },
+     "offsets": {
+      "from": 4660,
+      "to": 4700
+     },
+     "id": 783,
+     "p": 0.999725,
+     "t_dtw": -1
+    },
+    {
+     "text": ".",
+     "timestamps": {
+      "from": "00:00:04,700",
+      "to": "00:00:05,220"
+     },
+     "offsets": {
+      "from": 4700,
+      "to": 5220
+     },
+     "id": 13,
+     "p": 0.99533,
+     "t_dtw": -1
+    },
+    {
+     "text": "[_TT_261]",
+     "timestamps": {
+      "from": "00:00:05,220",
+      "to": "00:00:05,220"
+     },
+     "offsets": {
+      "from": 5220,
+      "to": 5220
+     },
+     "id": 50626,
+     "p": 0.749265,
+     "t_dtw": -1
+    }
+   ]
+  }
+ ]
+}

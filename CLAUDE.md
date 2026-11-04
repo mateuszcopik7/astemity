@@ -44,25 +44,28 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | Windows (caly panel) | zbudowany, NIEPRZETESTOWANY na Windowsie |
 | Konfiguracja (eksport/import, menu > Panel) | zbudowana 2026-09-25, sprawdzona w atrapie |
 | Podcast (kamera na mowiacej osobie) | zbudowany 2026-09-28; logika + prawdziwy ffmpeg + ptPodcastApply na atrapie; NIEPRZETESTOWANY w Premiere |
-| Klucz Groq (menu > Panel) | 2026-10-26: tylko w Astemity Test. Pole + Zapisz: `GROQ_API_KEY` w `.env` panelu (`Config.envWith`), maska `gsk_...1234`, sprawdzenie `curl GET /openai/v1/models` (200 ok, 401 zly). W Astemity Test `.env` to symlink do repo - zapis zmienia klucz w repo. Sprawdzone w atrapie, w Premiere NIESPRAWDZONE. `curlPath` przeniesiony do `CEP.curlPath` |
-| Konto pxel.pl (logowanie, blokada) | 2026-10-29: dziala. Atrapa na lokalnym API (logowanie, zly login, brak dostepu, offline 2/8 dni, wygasniecie offline, wylogowanie) i Premiere na macOS (Astemity Test: logowanie do api.pxel.pl, panel odblokowany, urzadzenie zapisane). Windows NIESPRAWDZONY. Sekcja "Konto pxel.pl" nizej |
-| Exploder (tekst na warstwy slow) | 2026-10-05: tylko w Astemity Test. Klatka PNG z alfa i podzial sprawdzone w Premiere. Rozbij (wycinanie PNG + wstawianie na os) zbudowany, w Premiere NIESPRAWDZONY. Sekcja "Exploder" nizej |
+| Klucz Groq (menu > Panel) | 2026-10-26: w budowie (`data-test-only`). Pole + Zapisz: `GROQ_API_KEY` w `.env` panelu (`Config.envWith`), maska `gsk_...1234`, sprawdzenie `curl GET /openai/v1/models` (200 ok, 401 zly). Na tym Macu panel to link do repo - zapis zmienia `.env` w repo. Sprawdzone w atrapie, w Premiere NIESPRAWDZONE. `curlPath` przeniesiony do `CEP.curlPath` |
+| Konto pxel.pl (logowanie, blokada) | 2026-10-29: dziala. Atrapa na lokalnym API (logowanie, zly login, brak dostepu, offline 2/8 dni, wygasniecie offline, wylogowanie) i Premiere na macOS (logowanie do api.pxel.pl, panel odblokowany, urzadzenie zapisane). Windows NIESPRAWDZONY. Sekcja "Konto pxel.pl" nizej |
+| Lokalna transkrypcja (Napisy, whisper.cpp) | 2026-11-02: zbudowana, w budowie (`data-test-only`). Logika + atrapa (przelacznik, wiersz modelu, Mac i Windows) sprawdzone, ta sama droga co panel na prawdziwym pliku (ffmpeg, whisper-cli, Subs.build) dziala. W Premiere NIESPRAWDZONA. Programy nie wydane - na tym Macu program i model wgrane recznie do `pr-toolkit/whisper`. Sekcja "Lokalna transkrypcja" nizej |
+| Exploder (tekst na warstwy slow) | 2026-10-05: w budowie (`data-test-only`). Klatka PNG z alfa i podzial sprawdzone w Premiere. Rozbij (wycinanie PNG + wstawianie na os) zbudowany, w Premiere NIESPRAWDZONY. Sekcja "Exploder" nizej |
 
-## Panel testowy "Astemity Test" (2026-10-05)
+## Folder roboczy i ekrany w budowie (2026-11-01)
 
-Drugi panel w Premiere do sprawdzania funkcji w budowie, obok zainstalowanego
-Astemity. `bash tools/install-test.sh` (usuniecie: `... remove`). Folder
-`extensions/pl.mateusz.astemity.test`: wlasny manifest (ID z koncowka `.test`,
-menu "Astemity Test"), reszta to symlinki do repo - zmiana kodu widoczna po
-Reload. `.git` tez symlink, wiec updater w tescie jest wylaczony. Ustawienia
-osobno: `CEP.isTest()` -> `configDir()` = `pr-toolkit-test` (wybor
-uzytkownika; na start kopia prawdziwych). Zmiana `CSXS/manifest.xml` w repo =
-uruchomic skrypt ponownie i zrestartowac Premiere.
-Ryzyko: Premiere moze dzielic jeden silnik ExtendScript miedzy panelami -
-host.jsx z testu nadpisze wtedy funkcje `pt*` zwyklego panelu do jego Reload.
+Astemity na tym Macu = symlink `extensions/pl.mateusz.prtoolkit` -> repo
+(`bash install.sh`). Zmiana kodu widoczna po Reload, zmiana
+`CSXS/manifest.xml` = restart Premiere. W folderze jest `.git`, wiec
+`CEP.isDev()` = prawda: updater wylaczony, ekrany w budowie widoczne.
+Ustawienia w zwyklym `pr-toolkit`.
+
 Ekran w budowie = karta i grupa z atrybutem `data-test-only` w index.html.
-`main.js` pokazuje je tylko w Astemity Test (`CEP.isTest()`) albo w atrapie
-z `?test` w adresie (`mock.html?test`). W zwyklym panelu i w wydaniu ukryte.
+`main.js` pokazuje je tylko przy `CEP.isDev()` albo w atrapie z `?test`
+w adresie (`mock.html?test`). W wydaniu (kopia bez `.git`) ukryte.
+
+Panel "Astemity Test" (drugi panel, `tools/install-test.sh`, ustawienia
+`pr-toolkit-test`) usuniety 2026-11-01 na prosbe uzytkownika: jeden panel.
+Kopia v0.3.10 z `extensions/` przeniesiona do Kosza
+(`pl.mateusz.prtoolkit-v0.3.10`), `subs-last.json` z testu przeniesiony
+do `pr-toolkit`. Na Windowsie i u kolegow bez zmian - tam jest kopia z wydania.
 
 ## Wyglad (2026-09-29)
 
@@ -532,6 +535,130 @@ Szczegoly: README.md, "Napisy".
     js/cep.js             mogrtDir, findMogrts
     jsx/host.jsx          ptSubsMogrt (+ ptMgt*)
     test/test-subs-mogrt.js  ptSubsMogrt na atrapie: JSON Premiere, tekst AE, tory, bledy
+
+---
+
+# Lokalna transkrypcja — whisper.cpp w Napisach (2026-11-02, w budowie)
+
+Prosba uzytkownika 2026-10-26: lokalna transkrypcja obok Groq, model
+wybrany pod jakosc i szybkosc. Napisy bez klucza Groq i bez internetu
+(po jednorazowym pobraniu modelu). Wazne przy sprzedazy na Naffy: klient
+nie musi zakladac konta w Groq.
+
+## Zmierzone, nie zalozone (2026-11-01, M2 Pro)
+
+Dwa fragmenty po 190 s polskiego Minecrafta z muzyka w tle (GIBBON
+Survival #01, jvras 100 dni hardcore). Wzorzec: Groq whisper-large-v3.
+"Roznica" = procent slow innych niz w Groq.
+
+| | Parakeet v3 (sherpa-onnx) | whisper.cpp turbo q8_0 | turbo q5_0 | Groq large-v3 |
+|---|---|---|---|---|
+| Roznica slow | 20,0% / 18,1% | 4,3% / 7,0% | 4,3% / 7,4% | wzorzec |
+| Czas na 190 s | 13-17 s (CPU) | 13-18 s (Metal), 40 s bez GPU (`-ng`, 8 watkow) | 16-19 s (Metal) | 2 s |
+| RAM | 2,0-2,5 GB, rosnie z dlugoscia | 1,2 GB, stale | 0,9 GB | - |
+| Start slowa vs Groq, mediana / p90 | 0,08 / 0,34 s | 0,07-0,11 / 0,37-0,50 s | 0,11-0,17 / 0,50 s | - |
+| Pobranie | 464 MB | 874 MB | 574 MB | - |
+
+- Parakeet psuje angielski slang z gry ("kajpa" zamiast cave'a, "neter",
+  "crea", "Protę 4") i koncowki ("mamy wioska", "zostań"). Turbo trafia
+  "nether", "creepera", "protection 4", "blazy", "itemki".
+- Turbo czasem gubi kropke - zdanie zaczyna sie mala litera.
+- DTW (`-dtw large.v3.turbo -nfa`) nie poprawia czasow wzgledem tokenow.
+- Groq tez ma wade: w jednym fragmencie zgubil polskie litery ("Id mi st
+  nie dzi Ja si nie dam nabra"). Dotyczy Napisow juz dzis.
+
+## Przebieg
+
+1. Napisy: nowy wybor "Silnik: Lokalnie / Groq", domyslnie Lokalnie. Wybor
+   modelu Groq (Dokladny / Szybki) widoczny tylko przy Groq. Jezyk dziala
+   w obu (`-l pl` dla whisper-cli).
+2. Lokalnie bez modelu: wiersz "Model lokalny: brak - Pobierz (ok. 880 MB)".
+   Pobranie curl z postepem: program whisper-cli dla tej platformy + model.
+   Plik do `.part` (`curl -C -` dociaga po przerwaniu), sprawdzenie SHA256,
+   dopiero potem zmiana nazwy albo rozpakowanie - przerwane pobieranie nie
+   zostawia polowy pliku. Pobierz zmienia sie w Anuluj.
+3. Z modelem: wiersz "Model lokalny: gotowy - Usun", Usun na dwa klikniecia
+   ("Na pewno?"), jak w Grid i Zestawach.
+4. Transkrybuj: eksport audio jak dzis (`ptSubsExportAudio`), ffmpeg do WAV
+   16 kHz mono, `whisper-cli -m model -f wav -l <jezyk> -t <watki> -ojf -pp`
+   przez `CEP.spawn` (postep w statusie, "Zrob napisy" zmienia sie w
+   Anuluj i zabija proces). JSON z
+   `-ojf` zamieniany na `{words, segments}` jak z Groq - dalej `saveLast`,
+   `place`, style i `.mogrt` bez zmian.
+
+## Integracje
+
+| Co | Skad | Rozmiar |
+|---|---|---|
+| whisper-cli macOS (arm64 + x86_64, statyczny, Metal wbudowany) | wlasny build z tagu v1.9.5 w GitHub Actions, plik `whisper-cli-macos` w astemity-releases | 16 MB (build lokalny) |
+| whisper-cli Windows x64 (Vulkan + CPU) | wlasny build z tagu v1.9.5 w GitHub Actions (`-DGGML_VULKAN=ON -DGGML_BACKEND_DL=ON`), `whisper-vulkan-win-x64.zip` w astemity-releases | do zmierzenia |
+| whisper-cli Windows x64 (tylko CPU, zapas) | `whisper-bin-x64.zip` z ggml-org/whisper.cpp `b5454` (ten sam dzien co v1.9.5), kopia w astemity-releases | 8,9 MB |
+| Model `ggml-large-v3-turbo-q8_0.bin` | Hugging Face `ggerganov/whisper.cpp`, SHA256 `317eb69c...e259a1` | 874 MB |
+
+Folder: `whisper/` w `CEP.configDir()` (`pr-toolkit`).
+
+## Decyzje i powody
+
+| Decyzja | Powod |
+|---|---|
+| whisper.cpp large-v3-turbo, nie Parakeet v3 | Test wyzej: Parakeet 18-20% innych slow, turbo 4-7%. Wybor uzytkownika 2026-11-01 po tescie (wczesniej wybrany Parakeet). |
+| q8_0, nie q5_0 | Na Metalu szybszy i dokladniejsze czasy slow. +300 MB pobrania. Wybor uzytkownika. |
+| Bez dzielenia na kawalki | Whisper sam liczy okna po 30 s, RAM stale 1,2 GB. Plan z `silencedetect` (potrzebny dla Parakeet) odpada. |
+| Czasy slow z tokenow `-ojf`, bez DTW | DTW nic nie dal w tescie. Slowo = tokeny od tokenu ze spacja na poczatku, koniec = koniec ostatniego tokenu. |
+| Kopie programow w astemity-releases, osobne wydanie `whisper-1.9.5` z `--latest=false` | macOS nie ma gotowego programu. Paczki `bNNNN` z ggml-org to pre-release, moga zniknac. Updater czyta `releases/latest` - wydanie z programem nie moze go przykryc. SHA256 kazdego pliku w kodzie. |
+| Windows: GPU przez Vulkan, wlasny build | Wybor uzytkownika 2026-11-01. Jeden program dla NVIDIA RTX, AMD i Intel, male pobranie. CUDA odrzucona: tylko NVIDIA, paczki 285-685 MB, obie starsze niz obsluga RTX 50 (CUDA 12.8). Gotowego programu z Vulkanem ggml-org nie wydaje. |
+| Windows: zapasowo CPU | Gdy wersja Vulkan nie wystartuje (brak `vulkan-1.dll`, stary sterownik), panel uruchamia oficjalny program CPU i mowi o tym w statusie. Oba programy w jednym pobraniu - male. |
+| Build programow w GitHub Actions w astemity-releases | Windows nie da sie zbudowac na tym Macu. Repo publiczne = Actions za darmo, kod whisper.cpp jest otwarty. Workflow uruchamiany recznie, tylko na slowo uzytkownika. |
+| Domyslnie Lokalnie, Groq zostaje jako przelacznik | Wybor uzytkownika. |
+| Pobranie z panelu, nie w instalatorze | Wybor uzytkownika. Zip panelu zostaje maly (~50 MB). |
+| Najpierw w budowie (`data-test-only`, widac tylko z repo) | Jak inne nowe funkcje. W wydaniu wiersz Silnik ukryty - Napisy zawsze przez Groq. |
+| Windows bez GPU: watki = rdzenie - 2 | Premiere zostaje responsywny. Przy GPU 4 watki. Zgoda uzytkownika 2026-11-02 ("rob" na plan). |
+| Rozmiary i SHA256 programow wpisane po buildzie | Pusty `sha256` w `js/whisper.js` = plik niewydany, Pobierz mowi o tym zamiast pobierac. |
+| Licencje: whisper.cpp MIT, model Whisper MIT | Sprzedaz na Naffy dozwolona. Wpis w README. |
+
+## Zakres odciety
+
+- CUDA na Windows (zamiast niej Vulkan).
+- Wybor modelu lokalnego - jeden model.
+- VAD (`--vad`, model silero 0,9 MB) - dopiero gdy pojawia sie wymyslone
+  zdania na muzyce lub ciszy. W tescie ich nie bylo.
+- Parakeet i sherpa-onnx.
+
+## Niewiadome do sprawdzenia
+
+1. Windows: czas na prawdziwym laptopie - Vulkan na RTX i sam CPU (M2 Pro
+   bez GPU: 40 s na 190 s). Czy build Vulkan sam przechodzi na CPU bez karty.
+   RTX 50 na Vulkanie. Wynik Vulkan vs CPU - ten sam tekst?
+2. macOS Intel: build x86_64, Metal na starszych GPU - czy dziala i jak szybko.
+3. whisper-cli uruchomiony z panelu CEP (Metal z procesu potomnego Premiere).
+   Poza panelem sprawdzone: build statyczny, sciezki z polskimi znakami i
+   spacjami, postep `whisper_print_progress_callback: progress =  15%`.
+4. Film 10-20 min: czas, RAM, wymyslone zdania na muzyce.
+5. Workflow `build-whisper.yml` nigdy nie uruchomiony: Vulkan SDK na
+   windows-latest, nazwy dll w zipie.
+
+## Kryterium sukcesu
+
+- Film 10 min w Premiere na macOS: napisy lokalnie bez klucza Groq,
+  tekst porownywalny z Groq, czas ponizej 1,5 min na M2 Pro.
+- Pobierz / Anuluj / Usun dzialaja, po przerwaniu nie zostaje polowa pliku.
+- Groq dziala jak przed zmiana.
+
+## Pliki
+
+    js/whisper.js           adresy, rozmiary i SHA256 per platforma, watki,
+                            argumenty whisper-cli, JSON -ojf -> {words, segments}, postep
+    js/whisper-ui.js        wiersz Model: Pobierz / Anuluj / Usun, uruchomienie
+                            whisper-cli (najpierw GPU, potem zapasowy CPU)
+    js/subs-ui.js           przelacznik Silnik, ffmpeg do WAV 16 kHz, Anuluj na "Zrob napisy"
+    js/cep.js               cpuCount, sha256File, makeExecutable
+    index.html, css         wiersze Silnik (data-test-only) i Model
+    test/test-whisper.js    logika na test/whisper-sample.json (prawdziwy wynik -ojf)
+    installer/.github/workflows/build-whisper.yml
+                            build w astemity-releases (wysyla tools/sync-releases-repo.sh):
+                            macOS universal, Windows Vulkan, kopia CPU z ggml-org,
+                            wydanie whisper-1.9.5 --latest=false. build-exe.yml
+                            pomija wydania inne niz v*.
 
 ---
 

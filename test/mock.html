@@ -87,7 +87,7 @@
       <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
     </button>
     </div>
-    <h2 class="menuGroup" data-test-only hidden>Test <span class="badge">tylko w Astemity Test</span></h2>
+    <h2 class="menuGroup" data-test-only hidden>Test <span class="badge">w budowie</span></h2>
     <div class="menuList" data-test-only hidden>
     <button class="menuCard" data-go="explode">
       <span class="menuIcon t-explode"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="10" y="9" width="4" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1"/><path d="M5.5 6V4M12 6V3M18.5 6V4M5.5 18v2M12 18v3M18.5 18v2"/></svg></span>
@@ -555,7 +555,19 @@
       <span>Jezyk</span>
       <span class="seg grow" id="suLang"></span>
     </div>
-    <div class="kv">
+    <div class="kv" id="suEngineRow" data-test-only hidden>
+      <span>Silnik</span>
+      <span class="seg grow" id="suEngine">
+        <button data-engine="local" class="on" title="Whisper na tym komputerze - bez klucza i bez internetu">Lokalnie</button><button data-engine="groq" title="Serwer Groq - szybciej, potrzebny klucz Groq">Groq</button>
+      </span>
+    </div>
+    <div class="kv" id="suLocalRow" hidden>
+      <span>Model</span>
+      <b id="suLocalState">brak</b>
+      <button id="suLocalGet" class="plain" title="Program whisper.cpp i model large-v3-turbo do folderu ustawien panelu">Pobierz</button>
+      <button id="suLocalDel" class="plain" title="Usuwa program i model lokalny z dysku" hidden>Usun</button>
+    </div>
+    <div class="kv" id="suModelRow">
       <span>Model</span>
       <span class="seg grow" id="suModel">
         <button data-model="whisper-large-v3" class="on" title="Dokladniejszy dla polskiego, 0,111 USD za godzine">Dokladny</button><button data-model="whisper-large-v3-turbo" title="Szybszy i tanszy, 0,04 USD za godzine">Szybki</button>
@@ -1217,6 +1229,8 @@
 <script src="../js/grid-ui.js"></script>
 <script src="../js/subs.js"></script>
 <script src="../js/subs-ui.js"></script>
+<script src="../js/whisper.js"></script>
+<script src="../js/whisper-ui.js"></script>
 <script src="../js/autocut.js"></script>
 <script src="../js/audio-src.js"></script>
 <script src="../js/podcast.js"></script>

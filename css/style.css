@@ -580,6 +580,7 @@ textarea.out:focus { outline: none; border-color: var(--accent-ink); }
 .kv[hidden] { display: none; }
 .kv > span:first-child { color: var(--label-2); font-size: 0.75rem; width: 4.5rem; }
 .kv > b { flex: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+#suLocalDel.confirm { color: #fff; background: var(--bad); }
 
 .seg { display: flex; padding: 2px; background: rgba(118, 118, 128, .18); border-radius: 9px; }
 .seg button {

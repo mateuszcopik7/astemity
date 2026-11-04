@@ -1,6 +1,7 @@
-/* Ekran Napisy: eksport dzwieku z sekwencji, transkrypcja w Groq,
-   zlozenie napisow (js/subs.js) i wstawienie ich na nowa sciezke.
-   Klucz API lezy w pliku .env w folderze panelu - nie w kodzie. */
+/* Ekran Napisy: eksport dzwieku z sekwencji, transkrypcja lokalnie
+   (whisper.cpp, js/whisper-ui.js) albo w Groq, zlozenie napisow
+   (js/subs.js) i wstawienie ich na nowa sciezke.
+   Klucz Groq lezy w pliku .env w folderze panelu - nie w kodzie. */
 (function () {
   'use strict';
 
@@ -14,7 +15,8 @@
             lines: 'prtoolkit.subsLines', fillers: 'prtoolkit.subsFillers',
             noPunct: 'prtoolkit.subsNoPunct', upper: 'prtoolkit.subsUpper',
             build: 'prtoolkit.subsBuild', hold: 'prtoolkit.subsHold', out: 'prtoolkit.subsOut',
-            mogrt: 'prtoolkit.subsMogrt', mogrts: 'prtoolkit.subsMogrts', fields: 'prtoolkit.subsFields' };
+            mogrt: 'prtoolkit.subsMogrt', mogrts: 'prtoolkit.subsMogrts', fields: 'prtoolkit.subsFields',
+            engine: 'prtoolkit.subsEngine' };
 
   var API = 'https://api.groq.com/openai/v1/audio/transcriptions';
   var ENV_FILE = '.env';
@@ -25,6 +27,7 @@
   var LAST_FILE = 'subs-last.json';   // ostatnia transkrypcja w CEP.configDir()
   var BATCH = 40;                     // napisow .mogrt na jedno wywolanie Premiere
   var PICK = '__pick';
+  var LOCAL_MODEL = 'whisper-large-v3-turbo q8_0 (lokalnie)';
 
   function load(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; }
@@ -40,6 +43,7 @@
     scope: load(K.scope, 'all'),
     lang: load(K.lang, 'pl'),
     model: load(K.model, Subs.MODELS[0].id),
+    engine: load(K.engine, 'local'),
     mode: load(K.mode, Subs.DEF.mode),
     lines: load(K.lines, Subs.DEF.lines),
     out: load(K.out, 'captions'),
@@ -174,6 +178,19 @@
     });
   }
 
+  // whisper-cli i tak liczy na 16 kHz mono - mniejszy plik, ten sam wynik.
+  function toWav16(wav) {
+    var bin = ExtrasUI.ffmpegPath(), out;
+    if (!bin) return Promise.reject(ExtrasUI.ffmpegHint());
+    out = wav.replace(/\.wav$/i, '') + '-16k.wav';
+    return CEP.exec(bin, ['-hide_banner', '-loglevel', 'error', '-i', wav, '-vn',
+                          '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-y', out], { timeout: 600000 }).then(function (r) {
+      if (r.error) throw r.error;
+      if (!stat(out).size) throw 'ffmpeg nie zapisal pliku ' + out;
+      return out;
+    });
+  }
+
   // ---------------------------------------------------------------
   // Groq
   // ---------------------------------------------------------------
@@ -246,7 +263,8 @@
     });
     o.scope = state.scope;
     o.lang = state.lang;
-    o.model = state.model;
+    o.engine = engine();
+    o.model = o.engine === 'local' ? LOCAL_MODEL : state.model;
     // Po walidacji pola pokazuja to, co naprawde poszlo dalej.
     el('suWords').value = o.words;
     el('suChars').value = o.chars;
@@ -303,6 +321,28 @@
     el('suAgain').disabled = on;
     el(which || 'suRun').classList.toggle('busy', on);
     if (!on) el('suAgain').classList.remove('busy');
+    el('suRun').textContent = 'Zrob napisy';
+  }
+
+  // Na czas lokalnej transkrypcji "Zrob napisy" zmienia sie w "Anuluj".
+  function cancellable() {
+    el('suRun').disabled = false;
+    el('suRun').classList.remove('busy');
+    el('suRun').textContent = 'Anuluj';
+  }
+
+  // ---------------------------------------------------------------
+  // Silnik: lokalnie albo Groq
+  // ---------------------------------------------------------------
+  // Wiersz silnika jest ekranem w budowie - w wydaniu ukryty, wtedy zawsze Groq.
+  function engine() { return el('suEngineRow').hidden ? 'groq' : state.engine; }
+
+  function showEngine() {
+    var local = engine() === 'local';
+    pick('suEngine', 'engine', state.engine);
+    el('suModelRow').hidden = local;
+    el('suLocalRow').hidden = !local;
+    if (local) WhisperUI.show();
   }
 
   // ---------------------------------------------------------------
@@ -446,7 +486,7 @@
   // Napisy do Premiere w wybranej postaci. Zwraca obietnice.
   function place(json, offset, o) {
     var built = Subs.build(json, o, offset), path;
-    if (!built.caps.length) throw 'Groq nie znalazl mowy w tym fragmencie.';
+    if (!built.caps.length) throw 'Nie znalazlem mowy w tym fragmencie.';
     if (state.out === 'mogrt') return placeMogrt(built, offset, o);
     path = srtPath(state.info.projectDir, state.info.seq, o.lang);
     writeText(path, built.srt);
@@ -500,7 +540,7 @@
           ' · ' + P(built.words, 'slowo', 'slowa', 'slow');
     if (!im.track) msg += '\nPremiere nie zrobil sciezki napisow - plik lezy w binie ' + im.bin +
                           ', przeciagnij go na timeline.';
-    if (built.kind === 'segments') msg += '\nGroq nie podal czasow slow - napisy sa dlugie jak cale zdania.';
+    if (built.kind === 'segments') msg += '\nBrak czasow slow - napisy sa dlugie jak cale zdania.';
     say(msg, im.track ? 'ok' : '');
     notes(im.notes);
     dump('Napisy', { plik: path, sciezka: im.track, jak: im.how, jezyk: o.lang, model: o.model,
@@ -509,7 +549,7 @@
 
   function run() {
     if (state.busy) return;
-    var o, wav = null, opus = null, offset = 0;
+    var o, wav = null, opus = null, small = null, offset = 0;
     notes([]);
     setBusy(true);
     say('Sprawdzam sekwencje...');
@@ -524,7 +564,9 @@
       showInfo();
       if (!info.projectDir && state.out === 'captions') throw 'Zapisz projekt - plik SRT ma lezec obok pliku .prproj.';
       if (!info.hasInOut) o.scope = 'all';   // wybor zostaje, ale bez znacznikow idzie calosc
-      apiKey();                       // niech zabraknie klucza teraz, nie po eksporcie
+      // Niech zabraknie klucza albo modelu teraz, nie po eksporcie.
+      if (o.engine === 'local' && !WhisperUI.ready()) throw 'Brak modelu lokalnego - kliknij Pobierz przy "Model" albo wybierz Groq.';
+      if (o.engine === 'groq') apiKey();
       say('Eksportuje dzwiek z Premiere...');
       return CEP.call('ptSubsExportAudio(' + (o.scope === 'inout') + ')');
     }).then(function (ex) {
@@ -534,17 +576,26 @@
       dump('Eksport', ex);
       return waitFile(wav, function (s) { say('Eksportuje dzwiek... ' + s + ' s'); });
     }).then(function () {
-      say('Przerabiam dzwiek na Opus...');
-      return toOpus(wav);
-    }).then(function (op) {
-      var mb = op.size / 1048576;
-      opus = op.path;
-      if (mb > LIMIT_MB) {
-        throw 'Nagranie wazy ' + mb.toFixed(1) + ' MB, a Groq przyjmuje 25 MB. ' +
-              'Ustaw In/Out na krotszy fragment.';
+      if (o.engine === 'local') {
+        say('Przygotowuje dzwiek...');
+        return toWav16(wav).then(function (w) {
+          small = w;
+          cancellable();
+          say('Transkrypcja lokalna: start...');
+          return WhisperUI.transcribe(w, o.lang, w.replace(/\.wav$/i, ''));
+        }).then(function (json) { setBusy(true); return json; });
       }
-      say('Wysylam do Groq (' + mb.toFixed(1) + ' MB) - to potrwa...');
-      return transcribe(opus, o, apiKey());
+      say('Przerabiam dzwiek na Opus...');
+      return toOpus(wav).then(function (op) {
+        var mb = op.size / 1048576;
+        opus = op.path;
+        if (mb > LIMIT_MB) {
+          throw 'Nagranie wazy ' + mb.toFixed(1) + ' MB, a Groq przyjmuje 25 MB. ' +
+                'Ustaw In/Out na krotszy fragment.';
+        }
+        say('Wysylam do Groq (' + mb.toFixed(1) + ' MB) - to potrwa...');
+        return transcribe(opus, o, apiKey());
+      });
     }).then(function (json) {
       saveLast(json, offset, o);
       return place(json, offset, o);
@@ -553,6 +604,7 @@
     }).then(function () {
       if (wav) removeFile(wav);
       if (opus) removeFile(opus);
+      if (small) removeFile(small);
       setBusy(false);
     });
   }
@@ -603,6 +655,7 @@
   pick('suScope', 'scope', state.scope);
   pick('suLang', 'lang', state.lang);
   pick('suModel', 'model', state.model);
+  pick('suEngine', 'engine', state.engine);
   pick('suMode', 'mode', state.mode);
   pick('suLines', 'lines', state.lines);
   showMode();
@@ -626,6 +679,7 @@
   segment(el('suScope'), function (b) { setScope(b.dataset.scope); });
   segment(el('suLang'), function (b) { state.lang = b.dataset.lang; store(K.lang, state.lang); });
   segment(el('suModel'), function (b) { state.model = b.dataset.model; store(K.model, state.model); });
+  segment(el('suEngine'), function (b) { state.engine = b.dataset.engine; store(K.engine, state.engine); showEngine(); });
   segment(el('suMode'), function (b) {
     state.mode = b.dataset.mode;
     store(K.mode, state.mode);
@@ -638,7 +692,10 @@
     markStyle();
   });
 
-  el('suRun').onclick = run;
+  el('suRun').onclick = function () {
+    if (!state.busy) { run(); return; }
+    if (WhisperUI.busy()) { WhisperUI.cancel(); say('Przerywam...'); }
+  };
   el('suAgain').onclick = again;
 
   ExtrasUI.onReturn('subs', function () {
@@ -648,6 +705,7 @@
 
   document.addEventListener('pt:screen', function (e) {
     if (e.detail !== 'subs' || state.busy) return;
+    showEngine();
     CEP.call('ptSubsInfo()').then(function (r) {
       if (!r.ok) { state.info = null; showInfo(); say(r.error, 'err'); return; }
       state.info = r;
