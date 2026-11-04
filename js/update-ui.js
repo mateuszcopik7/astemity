@@ -199,7 +199,7 @@
   if (!CEP.available()) return;
   // Ten Mac: panel podlinkowany do folderu roboczego. Aktualizacja
   // nadpisalaby kod w trakcie pracy - zero zapytan do GitHuba.
-  state.dev = CEP.fileExists(ext() + '/.git');
+  state.dev = CEP.isDev();
   if (state.dev) {
     el('upCheck').disabled = true;
     say('Folder roboczy (.git) - aktualizacje wylaczone', '');

@@ -1,7 +1,7 @@
 /* Menu > Panel: eksport i import konfiguracji (js/config.js).
    Eksport zapisuje jeden plik .json, import dopisuje zestawy i presety,
    nadpisuje ustawienia ekranow i przed zmiana robi kopie obecnego stanu.
-   Tu tez karta klucza Groq (na razie tylko w Astemity Test). */
+   Tu tez karta klucza Groq (na razie tylko z folderu roboczego). */
 (function () {
   'use strict';
 
