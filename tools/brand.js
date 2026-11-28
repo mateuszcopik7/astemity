@@ -161,7 +161,106 @@ function banner(tagline, chips, H = 420) {
   return svg(W, H, body, defs);
 }
 
+// --- karty opinii ---------------------------------------------------------
+// Osobny plik na karte (README uklada je w tabeli). Karta wjezdza od dolu,
+// potem gwiazdki zapalaja sie po kolei. delay = przesuniecie calej karty,
+// zeby trzy pliki na stronie ruszaly jedna po drugiej.
+const REVIEWS = [
+  { name: 'Dawid', stars: 5,
+    pl: 'Świetne narzędzie. Jak ktoś ogarnia montaż, to jest w stanie zaoszczędzić wiele godzin pracy.',
+    en: 'Great tool. If you know your way around editing, it can save you many hours of work.' },
+  { name: 'Mateusz', stars: 5,
+    pl: 'Goated. Auto-cut to jedno z najlepszych narzędzi, a easing zastępuje graph w Premiere Pro i jest 20x lepszy.',
+    en: 'Goated. Auto-cut is one of the best tools, and the easing editor replaces the graph in Premiere Pro and is 20x better.' },
+  { name: 'Piotrek', stars: 4,
+    pl: "Świetne, czekam na update'y.",
+    en: 'Great, waiting for the updates.' },
+];
+const RW = 400, RPAD = 30, QSIZE = 19, QLINE = 29;
+
+function wrap(fonts, str, size, max) {
+  const lines = [];
+  let cur = '';
+  for (const w of str.split(' ')) {
+    const next = cur ? cur + ' ' + w : w;
+    if (cur && text(fonts, next, 0, 0, size).width > max) {
+      // Polska typografia: jednoliterowe "i", "z", "w" nie zostaja na koncu wiersza.
+      const m = cur.match(/^(.*) (\S)$/);
+      if (m) { lines.push(m[1]); cur = m[2] + ' ' + w; } else { lines.push(cur); cur = w; }
+    } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function starPath(cx, cy, R) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? R * 0.48 : R;
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    pts.push((cx + r * Math.cos(a)).toFixed(2) + ' ' + (cy + r * Math.sin(a)).toFixed(2));
+  }
+  return 'M' + pts.join('L') + 'Z';
+}
+
+function reviewCard(r, quote, H, delay) {
+  const lines = wrap(med, quote, QSIZE, RW - RPAD * 2);
+  const d = (s) => (delay + s).toFixed(2) + 's';
+  const stars = [0, 1, 2, 3, 4].map((j) => {
+    const on = j < r.stars;
+    const p = starPath(RPAD + 13 + j * 32, 46, 13);
+    return on
+      ? `<path class="star" style="animation-delay:${d(0.55 + j * 0.12)}" d="${p}" fill="${YELLOW}" stroke="${YELLOW}" stroke-width="3" stroke-linejoin="round"/>`
+      : `<path class="fade" style="animation-delay:${d(0.55 + j * 0.12)}" d="${p}" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".14" stroke-width="3" stroke-linejoin="round"/>`;
+  }).join('\n  ');
+  const quoteD = lines.map((l, i) => text(med, l, RPAD, 106 + i * QLINE, QSIZE).d).join('');
+  const nameY = H - 38;
+  const initial = text(bold, r.name[0], 0, 0, 20);
+  const initialD = text(bold, r.name[0], RPAD + 20 - initial.width / 2, nameY + 7, 20).d;
+  const nameD = text(semi, r.name, RPAD + 54, nameY + 7, 19).d;
+  const big = text(bold, '”', 0, 0, 150);
+  const bigD = text(bold, '”', RW - RPAD - big.width + 6, 132, 150).d;
+
+  const defs = `<defs>
+  <radialGradient id="g" cx="15%" cy="0%" r="90%"><stop offset="0" stop-color="${YELLOW}" stop-opacity=".16"/><stop offset="1" stop-color="${YELLOW}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="av" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffb4d"/><stop offset="1" stop-color="#f2e600"/></linearGradient>
+  <style>
+    .card { opacity: 0; animation: rise .7s cubic-bezier(.22,1,.36,1) ${d(0)} forwards; }
+    .star { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .45s cubic-bezier(.34,1.56,.64,1) forwards; }
+    .fade { opacity: 0; animation: fade .5s ease-out forwards; }
+    @keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+    @keyframes pop { from { opacity: 0; transform: scale(.2) rotate(-40deg); } to { opacity: 1; transform: none; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .card,.star,.fade { animation: none; opacity: 1; } }
+  </style></defs>`;
+
+  const body = `<g class="card">
+  <rect x="1" y="1" width="${RW - 2}" height="${H - 2}" rx="22" fill="${INK}"/>
+  <rect x="1" y="1" width="${RW - 2}" height="${H - 2}" rx="22" fill="url(#g)"/>
+  <rect x="1.5" y="1.5" width="${RW - 3}" height="${H - 3}" rx="21.5" stroke="#fff" stroke-opacity=".1"/>
+  <path d="${bigD}" fill="${YELLOW}" fill-opacity=".14"/>
+  ${stars}
+  <path class="fade" style="animation-delay:${d(0.35)}" d="${quoteD}" fill="#f5f5f7" fill-opacity=".9"/>
+  <line x1="${RPAD}" y1="${nameY - 34}" x2="${RW - RPAD}" y2="${nameY - 34}" stroke="#fff" stroke-opacity=".08"/>
+  <circle cx="${RPAD + 20}" cy="${nameY}" r="20" fill="url(#av)"/>
+  <path d="${initialD}" fill="${INK}"/>
+  <path d="${nameD}" fill="#fff"/>
+  </g>`;
+  return svg(RW, H, body, defs);
+}
+
+// Wspolna wysokosc kart w jezyku - rowne w tabeli README.
+function reviewFiles(lang) {
+  const maxLines = Math.max(...REVIEWS.map((r) => wrap(med, r[lang], QSIZE, RW - RPAD * 2).length));
+  const H = 106 + (maxLines - 1) * QLINE + 118;
+  const out = {};
+  REVIEWS.forEach((r, i) => { out[`reviews/${lang}-${i + 1}.svg`] = reviewCard(r, r[lang], H, i * 0.25); });
+  return out;
+}
+
 const files = {
+  ...reviewFiles('pl'),
+  ...reviewFiles('en'),
   'mark.svg': markDark,
   'mark-light.svg': markLight,
   'icon.svg': icon,
@@ -176,7 +275,7 @@ const files = {
     ['Easing', 'Auto captions', 'Auto-cut', 'Podcast', 'Grid', 'Effect sets', 'YouTube', 'Emoji']),
 };
 
-fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(path.join(OUT, "reviews"), { recursive: true });
 for (const [name, body] of Object.entries(files)) {
   fs.writeFileSync(path.join(OUT, name), body);
   console.log(name, (body.length / 1024).toFixed(1) + ' KB');

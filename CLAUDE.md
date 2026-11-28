@@ -1212,6 +1212,7 @@ Prosba uzytkownika: efektowne README na GitHubie i nowe logo, takze w panelu.
 | Ekrany w budowie w sekcji "Wkrotce" | Wybor uzytkownika: lokalna transkrypcja, Exploder, Szkice. |
 | Bez CTA do zakupu | Wybor uzytkownika. Tylko informacja o koncie pxel.pl. |
 | Zip wydania bez `docs/`, `.github/`, `README.en.md` | Grafiki i dokumentacja nie sa potrzebne panelowi. |
+| Sekcja "Wybrane opinie" jako karty SVG (`.github/assets/reviews/{pl,en}-N.svg`, `REVIEWS` w `tools/brand.js`) | Wybor uzytkownika: trzy osobne SVG w tabeli, karty wjezdzaja i gwiazdki sie zapalaja, tekst opinii tylko w `alt`. Opinie od uzytkownika; Piotrek zlagodzony ("Zajebiste" -> "Swietne"). Nowa opinia = wpis w `REVIEWS`, `node tools/brand.js`, komorka w 4 README. |
 
 ## Odswiezenie wygladu i polskie znaki (2026-11-28)
 

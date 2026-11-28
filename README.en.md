@@ -114,33 +114,9 @@ A file from Finder or a screenshot from the clipboard lands on the timeline at t
 
 <table>
 <tr>
-<td width="33%" valign="top">
-
-<b>★★★★★</b>
-
-"Great tool. If you know your way around editing, it can save you many hours of work."
-
-— <b>Dawid</b>
-
-</td>
-<td width="33%" valign="top">
-
-<b>★★★★★</b>
-
-"Goated. Auto-cut is one of the best tools, and the easing editor replaces the graph in Premiere Pro and is 20x better."
-
-— <b>Mateusz</b>
-
-</td>
-<td width="33%" valign="top">
-
-<b>★★★★</b>☆
-
-"Great, waiting for the updates."
-
-— <b>Piotrek</b>
-
-</td>
+<td width="33%"><img src=".github/assets/reviews/en-1.svg" alt="5/5 – Dawid: &quot;Great tool. If you know your way around editing, it can save you many hours of work.&quot;" width="100%"></td>
+<td width="33%"><img src=".github/assets/reviews/en-2.svg" alt="5/5 – Mateusz: &quot;Goated. Auto-cut is one of the best tools, and the easing editor replaces the graph in Premiere Pro and is 20x better.&quot;" width="100%"></td>
+<td width="33%"><img src=".github/assets/reviews/en-3.svg" alt="4/5 – Piotrek: &quot;Great, waiting for the updates.&quot;" width="100%"></td>
 </tr>
 </table>
 

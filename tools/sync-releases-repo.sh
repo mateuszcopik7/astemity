@@ -27,6 +27,8 @@ cp "$ROOT/installer/README-publiczne.en.md" README.en.md
 # Grafiki README (bez zrzutow pojedynczych ekranow - publiczne README ich nie uzywa).
 mkdir -p .github/assets
 cp "$ROOT"/.github/assets/{banner.svg,banner-en.svg,mark.svg,showcase.png,easing.gif,icon.png,social.png} .github/assets/
+mkdir -p .github/assets/reviews
+cp "$ROOT"/.github/assets/reviews/*.svg .github/assets/reviews/
 cp "$ROOT/installer/astemity.iss" installer/astemity.iss
 cp "$ROOT/installer/.github/workflows/build-exe.yml" .github/workflows/build-exe.yml
 cp "$ROOT/installer/.github/workflows/build-whisper.yml" .github/workflows/build-whisper.yml
