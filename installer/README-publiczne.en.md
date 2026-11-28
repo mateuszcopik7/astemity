@@ -12,7 +12,7 @@
 
 <img src="https://img.shields.io/badge/Premiere_Pro-22%2B-0b0b0d?style=flat-square&labelColor=0b0b0d&color=9999ff&logo=adobepremierepro&logoColor=9999ff" alt="Premiere Pro 22+">
 <img src="https://img.shields.io/badge/macOS_%C2%B7_Windows-0b0b0d?style=flat-square&labelColor=0b0b0d&color=2b2b30" alt="macOS and Windows">
-<img src="https://img.shields.io/github/downloads/mateuszcopik7/astemity-releases/total?style=flat-square&label=downloads&labelColor=0b0b0d&color=2b2b30" alt="Downloads">
+<img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmateuszcopik7%2Fastemity-releases%2Fbadges%2Fdownloads.json&style=flat-square&label=downloads&labelColor=0b0b0d&color=2b2b30" alt="Downloads">
 
 <br><br>
 

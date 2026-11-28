@@ -1260,3 +1260,11 @@ zmergowanych w cudzych repo w 12 mies.; 20+ zewnetrznych kontrybutorow
 w 12 mies.; OpenSSF criticality >= 0.4. Furtka: "apply anyway" z opisem.
 Astemity na 2026-11-28: 0 gwiazdek, 60 pobran wydan, 0 zewnetrznych PR -
 zaden prog niespelniony, zostaje tylko furtka.
+
+Odznaka pobran (2026-11-28): workflow `downloads-badge.yml` w astemity-releases
+(zrodlo `installer/.github/workflows/`) co godzine liczy pobrania plikow z wydan
+`v*` + `OFFLINE: 64` (kopie rozdane poza GitHubem, liczba od uzytkownika) i
+zapisuje `downloads.json` na galezi `badges` (jeden commit, push -f). Odznaka
+w README publicznym: shields.io/endpoint. Wydania `whisper-*` nie licza sie.
+Nowe kopie poza GitHubem = zmiana `OFFLINE` w workflow + sync.
+Wysylka workflow wymaga zakresu `workflow` w tokenie gh.

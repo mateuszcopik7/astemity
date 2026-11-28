@@ -1,0 +1,48 @@
+# Liczy pobrania do odznaki w README: pliki z wydan panelu (tagi v*)
+# plus kopie rozdane poza GitHubem (OFFLINE).
+#
+# Powod: odznaka shields "github/downloads" nie umie dodac stalej liczby.
+# Wynik idzie do downloads.json na osobnej galezi "badges" (jeden commit,
+# nadpisywany), zeby nie smiecic historii main. Odznaka czyta go przez
+# shields.io/endpoint.
+name: Odznaka pobran
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Kopie wyslane ludziom bezposrednio, nie przez GitHub (stan 2026-11-28).
+  OFFLINE: 64
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Policz pobrania
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Tylko wydania panelu - wydania whisper-* to programy dla Napisow,
+          # pobierane przez tych samych ludzi.
+          GITHUB=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            -q '.[] | select(.tag_name | startswith("v")) | .assets[].download_count' \
+            | awk '{s+=$1} END {print s+0}')
+          TOTAL=$((GITHUB + OFFLINE))
+          echo "GitHub: $GITHUB, poza GitHubem: $OFFLINE, razem: $TOTAL"
+          mkdir out
+          printf '{"schemaVersion":1,"label":"downloads","message":"%s","color":"2b2b30","cacheSeconds":3600}\n' "$TOTAL" > out/downloads.json
+
+      - name: Zapisz na galezi badges
+        run: |
+          cd out
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads.json
+          git commit -q -m "Odznaka pobran"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" badges

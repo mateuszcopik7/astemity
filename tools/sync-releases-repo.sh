@@ -32,6 +32,7 @@ cp "$ROOT"/.github/assets/reviews/*.svg .github/assets/reviews/
 cp "$ROOT/installer/astemity.iss" installer/astemity.iss
 cp "$ROOT/installer/.github/workflows/build-exe.yml" .github/workflows/build-exe.yml
 cp "$ROOT/installer/.github/workflows/build-whisper.yml" .github/workflows/build-whisper.yml
+cp "$ROOT/installer/.github/workflows/downloads-badge.yml" .github/workflows/downloads-badge.yml
 
 if [ -z "$(git status --porcelain)" ]; then
   echo "Nic sie nie zmienilo."
