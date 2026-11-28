@@ -1246,3 +1246,16 @@ Cel: zgloszenie do programu Claude dla projektow open source.
 | Blokada konta pxel.pl usunieta w calosci | Wybor uzytkownika ("zdejmijmy wszystkie zabezpieczenia"). W menu > Panel karta "Darmowy i open source" z linkiem do repo (`data-url` -> `CEP.openUrl`). Serwer `api.pxel.pl` nietkniety. |
 | Wydania dalej w `astemity-releases` | Wybor uzytkownika. Obecne instalacje szukaja aktualizacji tam. |
 
+
+Wydanie v0.5.0 (2026-11-28): pierwsze bez blokady konta. Zip, DMG i .exe
+w `astemity-releases`. Instalacje 0.4.x z aktywnym dostepem aktualizuja sie
+paskiem; bez dostepu - ponowna instalacja z instalatora (blokada zaslania pasek).
+
+Program Claude for OSS (claude.com/contact-sales/claude-for-oss, sprawdzone
+2026-11-28): 6 miesiecy Claude Ultra. Progi (wystarczy jeden): 500+ zaleznych
+repo / 100+ zaleznych paczek / 200 000+ pobran miesiecznie w rejestrze;
+committer w projekcie fundacji (CPython, Node, Apache itd.); 100+ PR
+zmergowanych w cudzych repo w 12 mies.; 20+ zewnetrznych kontrybutorow
+w 12 mies.; OpenSSF criticality >= 0.4. Furtka: "apply anyway" z opisem.
+Astemity na 2026-11-28: 0 gwiazdek, 60 pobran wydan, 0 zewnetrznych PR -
+zaden prog niespelniony, zostaje tylko furtka.
