@@ -166,7 +166,7 @@ Brand assets (logo, banner, icon) come from `tools/brand.js`, PNGs from `tools/b
 
 ## License
 
-Code: [MIT](LICENSE). Exceptions: emoji images in `assets/emoji/` belong to Apple and are not MIT-licensed, the Poppins font is OFL. Details in [LICENSE](LICENSE).
+Code: [MIT](LICENSE). Exceptions: emoji images in `assets/emoji/` belong to Apple and are not MIT-licensed, the Poppins font is OFL. Details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Open source inside
 

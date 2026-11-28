@@ -1241,7 +1241,7 @@ Cel: zgloszenie do programu Claude dla projektow open source.
 | Decyzja | Powod |
 |---|---|
 | Repo `astemity` publiczne z cala historia | Wybor uzytkownika. Historia pokazuje prace. Audyt przed publikacja: brak sekretow (w testach tylko atrapy tokenow), jeden commit z prywatnym gmailem w podpisie autora - zaakceptowane. |
-| Licencja MIT, wyjatki w `LICENSE` | Wybor uzytkownika. Emoji Apple i Poppins (OFL) wylaczone z MIT. |
+| Licencja MIT w `LICENSE` (czysty tekst - GitHub rozpoznaje MIT), wyjatki w `THIRD_PARTY_NOTICES.md` | Wybor uzytkownika. Emoji Apple i Poppins (OFL) wylaczone z MIT. |
 | Emoji Apple zostaja w repo | Wybor uzytkownika mimo ryzyka: obrazki naleza do Apple, mozliwe zadanie usuniecia (DMCA). Zapas: Noto Emoji (Apache-2.0) - podmiana paczki PNG, ekran bez zmian. |
 | Blokada konta pxel.pl usunieta w calosci | Wybor uzytkownika ("zdejmijmy wszystkie zabezpieczenia"). W menu > Panel karta "Darmowy i open source" z linkiem do repo (`data-url` -> `CEP.openUrl`). Serwer `api.pxel.pl` nietkniety. |
 | Wydania dalej w `astemity-releases` | Wybor uzytkownika. Obecne instalacje szukaja aktualizacji tam. |

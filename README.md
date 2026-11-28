@@ -164,7 +164,7 @@ Grafiki marki (logo, baner, ikona) generuje `tools/brand.js`, PNG robi `tools/br
 
 ## Licencja
 
-Kod: [MIT](LICENSE). Wyjątki: obrazki emoji w `assets/emoji/` należą do Apple i nie są objęte MIT, czcionka Poppins ma licencję OFL. Szczegóły w [LICENSE](LICENSE).
+Kod: [MIT](LICENSE). Wyjątki: obrazki emoji w `assets/emoji/` należą do Apple i nie są objęte MIT, czcionka Poppins ma licencję OFL. Szczegóły w [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Open source w środku
 
