@@ -1,6 +1,6 @@
 #!/bin/bash
 # Wysyla zawartosc publicznego repo z wydaniami (instrukcja, skrypt Inno
-# Setup, workflow budujacy .exe i whisper-cli). Zrodlo: installer/ w tym repo.
+# Setup, workflow budujacy .exe i whisper-cli, grafiki README). Zrodlo: installer/ w tym repo.
 #   tools/sync-releases-repo.sh
 # Uruchamiaj po zmianie czegokolwiek w installer/. Wydania robi release.sh.
 set -euo pipefail
@@ -23,6 +23,10 @@ git rev-parse --verify HEAD >/dev/null 2>&1 || git checkout -q -b main
 
 mkdir -p installer .github/workflows
 cp "$ROOT/installer/README-publiczne.md" README.md
+cp "$ROOT/installer/README-publiczne.en.md" README.en.md
+# Grafiki README (bez zrzutow pojedynczych ekranow - publiczne README ich nie uzywa).
+mkdir -p .github/assets
+cp "$ROOT"/.github/assets/{banner.svg,banner-en.svg,mark.svg,showcase.png,easing.gif,icon.png,social.png} .github/assets/
 cp "$ROOT/installer/astemity.iss" installer/astemity.iss
 cp "$ROOT/installer/.github/workflows/build-exe.yml" .github/workflows/build-exe.yml
 cp "$ROOT/installer/.github/workflows/build-whisper.yml" .github/workflows/build-whisper.yml

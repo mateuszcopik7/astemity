@@ -53,7 +53,8 @@ trap 'rm -rf "$TMP"' EXIT
 # Z tagu, nie z folderu: tylko pliki z repo, nigdy .env ani smieci.
 git archive --format=tar --prefix="$NAME/" "v$V" | tar -x -C "$TMP"
 rm -rf "$TMP/$NAME/test" "$TMP/$NAME/tools" "$TMP/$NAME/installer" \
-       "$TMP/$NAME/CLAUDE.md" "$TMP/$NAME/.gitignore"
+       "$TMP/$NAME/CLAUDE.md" "$TMP/$NAME/.gitignore" \
+       "$TMP/$NAME/docs" "$TMP/$NAME/.github" "$TMP/$NAME/README.en.md"
 [ -f "$TMP/$NAME/CSXS/manifest.xml" ] || die "paczka bez manifestu"
 [ ! -e "$TMP/$NAME/.env" ] || die ".env w paczce"
 (cd "$TMP" && zip -qr -X "$NAME.zip" "$NAME")

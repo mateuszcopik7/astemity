@@ -1,6 +1,6 @@
 /* Ekrany narzedzi dodatkowych: Rozdzialy, Beaty, Eksport shortow, SFX.
    Szkice: odczyt i analiza dzialaja, kroki czekajace na decyzje sa
-   wylaczone i opisane w README (sekcja "Szkice"). */
+   wylaczone i opisane w docs/TECHNICZNE.md (sekcja "Szkice"). */
 (function (root) {
   'use strict';
 

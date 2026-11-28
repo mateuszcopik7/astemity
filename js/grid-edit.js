@@ -2,7 +2,7 @@
    skalowanie za narozniki, przesuwanie kadru, zamiana miejsc.
 
    Premiere oddaje ruch myszy przy wcisnietym przycisku z opoznieniem
-   0.5-1.6 s (README, edytor krzywej), wiec kazdy gest dziala tez bez
+   0.5-1.6 s (docs/TECHNICZNE.md, edytor krzywej), wiec kazdy gest dziala tez bez
    trzymania przycisku: klik podnosi, pole jedzie za kursorem, drugi klik
    upuszcza. Zwykle przeciaganie tez dziala. Esc cofa gest, Alt wylacza
    przyciaganie, Shift przy kadrowaniu trzyma proporcje.

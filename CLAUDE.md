@@ -13,7 +13,7 @@ co widac: menu Premiere, instalatory, zip, folder `AstemityImports`, repo
 folder ustawien `pr-toolkit` w `CEP.configDir()`. Ich zmiana = nowe rozszerzenie
 dla Premiere i utrata zestawow, presetow i ustawien. Nie ruszac bez migracji.
 
-Szczegoly techniczne kazdego ekranu i decyzje juz podjete: `README.md`.
+Szczegoly techniczne kazdego ekranu i decyzje juz podjete: `docs/TECHNICZNE.md`.
 Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 
 ## Zasady
@@ -79,7 +79,7 @@ przezroczyste (`--surface`), paski przyklejone z rozmyciem (`--bar-bg`,
 Start panelu: JS ok. 0,1 s - nie wymagal zmian.
 2026-09-30: bez napisu pod logo. Edytor krzywej (Easing): klik-przesun-klik
 jako glowny gest (Premiere opoznia ruch z wcisnietym przyciskiem), rysowanie
-raz na klatke, Retina, wygladzanie widocznego uchwytu, Esc cofa. README,
+raz na klatke, Retina, wygladzanie widocznego uchwytu, Esc cofa. docs/TECHNICZNE.md,
 "Edytor krzywej".
 
 ## Audyt wszystkich ekranow (2026-09-18)
@@ -345,7 +345,7 @@ Bez kluczy API, bez kont, bez kosztow.
 Ustalenia z wywiadu 2026-09-17. Zbudowane tego samego dnia.
 Logika i ekran sprawdzone (36 testow + przeklikane w atrapie na obu
 systemach). Krok 6 - samo ciecie w Premiere - czeka na test na zywym
-programie. Szczegoly dzialania: README.md, sekcja "Auto-cut".
+programie. Szczegoly dzialania: docs/TECHNICZNE.md, sekcja "Auto-cut".
 
 ## Cel
 
@@ -466,7 +466,7 @@ udawane wyjscie ffmpeg, liczba torow i wynik ciecia.
 Prosba uzytkownika 2026-09-28: 2 osoby, kazda na swoim torze audio; panel
 ma przypisac tor audio do toru wideo (kamery), pociac oba tory wideo
 w tych samych miejscach i wylaczyc widocznosc (Enable) kamery osoby,
-ktora w danym miejscu nie mowi. Szczegoly dzialania: README.md, "Podcast".
+ktora w danym miejscu nie mowi. Szczegoly dzialania: docs/TECHNICZNE.md, "Podcast".
 
 ## Decyzje i powody
 
@@ -504,7 +504,7 @@ Prosba uzytkownika 2026-09-28: "presety z napisami, automatyczne dodawanie
 napisow" jak w darmowych produktach ZickFX (zickfx.com). Strona zablokowana
 w srodowisku budowy - zrobione na wzor znanych paczek "animated captions"
 (TikTok/Hormozi: jedno-trzy slowa, wielkie litery, animacja w szablonie).
-Szczegoly: README.md, "Napisy".
+Szczegoly: docs/TECHNICZNE.md, "Napisy".
 
 ## Decyzje i powody
 
@@ -1184,3 +1184,26 @@ go uzywa, loguje sie kontem z pxel.pl, a dostep nadaje wlasciciel w
 Wydanie z tym kodem zablokuje panel kazdemu bez konta z dostepem. Przed
 `release.sh`: koledzy zakladaja konta, wlasciciel nadaje dostep w /admin.
 Test w Premiere na tym Macu zrobiony (2026-10-29), Windows jeszcze nie.
+
+---
+
+# Marka i README (2026-11-28)
+
+Prosba uzytkownika: efektowne README na GitHubie i nowe logo, takze w panelu.
+
+| Decyzja | Powod |
+|---|---|
+| Znak: litera A z dwoch krzywych ease-in-out, poprzeczka to keyframe (romb) z uchwytami | Wybor uzytkownika (kierunek "krzywa easingu"). Nawiazuje do pierwszego narzedzia panelu. |
+| Napisy w SVG zamienione na krzywe, czcionka Poppins 700 (OFL) | SVG na GitHubie nie laduje czcionek. SF Pro odrzucone - licencja Apple nie pozwala na logo. |
+| Grafiki z kodu: `tools/brand.js` (SVG), `tools/brand-png.sh` (PNG przez Chrome bez okna) | Jedno miejsce prawdy, zmiana koloru czy hasla = jedno uruchomienie. Zaleznosci (opentype.js, @fontsource/poppins) w folderze tymczasowym, nie w repo. |
+| `LOGO.png` panelu = `logo-panel.svg` w skali 2x (1340x332) | Wybor uzytkownika: nowe logo tez w panelu. Proporcja 4:1 zamiast 3:1 - CSS `.logo` bez zmian. |
+| README w obu repo, PL + EN (`README.md`, `README.en.md`) | Wybor uzytkownika. Prywatne: wizytowka + sekcja dla dewelopera. Publiczne (`installer/README-publiczne*.md`): wizytowka + instalacja. |
+| Stary README (dokumentacja techniczna) -> `docs/TECHNICZNE.md` | Tresc bez zmian, odnosniki w tym pliku i komentarzach js poprawione. |
+| Zrzuty ekranow z atrapy (`test/mock.html`), blokada konta ukryta na czas zrzutu | Wybor uzytkownika. Zrzuty i GIF w `.github/assets/`, pojedyncze ekrany w `screens/`. Po zmianie wygladu panelu trzeba je zrobic ponownie. |
+| Ekrany NIEPRZETESTOWANE w Premiere oznaczone w README jako beta | Uczciwie wobec odbiorcow: Grid, Podcast, YouTube, Zestawy. |
+| Ekrany w budowie w sekcji "Wkrotce" | Wybor uzytkownika: lokalna transkrypcja, Exploder, Szkice. |
+| Bez CTA do zakupu | Wybor uzytkownika. Tylko informacja o koncie pxel.pl. |
+| Zip wydania bez `docs/`, `.github/`, `README.en.md` | Grafiki i dokumentacja nie sa potrzebne panelowi. |
+
+Social preview (`.github/assets/social.png`, 1280x640) ustawia sie recznie:
+GitHub > repo > Settings > General > Social preview. API tego nie obsluguje.

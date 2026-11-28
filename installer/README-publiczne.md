@@ -1,69 +1,167 @@
-# Astemity
+<div align="center">
 
-Panel do Adobe Premiere Pro: easing keyframe'ow, wklejanie, emoji, grid,
-napisy z mowy, auto-cut, zestawy efektow, pobieranie z YouTube.
+<img src=".github/assets/banner.svg" alt="Astemity - narzędzia do montażu w Premiere Pro" width="100%">
 
-W tym repozytorium sa **tylko gotowe wydania**. Kod panelu jest prywatny.
+<br>
+
+**Polski** · [English](README.en.md)
+
+<br>
+
+<a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/mateuszcopik7/astemity-releases?style=for-the-badge&label=Pobierz&labelColor=0b0b0d&color=fff700" alt="Pobierz najnowszą wersję"></a>
+
+<img src="https://img.shields.io/badge/Premiere_Pro-22%2B-0b0b0d?style=flat-square&labelColor=0b0b0d&color=9999ff&logo=adobepremierepro&logoColor=9999ff" alt="Premiere Pro 22+">
+<img src="https://img.shields.io/badge/macOS_%C2%B7_Windows-0b0b0d?style=flat-square&labelColor=0b0b0d&color=2b2b30" alt="macOS i Windows">
+<img src="https://img.shields.io/github/downloads/mateuszcopik7/astemity-releases/total?style=flat-square&label=pobrania&labelColor=0b0b0d&color=2b2b30" alt="Pobrania">
+
+<br><br>
+
+**Panel do Adobe Premiere Pro, który robi za Ciebie nudną część montażu.**<br>
+Easing keyframe'ów, napisy z mowy, wycinanie ciszy, kamera na mówiącej osobie,<br>
+emoji, siatki, zestawy efektów i pobieranie z YouTube.
+
+<br>
+
+<img src=".github/assets/showcase.png" alt="Ekrany panelu Astemity" width="100%">
+
+</div>
+
+<br>
+
+## Co jest w panelu
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Easing** — dwa keyframe'y, jeden klik, płynna animacja. Presety i edytor krzywej.
+
+**Napisy z mowy** — transkrypcja, style (1 słowo, Krótkie, Narasta, Klasyczne), szablony `.mogrt`.
+
+**Auto-cut** — wycina ciszę z osi. Najpierw pokazuje, ile wyleci.
+
+**Podcast** <sup>beta</sup> — kamera na osobie, która akurat mówi.
+
+**YouTube** <sup>beta</sup> — link do filmu jako MP4 (do 4K) albo MP3 w projekcie.
+
+</td>
+<td width="50%" valign="top" align="center">
+<img src=".github/assets/easing.gif" alt="Edytor krzywej easingu" width="320">
+</td>
+</tr>
+</table>
+
+**Emoji** Apple na timeline · **Wklejanie** pliku albo screenshota ze schowka · **Grid** <sup>beta</sup> kilku klipów na ekranie · **Zestawy efektów** <sup>beta</sup> jednym klikiem · **aktualizacje** bez restartu Premiere.
+
+<sup>beta</sup> = zbudowane, czeka na pełny test w Premiere.
+
+> [!NOTE]
+> Panel wymaga konta [pxel.pl](https://pxel.pl) z nadanym dostępem. Po instalacji zaloguj się w panelu. Limit: 2 komputery na konto.
+
+<br>
 
 ## Pobieranie
 
-Wejdz w [Releases](../../releases/latest) i wez plik dla swojego systemu:
+Wejdź w **[Releases](../../releases/latest)** i weź plik dla swojego systemu:
 
 | System | Plik |
 |---|---|
-| Windows | `Astemity-X.Y.Z-instalator.exe` |
-| macOS | `Astemity-X.Y.Z.dmg` |
+| <img src="https://img.shields.io/badge/-Windows-0b0b0d?style=flat-square&logo=windows&logoColor=white" alt="Windows"> | `Astemity-X.Y.Z-instalator.exe` |
+| <img src="https://img.shields.io/badge/-macOS-0b0b0d?style=flat-square&logo=apple&logoColor=white" alt="macOS"> | `Astemity-X.Y.Z.dmg` |
 
 Wymagane: Premiere Pro 22 lub nowszy.
 
-## Instalacja na Windows
+<details open>
+<summary><b>Instalacja na Windows</b></summary>
+
+<br>
 
 1. Uruchom pobrany `.exe`.
-2. **Windows pokaze niebieskie okno "System Windows ochronil Twoj komputer".**
-   To normalne: instalator nie ma platnego podpisu cyfrowego.
-   Kliknij **Wiecej informacji**, potem **Uruchom mimo to**.
-3. Przejdz kreator do konca.
-4. Zamknij Premiere Pro calkowicie i odpal ponownie.
-5. Okno > Rozszerzenia > Astemity
+2. **Windows pokaże niebieskie okno „System Windows ochronił Twój komputer".**
+   To normalne: instalator nie ma płatnego podpisu cyfrowego.
+   Kliknij **Więcej informacji**, potem **Uruchom mimo to**.
+3. Przejdź kreator do końca.
+4. Zamknij Premiere Pro całkowicie i odpal ponownie.
+5. **Okno > Rozszerzenia > Astemity**
 
 Instalator nie potrzebuje praw administratora. Wgrywa panel do
-`%APPDATA%\Adobe\CEP\extensions` i wlacza tryb debug CEP, bez ktorego
+`%APPDATA%\Adobe\CEP\extensions` i włącza tryb debug CEP, bez którego
 Premiere nie wczyta niepodpisanego rozszerzenia.
 
-## Instalacja na macOS
+</details>
 
-1. Otworz pobrany `.dmg`.
+<details open>
+<summary><b>Instalacja na macOS</b></summary>
+
+<br>
+
+1. Otwórz pobrany `.dmg`.
 2. **Kliknij prawym przyciskiem** na `Zainstaluj Astemity.command` i wybierz
-   **Otworz**. Zwykle dwuklikniecie system zablokuje - plik nie jest podpisany.
-3. W oknie z ostrzezeniem kliknij **Otworz** jeszcze raz.
-4. Poczekaj na napis "Zainstalowano w: ...".
-5. Zamknij Premiere Pro calkowicie i odpal ponownie.
-6. Okno > Rozszerzenia > Astemity
+   **Otwórz**. Zwykłe dwukliknięcie system zablokuje — plik nie jest podpisany.
+3. W oknie z ostrzeżeniem kliknij **Otwórz** jeszcze raz.
+4. Poczekaj na napis „Zainstalowano w: ...".
+5. Zamknij Premiere Pro całkowicie i odpal ponownie.
+6. **Okno > Rozszerzenia > Astemity**
 
-Gdyby macOS nie dal otworzyc pliku w ogole: Ustawienia systemowe >
-Prywatnosc i ochrona > przewin na dol > przy komunikacie o zablokowanym
-pliku kliknij **Otworz mimo to**, potem sprobuj ponownie.
+Gdyby macOS nie dał otworzyć pliku w ogóle: Ustawienia systemowe >
+Prywatność i ochrona > przewiń na dół > przy komunikacie o zablokowanym
+pliku kliknij **Otwórz mimo to**, potem spróbuj ponownie.
 
-## Dlaczego system ostrzega
+</details>
 
-Podpis cyfrowy to oplata roczna u Microsoftu i Apple. Panel jest robiony
-dla siebie i kilku znajomych, wiec podpisu nie ma. Ostrzezenie mowi tylko
-"nie wiem, kto to zrobil" - nie "znalazlem wirusa".
+<details>
+<summary><b>Programy zewnętrzne</b> (Napisy, Auto-cut, YouTube)</summary>
+
+<br>
+
+macOS:
+
+```bash
+brew install ffmpeg yt-dlp deno
+```
+
+Windows (PowerShell):
+
+```bat
+winget install Gyan.FFmpeg yt-dlp.yt-dlp DenoLand.Deno
+```
+
+Po instalacji zrestartuj Premiere.
+
+</details>
+
+<details>
+<summary><b>Dlaczego system ostrzega</b></summary>
+
+<br>
+
+Podpis cyfrowy to opłata roczna u Microsoftu i Apple. Panelu nie podpisujemy.
+Ostrzeżenie mówi tylko „nie wiem, kto to zrobił" — nie „znalazłem wirusa".
+
+</details>
 
 ## Aktualizacje
 
-Panel sam sprawdza nowa wersje przy starcie. Gdy jest nowsza, w menu >
-Panel pojawia sie pasek **"Jest X.Y.Z - Aktualizuj"**: jeden klik pobiera
-i podmienia pliki, drugi (**Przeladuj**) wczytuje nowa wersje bez restartu
+Panel sam sprawdza nową wersję przy starcie. Gdy jest nowsza, w menu >
+Panel pojawia się pasek **„Jest X.Y.Z - Aktualizuj"**: jeden klik pobiera
+i podmienia pliki, drugi (**Przeładuj**) wczytuje nową wersję bez restartu
 Premiere. Instalator jest potrzebny tylko za pierwszym razem.
 
 ## Deinstalacja
 
 - **Windows**: Ustawienia > Aplikacje > Astemity > Odinstaluj.
-- **macOS**: `Odinstaluj Astemity.command` z obrazu DMG (tez prawym
-  przyciskiem > Otworz).
+- **macOS**: `Odinstaluj Astemity.command` z obrazu DMG (też prawym
+  przyciskiem > Otwórz).
 
-Oba zapytaja, czy usunac takze Twoje ustawienia (zestawy efektow, presety
-Grid). Domyslnie ustawienia **zostaja** - przydadza sie przy ponownej
-instalacji. Klucz Groq z pliku `.env` lezy w folderze panelu i znika
+Oba zapytają, czy usunąć także Twoje ustawienia (zestawy efektów, presety
+Grid). Domyślnie ustawienia **zostają** — przydadzą się przy ponownej
+instalacji. Klucz Groq z pliku `.env` leży w folderze panelu i znika
 razem z nim.
+
+<br>
+
+<div align="center">
+<img src=".github/assets/mark.svg" alt="" width="40">
+<br>
+<sub>W tym repozytorium są tylko gotowe wydania. Kod panelu jest prywatny.</sub>
+</div>

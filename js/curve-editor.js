@@ -6,7 +6,7 @@
    Dwa gesty:
    - klik w uchwyt, ruch bez trzymania przycisku, drugi klik upuszcza.
      Premiere oddaje ruch myszy przy WCISNIETYM przycisku z opoznieniem
-     0.5-1.6 s (README, edytor krzywej) - bez przycisku ruch przychodzi
+     0.5-1.6 s (docs/TECHNICZNE.md, edytor krzywej) - bez przycisku ruch przychodzi
      od razu, wiec to jest plynna droga. Esc cofa.
    - zwykle przeciagniecie tez dziala.
    Rzadkie zdarzenia (przeciaganie w Premiere) nie skacza: widoczny uchwyt
