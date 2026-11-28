@@ -16,7 +16,7 @@
 
 <br><br>
 
-**Panel do Adobe Premiere Pro, który robi za Ciebie nudną część montażu.**<br>
+**Darmowy, open source panel do Adobe Premiere Pro, który robi za Ciebie nudną część montażu.**<br>
 Easing keyframe'ów, napisy z mowy, wycinanie ciszy, kamera na mówiącej osobie,<br>
 emoji, siatki, zestawy efektów i pobieranie z YouTube.
 
@@ -56,7 +56,7 @@ emoji, siatki, zestawy efektów i pobieranie z YouTube.
 <sup>beta</sup> = zbudowane, czeka na pełny test w Premiere.
 
 > [!NOTE]
-> Panel wymaga konta [pxel.pl](https://pxel.pl) z nadanym dostępem. Po instalacji zaloguj się w panelu. Limit: 2 komputery na konto.
+> Astemity jest darmowy i open source (MIT). Bez konta i bez logowania. Kod źródłowy: **[mateuszcopik7/astemity](https://github.com/mateuszcopik7/astemity)**.
 
 <br>
 
@@ -163,5 +163,5 @@ razem z nim.
 <div align="center">
 <img src=".github/assets/mark.svg" alt="" width="40">
 <br>
-<sub>W tym repozytorium są tylko gotowe wydania. Kod panelu jest prywatny.</sub>
+<sub>W tym repozytorium są gotowe wydania. Kod źródłowy: <a href="https://github.com/mateuszcopik7/astemity">mateuszcopik7/astemity</a> (MIT).</sub>
 </div>

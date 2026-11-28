@@ -12,10 +12,11 @@
 <img src="https://img.shields.io/badge/Premiere_Pro-22%2B-0b0b0d?style=flat-square&labelColor=0b0b0d&color=9999ff&logo=adobepremierepro&logoColor=9999ff" alt="Premiere Pro 22+">
 <img src="https://img.shields.io/badge/macOS_%C2%B7_Windows-0b0b0d?style=flat-square&labelColor=0b0b0d&color=2b2b30" alt="macOS i Windows">
 <img src="https://img.shields.io/badge/panel-CEP-0b0b0d?style=flat-square&labelColor=0b0b0d&color=2b2b30" alt="Panel CEP">
+<img src="https://img.shields.io/badge/licencja-MIT-0b0b0d?style=flat-square&labelColor=0b0b0d&color=30d158" alt="Licencja MIT">
 
 <br><br>
 
-**Astemity to panel do Adobe Premiere Pro, który robi za Ciebie nudną część montażu.**<br>
+**Astemity to darmowy, open source panel do Adobe Premiere Pro, który robi za Ciebie nudną część montażu.**<br>
 Easing keyframe'ów, napisy z mowy, wycinanie ciszy, kamera na mówiącej osobie,<br>
 emoji, siatki, zestawy efektów i pobieranie z YouTube. Jedno okno, zamiast dziesięciu kliknięć.
 
@@ -126,7 +127,7 @@ Gotowe instalatory leżą w publicznym repo **[astemity-releases](https://github
 
 Po instalacji: zamknij Premiere, odpal ponownie, **Okno > Rozszerzenia > Astemity**. Krok po kroku (z ostrzeżeniami SmartScreen i Gatekeepera) opisuje [README repo z wydaniami](https://github.com/mateuszcopik7/astemity-releases#readme).
 
-Panel wymaga konta [pxel.pl](https://pxel.pl) z nadanym dostępem. Limit: 2 komputery na konto.
+Za darmo, bez konta i bez logowania.
 
 **Programy zewnętrzne** (Napisy, Auto-cut, YouTube):
 
@@ -138,7 +139,9 @@ brew install ffmpeg yt-dlp deno
 winget install Gyan.FFmpeg yt-dlp.yt-dlp DenoLand.Deno
 ```
 
-## Dla dewelopera
+## Rozwój
+
+Zgłoszenia błędów i pomysły: [Issues](https://github.com/mateuszcopik7/astemity/issues). Pull requesty mile widziane: jedna zmiana na PR, testy `node` przechodzą, zasady kodu opisuje [CLAUDE.md](CLAUDE.md).
 
 ```
 index.html, css/        ekran panelu (Chromium 99 w CEP)
@@ -158,6 +161,10 @@ tools/release.sh X.Y.Z "notatki"               # wydanie
 
 Pełna dokumentacja techniczna każdego ekranu i decyzje projektowe: **[docs/TECHNICZNE.md](docs/TECHNICZNE.md)**.<br>
 Grafiki marki (logo, baner, ikona) generuje `tools/brand.js`, PNG robi `tools/brand-png.sh`.
+
+## Licencja
+
+Kod: [MIT](LICENSE). Wyjątki: obrazki emoji w `assets/emoji/` należą do Apple i nie są objęte MIT, czcionka Poppins ma licencję OFL. Szczegóły w [LICENSE](LICENSE).
 
 ## Open source w środku
 

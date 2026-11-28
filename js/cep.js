@@ -454,12 +454,6 @@
     } catch (e) {}
   }
 
-  // Nazwa komputera (lista urzadzen konta pxel.pl). Pusty napis = brak Node.
-  function hostName() {
-    var req = node();
-    try { return req ? String(req('os').hostname()) : ''; } catch (e) { return ''; }
-  }
-
   // Liczba rdzeni (watki lokalnej transkrypcji). 0 = nie wiadomo.
   function cpuCount() {
     var req = node();
@@ -506,7 +500,7 @@
 
   root.CEP = { available: available, call: call, on: on, reload: reload,
                extensionPath: extensionPath, node: node, exec: exec, env: env,
-               spawn: spawn, moveFile: moveFile, hostName: hostName, openUrl: openUrl,
+               spawn: spawn, moveFile: moveFile, openUrl: openUrl,
                cpuCount: cpuCount, sha256File: sha256File, makeExecutable: makeExecutable,
                platform: platform, isWin: isWin, sysEnv: sysEnv, slash: slash,
                restartHint: restartHint, isDev: isDev,

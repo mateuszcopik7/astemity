@@ -16,7 +16,7 @@
 
 <br><br>
 
-**An Adobe Premiere Pro panel that does the boring part of editing for you.**<br>
+**A free, open source Adobe Premiere Pro panel that does the boring part of editing for you.**<br>
 Keyframe easing, captions from speech, silence removal, camera on whoever is talking,<br>
 emoji, grids, effect sets and YouTube downloads.
 
@@ -58,7 +58,7 @@ Apple **emoji** on the timeline · **paste** a file or clipboard screenshot · *
 <sup>beta</sup> = built, waiting for a full test in Premiere.
 
 > [!NOTE]
-> The panel needs a [pxel.pl](https://pxel.pl) account with access granted. Sign in inside the panel after installing. Limit: 2 computers per account.
+> Astemity is free and open source (MIT). No account, no sign-in. Source code: **[mateuszcopik7/astemity](https://github.com/mateuszcopik7/astemity)**.
 
 <br>
 
@@ -163,5 +163,5 @@ By default settings **stay** — handy if you reinstall. The Groq key in the
 <div align="center">
 <img src=".github/assets/mark.svg" alt="" width="40">
 <br>
-<sub>This repository holds ready-made releases only. The panel source code is private.</sub>
+<sub>This repository holds ready-made releases. Source code: <a href="https://github.com/mateuszcopik7/astemity">mateuszcopik7/astemity</a> (MIT).</sub>
 </div>

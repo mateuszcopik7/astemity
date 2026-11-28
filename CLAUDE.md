@@ -3,8 +3,10 @@
 ## Czym to jest
 
 Panel CEP do Adobe Premiere Pro. Narzedzia do wlasnego montazu: easing
-keyframe'ow, wklejanie, emoji, grid, napisy. Uzytkownik i kilku kolegow,
-dostep przez konto pxel.pl (od 2026-10-29), macOS i Windows.
+keyframe'ow, wklejanie, emoji, grid, napisy. macOS i Windows.
+Od 2026-11-28 darmowy i open source (MIT), repo `mateuszcopik7/astemity`
+publiczne, bez konta pxel.pl. Powod: zgloszenie do programu Claude dla
+projektow open source. Szczegoly: sekcja "Open source" na koncu pliku.
 
 Nazwa od 2026-09-19: Astemity (wczesniej PR Toolkit). Zmienione wszystko,
 co widac: menu Premiere, instalatory, zip, folder `AstemityImports`, repo
@@ -1140,7 +1142,10 @@ w piksel). Dziala na kilku zaznaczonych klipach naraz.
 
 ---
 
-# Konto pxel.pl - dostep do panelu
+# Konto pxel.pl - dostep do panelu (USUNIETE 2026-11-28)
+
+Blokada, logowanie, `js/auth*.js` i `test/test-auth.js` usuniete przy
+przejsciu na open source. Ponizej zapis historyczny - nic z tego nie dziala.
 
 Ustalenia 2026-10-28/29. Serwer, baza i strony: `../Strony/pxel-konta/CLAUDE.md`.
 Panel od tej zmiany nie jest juz tylko dla jednego uzytkownika: kazdy, kto
@@ -1225,3 +1230,19 @@ czy CEP laduje czcionke z `assets/fonts` i czy polskie znaki w `data-win` dziala
 
 Social preview (`.github/assets/social.png`, 1280x640) ustawia sie recznie:
 GitHub > repo > Settings > General > Social preview. API tego nie obsluguje.
+
+---
+
+# Open source (2026-11-28)
+
+Decyzje uzytkownika: panel darmowy, kod publiczny, wszystkie zabezpieczenia zdjete.
+Cel: zgloszenie do programu Claude dla projektow open source.
+
+| Decyzja | Powod |
+|---|---|
+| Repo `astemity` publiczne z cala historia | Wybor uzytkownika. Historia pokazuje prace. Audyt przed publikacja: brak sekretow (w testach tylko atrapy tokenow), jeden commit z prywatnym gmailem w podpisie autora - zaakceptowane. |
+| Licencja MIT, wyjatki w `LICENSE` | Wybor uzytkownika. Emoji Apple i Poppins (OFL) wylaczone z MIT. |
+| Emoji Apple zostaja w repo | Wybor uzytkownika mimo ryzyka: obrazki naleza do Apple, mozliwe zadanie usuniecia (DMCA). Zapas: Noto Emoji (Apache-2.0) - podmiana paczki PNG, ekran bez zmian. |
+| Blokada konta pxel.pl usunieta w calosci | Wybor uzytkownika ("zdejmijmy wszystkie zabezpieczenia"). W menu > Panel karta "Darmowy i open source" z linkiem do repo (`data-url` -> `CEP.openUrl`). Serwer `api.pxel.pl` nietkniety. |
+| Wydania dalej w `astemity-releases` | Wybor uzytkownika. Obecne instalacje szukaja aktualizacji tam. |
+

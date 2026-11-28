@@ -669,6 +669,11 @@
     if (!el('apply').disabled) apply();
   });
 
+  // Przyciski z adresem (data-url) otwieraja domyslna przegladarke.
+  document.querySelectorAll('[data-url]').forEach(function (b) {
+    b.addEventListener('click', function () { CEP.openUrl(b.getAttribute('data-url')); });
+  });
+
   CEP.call('ptPing()').then(function (r) {
     if (!r.ok) { say(r.error, 'err', 'status'); return; }
     say('Połączono z Premiere ' + r.app, 'ok', 'status');

@@ -12,10 +12,11 @@
 <img src="https://img.shields.io/badge/Premiere_Pro-22%2B-0b0b0d?style=flat-square&labelColor=0b0b0d&color=9999ff&logo=adobepremierepro&logoColor=9999ff" alt="Premiere Pro 22+">
 <img src="https://img.shields.io/badge/macOS_%C2%B7_Windows-0b0b0d?style=flat-square&labelColor=0b0b0d&color=2b2b30" alt="macOS and Windows">
 <img src="https://img.shields.io/badge/panel-CEP-0b0b0d?style=flat-square&labelColor=0b0b0d&color=2b2b30" alt="CEP panel">
+<img src="https://img.shields.io/badge/license-MIT-0b0b0d?style=flat-square&labelColor=0b0b0d&color=30d158" alt="MIT license">
 
 <br><br>
 
-**Astemity is an Adobe Premiere Pro panel that does the boring part of editing for you.**<br>
+**Astemity is a free, open source Adobe Premiere Pro panel that does the boring part of editing for you.**<br>
 Keyframe easing, captions from speech, silence removal, camera on whoever is talking,<br>
 emoji, grids, effect sets and YouTube downloads. One window instead of ten clicks.
 
@@ -128,7 +129,7 @@ Installers live in the public **[astemity-releases](https://github.com/mateuszco
 
 After installing: quit Premiere, start it again, **Window > Extensions > Astemity**. Step-by-step guide (with the SmartScreen and Gatekeeper warnings) in the [releases repo README](https://github.com/mateuszcopik7/astemity-releases/blob/main/README.en.md).
 
-The panel needs a [pxel.pl](https://pxel.pl) account with access granted. Limit: 2 computers per account.
+Free, no account, no sign-in.
 
 **External tools** (Captions, Auto-cut, YouTube):
 
@@ -140,7 +141,9 @@ brew install ffmpeg yt-dlp deno
 winget install Gyan.FFmpeg yt-dlp.yt-dlp DenoLand.Deno
 ```
 
-## For developers
+## Contributing
+
+Bug reports and ideas: [Issues](https://github.com/mateuszcopik7/astemity/issues). Pull requests welcome: one change per PR, `node` tests passing, code rules in [CLAUDE.md](CLAUDE.md) (Polish).
 
 ```
 index.html, css/        panel UI (Chromium 99 in CEP)
@@ -160,6 +163,10 @@ tools/release.sh X.Y.Z "notes"                 # release
 
 Full technical documentation of every screen and design decisions (Polish): **[docs/TECHNICZNE.md](docs/TECHNICZNE.md)**.<br>
 Brand assets (logo, banner, icon) come from `tools/brand.js`, PNGs from `tools/brand-png.sh`.
+
+## License
+
+Code: [MIT](LICENSE). Exceptions: emoji images in `assets/emoji/` belong to Apple and are not MIT-licensed, the Poppins font is OFL. Details in [LICENSE](LICENSE).
 
 ## Open source inside
 
