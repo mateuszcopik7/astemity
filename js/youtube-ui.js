@@ -71,7 +71,7 @@
 
   function denoNote(t) {
     if (t.deno) return '';
-    return ' Brak deno - YouTube moze ukryc najwyzsze jakosci. ' +
+    return ' Brak deno - YouTube może ukryć najwyższe jakości. ' +
            (CEP.isWin() ? 'winget install DenoLand.Deno' : 'brew install deno');
   }
 
@@ -136,11 +136,11 @@
       if (n !== state.probing) return;              // w miedzyczasie wklejono inny link
       el('ytPreview').classList.remove('loading');
       if (r.code !== 0) throw Y.explain(r.err);
-      try { j = JSON.parse(r.out.join('')); } catch (e) { throw 'yt-dlp oddal cos, czego nie umiem odczytac.'; }
+      try { j = JSON.parse(r.out.join('')); } catch (e) { throw 'yt-dlp oddał coś, czego nie umiem odczytać.'; }
       s = Y.summary(j);
       dump('Film', { id: s.id, tytul: s.title, kanal: s.channel, dlugosc: s.duration,
                      szybko: s.fast, max: s.max, live: s.live });
-      if (s.live) throw 'Transmisja na zywo - poza zakresem. Pobierz po jej zakonczeniu.';
+      if (s.live) throw 'Transmisja na żywo - poza zakresem. Pobierz po jej zakończeniu.';
       state.probe = { id: id, url: url, s: s };
       showPreview();
       say('Wybierz format i kliknij Dodaj do kolejki.' + denoNote(state.tools), state.tools.deno ? 'ok' : '');
@@ -185,8 +185,8 @@
     fast.textContent = 'Szybko · ' + (s.fast ? Y.quality(s.fast) : 'H.264');
     max.textContent = 'Max · ' + Y.quality(s.max);
     max.disabled = same || !s.max;
-    max.title = same ? 'Film nie ma nic powyzej ' + Y.quality(s.fast) + ' - Szybko daje to samo.'
-                     : 'Najwyzsza rozdzielczosc i fps (' + (s.max && s.max.codec) + '), przekodowanie do H.264';
+    max.title = same ? 'Film nie ma nic powyżej ' + Y.quality(s.fast) + ' - Szybko daje to samo.'
+                     : 'Najwyższa rozdzielczość i fps (' + (s.max && s.max.codec) + '), przekodowanie do H.264';
     pick('ytMode', 'mode', effectiveMode(s));
 
     r = Y.range(el('ytFrom').value, el('ytTo').value, s.duration);
@@ -207,7 +207,7 @@
   function estimate(len, q) {
     var px = q ? (q.w || q.h * 16 / 9) * q.h * (q.fps || 30) : 1920 * 1080 * 30;
     var sec = len * 0.65 * px / (3840 * 2160 * 60);
-    return sec < 60 ? 'kilkanascie sekund' : Math.round(sec / 60) + ' min';
+    return sec < 60 ? 'kilkanaście sekund' : Math.round(sec / 60) + ' min';
   }
 
   // ---------------------------------------------------------------
@@ -233,10 +233,10 @@
     twin = state.queue.filter(function (q) {
       return q.status === 'wait' || q.status === 'run' ? q.id === it.id && describe(q) === describe(it) : false;
     })[0];
-    if (twin) { say('To samo juz jest w kolejce.', 'err'); return; }
+    if (twin) { say('To samo już jest w kolejce.', 'err'); return; }
     state.queue.push(it);
     render();
-    say('Dodano: ' + describe(it) + '. Mozesz wkleic nastepny link.', 'ok');
+    say('Dodano: ' + describe(it) + '. Możesz wkleić następny link.', 'ok');
     next();
   }
 
@@ -245,7 +245,7 @@
     el('ytQueueHead').hidden = !state.queue.length;
     box.innerHTML = state.queue.map(function (it) {
       var btn = it.status === 'run' ? '<button class="plain small" data-cancel="' + it.uid + '">Anuluj</button>'
-              : '<button class="plain small" data-drop="' + it.uid + '" title="Usun z listy">×</button>';
+              : '<button class="plain small" data-drop="' + it.uid + '" title="Usuń z listy">×</button>';
       var bar = it.status === 'run'
         ? '<div class="ytBar' + (it.pct === null ? ' indet' : '') + '"><i style="width:' +
           Math.round((it.pct || 0) * 100) + '%"></i></div>' : '';
@@ -315,18 +315,18 @@
       function (l) {
         var d = Y.parseDl(l), f = Y.parseFile(l), now;
         if (f) { file = f; return; }
-        if (!d) { if (/Merger|Merging/.test(l)) progress(it, null, 'Skladam obraz z dzwiekiem...'); return; }
+        if (!d) { if (/Merger|Merging/.test(l)) progress(it, null, 'Składam obraz z dźwiękiem...'); return; }
         if (parts.indexOf(d.format) < 0) parts.push(d.format);
         now = Date.now();
         if (now - last < 250 && d.done !== d.total) return;
         last = now;
         progress(it, d.total ? d.done / d.total : null,
-          'Pobieram' + (parts.length > 1 ? ' dzwiek' : '') + ' ' +
+          'Pobieram' + (parts.length > 1 ? ' dźwięk' : '') + ' ' +
           (d.total ? Math.round(d.done / d.total * 100) + '% z ' + mb(d.total) : mb(d.done)) +
-          (d.speed ? ' · ' + mb(d.speed) + '/s' : '') + (d.eta ? ' · zostalo ' + Y.clock(d.eta) : ''));
+          (d.speed ? ' · ' + mb(d.speed) + '/s' : '') + (d.eta ? ' · zostało ' + Y.clock(d.eta) : ''));
       }).then(function (r) {
       if (r.code !== 0) throw Y.explain(r.err);
-      if (!file || !CEP.fileExists(file)) throw 'yt-dlp skonczyl, ale nie widze pliku.';
+      if (!file || !CEP.fileExists(file)) throw 'yt-dlp skończył, ale nie widzę pliku.';
       it.tmp.push(file);
       return file;
     });
@@ -337,9 +337,9 @@
     return step(it, state.tools.ytdlp, Y.streamArgs(it)).then(function (r) {
       var j;
       if (r.code !== 0) throw Y.explain(r.err);
-      try { j = JSON.parse(r.out.join('')); } catch (e) { throw 'yt-dlp oddal cos, czego nie umiem odczytac.'; }
+      try { j = JSON.parse(r.out.join('')); } catch (e) { throw 'yt-dlp oddał coś, czego nie umiem odczytać.'; }
       var list = Y.streams(j);
-      if (!list.length) throw 'YouTube nie podal adresow strumieni.';
+      if (!list.length) throw 'YouTube nie podal adresów strumieni.';
       return list;
     });
   }
@@ -366,7 +366,7 @@
     it.tmp = [];
     var base = tmpBase(it), ext = it.format === 'mp3' ? 'mp3' : 'mp4', out = base + '-out.' + ext,
         len = it.range ? it.range.to - it.range.from : it.duration, target, t0 = Date.now(),
-        verb = it.format === 'mp3' ? 'Koduje MP3' : it.range && it.mode !== 'max' ? 'Tne fragment' : 'Przekodowuje do H.264';
+        verb = it.format === 'mp3' ? 'Koduję MP3' : it.range && it.mode !== 'max' ? 'Tnę fragment' : 'Przekodowuję do H.264';
 
     return CEP.call('ptYtDir()').then(function (d) {
       if (!d.ok) throw d.error;
@@ -380,7 +380,7 @@
         return encode(it, [{ path: file, kind: 'av', w: q && q.w, h: q && q.h, fps: q && q.fps }], out, len, verb);
       });
     }).then(function (file) {
-      progress(it, null, 'Importuje do Premiere...');
+      progress(it, null, 'Importuję do Premiere...');
       CEP.moveFile(file, target);
       return CEP.call('ptYtImport(' + JSON.stringify(target) + ')');
     }).then(function (r) {
@@ -475,7 +475,7 @@
     if (hint) say(hint, 'err');
     else if (!state.probe && !state.running) say('Wklej link do filmu.' + denoNote(state.tools));
     dump('Programy', { ytdlp: state.tools.ytdlp, ffmpeg: state.tools.ffmpeg, deno: state.tools.deno,
-                       koder: state.tools.encoder || '(sprawdze przy pierwszym przekodowaniu)' });
+                       koder: state.tools.encoder || '(sprawdzę przy pierwszym przekodowaniu)' });
     if (!state.running) el('ytUrl').focus();
   });
 })();

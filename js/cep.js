@@ -15,16 +15,16 @@
 
   function call(script) {
     return new Promise(function (resolve) {
-      if (!available()) { resolve({ ok: false, error: 'Panel nie dziala w Premiere (brak CEP).' }); return; }
+      if (!available()) { resolve({ ok: false, error: 'Panel nie działa w Premiere (brak CEP).' }); return; }
       var name = script.split('(')[0], t0 = performance.now();
       inFlight++;
       window.__adobe_cep__.evalScript(script, function (raw) {
         inFlight--;
         var ms = performance.now() - t0, s = stats[name] || (stats[name] = { n: 0, total: 0, max: 0 });
         s.n++; s.total += ms; if (ms > s.max) s.max = ms;
-        if (raw === 'EvalScript error.') { resolve({ ok: false, error: 'Blad ExtendScript przy: ' + script }); return; }
+        if (raw === 'EvalScript error.') { resolve({ ok: false, error: 'Błąd ExtendScript przy: ' + script }); return; }
         try { resolve(JSON.parse(raw)); }
-        catch (e) { resolve({ ok: false, error: 'Nieczytelna odpowiedz: ' + String(raw).slice(0, 300) }); }
+        catch (e) { resolve({ ok: false, error: 'Nieczytelna odpowiedź: ' + String(raw).slice(0, 300) }); }
       });
     });
   }
@@ -98,10 +98,10 @@
         resolve({ error: 'Brak Node i cep.process w panelu - ' + restartHint() + '.', env: env() });
         return;
       }
-      if (opts.encoding === 'buffer') { resolve({ error: 'Dane binarne wymagaja Node - ' + restartHint() + '.', env: env() }); return; }
+      if (opts.encoding === 'buffer') { resolve({ error: 'Dane binarne wymagają Node - ' + restartHint() + '.', env: env() }); return; }
       function finish(v) { if (done) return; done = true; clearTimeout(timer); resolve(v); }
       r = p.createProcess.apply(p, [file].concat(args));
-      if (!r || r.err) { finish({ error: 'cep.process: blad ' + (r && r.err) + ' przy ' + file, env: env() }); return; }
+      if (!r || r.err) { finish({ error: 'cep.process: błąd ' + (r && r.err) + ' przy ' + file, env: env() }); return; }
       pid = r.data;
       p.stdout(pid, function (chunk) { out += chunk; });
       // Ostatni fragment stdout potrafi przyjsc tuz po onquit.
@@ -192,9 +192,9 @@
     var req = node(), c, r;
     if (req) return req('fs').readFileSync(p, 'utf8');
     c = window.cep && window.cep.fs;
-    if (!c) throw 'Brak dostepu do plikow - ' + restartHint() + '.';
+    if (!c) throw 'Brak dostępu do plików - ' + restartHint() + '.';
     r = c.readFile(p);
-    if (r.err) throw 'Nie moge odczytac pliku (cep.fs ' + r.err + '): ' + p;
+    if (r.err) throw 'Nie mogę odczytać pliku (cep.fs ' + r.err + '): ' + p;
     return r.data;
   }
 
@@ -210,9 +210,9 @@
     var req = node(), c, r;
     if (req) return req('fs').readFileSync(p).toString('base64');
     c = window.cep && window.cep.fs;
-    if (!c) throw 'Brak dostepu do plikow - ' + restartHint() + '.';
+    if (!c) throw 'Brak dostępu do plików - ' + restartHint() + '.';
     r = c.readFile(p, window.cep.encoding.Base64);
-    if (r.err) throw 'Nie moge odczytac pliku (cep.fs ' + r.err + '): ' + p;
+    if (r.err) throw 'Nie mogę odczytać pliku (cep.fs ' + r.err + '): ' + p;
     return r.data;
   }
 
@@ -334,9 +334,9 @@
     makeDir(dir);
     if (req) { req('fs').writeFileSync(p, text, 'utf8'); return; }
     c = window.cep && window.cep.fs;
-    if (!c) throw 'Brak dostepu do plikow - ' + restartHint() + '.';
+    if (!c) throw 'Brak dostępu do plików - ' + restartHint() + '.';
     r = c.writeFile(p, text);
-    if (r.err) throw 'Nie moge zapisac pliku (cep.fs ' + r.err + '): ' + p;
+    if (r.err) throw 'Nie mogę zapisać pliku (cep.fs ' + r.err + '): ' + p;
   }
 
   function writeBase64(p, b64) {
@@ -344,9 +344,9 @@
     makeDir(p.replace(/\/[^\/]*$/, ''));
     if (req) { req('fs').writeFileSync(p, Buffer.from(b64, 'base64')); return; }
     c = window.cep && window.cep.fs;
-    if (!c) throw 'Brak dostepu do plikow - ' + restartHint() + '.';
+    if (!c) throw 'Brak dostępu do plików - ' + restartHint() + '.';
     r = c.writeFile(p, b64, window.cep.encoding.Base64);
-    if (r.err) throw 'Nie moge zapisac pliku (cep.fs ' + r.err + '): ' + p;
+    if (r.err) throw 'Nie mogę zapisać pliku (cep.fs ' + r.err + '): ' + p;
   }
 
   // Kawalek pliku po bajtach. Biblioteka presetow ma 69 MB, wiec calosci
@@ -369,7 +369,7 @@
       if (!req) { resolve({ error: 'Czytanie biblioteki wymaga Node - ' + restartHint() + '.' }); return; }
       try {
         st = req('fs').createReadStream(p, { encoding: 'utf8', highWaterMark: 1 << 20 });
-      } catch (e) { resolve({ error: 'Nie moge otworzyc: ' + p }); return; }
+      } catch (e) { resolve({ error: 'Nie mogę otworzyć: ' + p }); return; }
       st.on('data', function (chunk) { onChunk(chunk); });
       st.on('error', function (e) { resolve({ error: String(e && e.message || e) }); });
       st.on('end', function () { resolve({ ok: true, size: stat(p).size }); });

@@ -90,9 +90,9 @@
   function httpError(code, body) {
     var msg = '';
     try { msg = JSON.parse(body).message || ''; } catch (e) {}
-    if (code === '403' || code === '429') return 'GitHub kaze poczekac - limit zapytan z tego lacza (' + code + '). ' + msg;
+    if (code === '403' || code === '429') return 'GitHub każe poczekać - limit zapytań z tego łącza (' + code + '). ' + msg;
     if (code === '404') return 'Brak wydania w repo ' + REPO + ' (404).';
-    if (code === '000' || !code) return 'Brak polaczenia z GitHubem.';
+    if (code === '000' || !code) return 'Brak połączenia z GitHubem.';
     return 'GitHub HTTP ' + code + (msg ? ': ' + msg : '');
   }
 

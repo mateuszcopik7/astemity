@@ -52,7 +52,7 @@
     state.byChar = Emoji.byChar(state.list);
     state.ready = state.list.length > 0;
     state.note = !pack ? 'Brak paczki emoji. Na Macu uruchom w katalogu panelu:\nosascript -l JavaScript bin/emoji-pack.js'
-      : !state.ready ? 'Paczka emoji jest pusta - wygeneruj ja od nowa (--force).'
+      : !state.ready ? 'Paczka emoji jest pusta - wygeneruj ją od nowa (--force).'
       : 'paczka: ' + state.list.length + ' emoji, ' + pack.generated + ', ' + pack.macos;
   }
 
@@ -69,7 +69,7 @@
     return new Promise(function (resolve, reject) {
       var im = new Image();
       im.onload = function () { resolve(im); };
-      im.onerror = function () { reject('Nie moge wczytac obrazka z paczki: ' + src); };
+      im.onerror = function () { reject('Nie mogę wczytać obrazka z paczki: ' + src); };
       im.src = src;
     });
   }
@@ -106,10 +106,10 @@
       fs.writeFileSync(dir + '/' + file, req('buffer').Buffer.from(b64, 'base64'));
       return null;
     }
-    if (!c) return 'Brak dostepu do plikow - ' + CEP.restartHint() + '.';
+    if (!c) return 'Brak dostępu do plików - ' + CEP.restartHint() + '.';
     c.makedir(dir);
     r = c.writeFile(dir + '/' + file, b64, window.cep.encoding.Base64);
-    return r.err ? 'Nie udalo sie zapisac PNG (cep.fs ' + r.err + ')' : null;
+    return r.err ? 'Nie udało się zapisać PNG (cep.fs ' + r.err + ')' : null;
   }
 
   // ---------------------------------------------------------------
@@ -193,12 +193,12 @@
       else {
         var p = document.createElement('p');
         p.className = 'emEmpty';
-        p.textContent = 'Nic nie znaleziono. Sprobuj po angielsku albo krocej.';
+        p.textContent = 'Nic nie znaleziono. Spróbuj po angielsku albo krócej.';
         frag.appendChild(p);
       }
     } else {
       var recent = state.recent.map(function (h) { return state.byHex[h]; }).filter(Boolean);
-      if (recent.length) section('Ostatnio uzyte', recent, frag);
+      if (recent.length) section('Ostatnio użyte', recent, frag);
       var g = EMOJI_DATA.groups[state.tab] || EMOJI_DATA.groups[0];
       section(g.name, state.list.filter(function (r) { return r[C.GROUP] === g.id; }), frag);
     }
@@ -217,7 +217,7 @@
   function insert(row, btn) {
     if (state.busy) return;
     var sec = lengthSec();
-    if (!sec) { say('Dlugosc: liczba sekund od 0.1 do 600.', 'err'); el('emLen').focus(); return; }
+    if (!sec) { say('Długość: liczba sekund od 0.1 do 600.', 'err'); el('emLen').focus(); return; }
     var ch = row[C.CHAR], file = Emoji.fileName(row), dump = el('emDump'), path;
 
     state.busy = true;
@@ -279,7 +279,7 @@
   el('emLen').onchange = function () {
     var v = lengthSec();
     if (v) store(K.len, v);
-    else say('Dlugosc: liczba sekund od 0.1 do 600.', 'err');
+    else say('Długość: liczba sekund od 0.1 do 600.', 'err');
   };
   el('emLen').onkeydown = function (e) { if (e.key === 'Enter') this.blur(); };
 
@@ -291,7 +291,7 @@
     renderPng(row).then(function (url) {
       img.src = url;
       img.hidden = false;
-      el('emDump').textContent = 'podglad ' + row[C.CHAR] + ': ' + Math.round(performance.now() - t0) + ' ms, ' +
+      el('emDump').textContent = 'podgląd ' + row[C.CHAR] + ': ' + Math.round(performance.now() - t0) + ' ms, ' +
         Math.round(url.length * 0.75 / 1024) + ' KB\n' + state.note;
     }).catch(function (e) {
       img.hidden = true;

@@ -8,14 +8,14 @@
     { code: 'pl', name: 'Polski' },
     { code: 'en', name: 'Angielski' },
     { code: 'de', name: 'Niemiecki' },
-    { code: 'es', name: 'Hiszpanski' },
+    { code: 'es', name: 'Hiszpański' },
     { code: 'fr', name: 'Francuski' },
     { code: 'pt', name: 'Portugalski' }
   ];
 
   var MODELS = [
-    { id: 'whisper-large-v3', name: 'Whisper large v3', desc: 'dokladniejszy, 0,111 USD/h' },
-    { id: 'whisper-large-v3-turbo', name: 'Whisper large v3 turbo', desc: 'tanszy, 0,04 USD/h' }
+    { id: 'whisper-large-v3', name: 'Whisper large v3', desc: 'dokładniejszy, 0,111 USD/h' },
+    { id: 'whisper-large-v3-turbo', name: 'Whisper large v3 turbo', desc: 'tańszy, 0,04 USD/h' }
   ];
 
   var DEF = {
@@ -38,13 +38,13 @@
      Styl to tylko zestaw ustawien ponizej - wyglad i animacje daje szablon
      .mogrt albo styl sciezki napisow w Premiere. */
   var STYLES = [
-    { id: 'word', name: '1 slowo', desc: 'Jedno slowo naraz, wielkie litery',
+    { id: 'word', name: '1 słowo', desc: 'Jedno słowo naraz, wielkie litery',
       set: { mode: 'words', words: 1, upper: true, noPunct: true, build: false, hold: true } },
-    { id: 'short', name: 'Krotkie', desc: 'Po 3 slowa, wielkie litery (TikTok, shorty)',
+    { id: 'short', name: 'Krótkie', desc: 'Po 3 słowa, wielkie litery (TikTok, shorty)',
       set: { mode: 'words', words: 3, upper: true, noPunct: true, build: false, hold: true } },
-    { id: 'build', name: 'Narasta', desc: 'Zdanie pojawia sie slowo po slowie',
+    { id: 'build', name: 'Narasta', desc: 'Zdanie pojawia się słowo po słowie',
       set: { mode: 'words', words: 6, upper: false, noPunct: true, build: true, hold: true } },
-    { id: 'classic', name: 'Klasyczne', desc: 'Do 42 znakow w linii, 2 linie, jak w filmie',
+    { id: 'classic', name: 'Klasyczne', desc: 'Do 42 znaków w linii, 2 linie, jak w filmie',
       set: { mode: 'chars', chars: 42, lines: 2, upper: false, noPunct: false, build: false, hold: false } }
   ];
 

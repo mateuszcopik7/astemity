@@ -71,8 +71,8 @@
     el('curveName').textContent = name;
     el('bez').disabled = !!fn;
     el('editHint').textContent = fn
-      ? 'Bounce to seria odbic, nie bezier — bez uchwytow'
-      : 'Kliknij uchwyt, przesun, kliknij · Shift poziomo · Alt pionowo · Esc cofa';
+      ? 'Bounce to seria odbić, nie bezier — bez uchwytów'
+      : 'Kliknij uchwyt, przesuń, kliknij · Shift poziomo · Alt pionowo · Esc cofa';
 
     /* Przy animowanym przejsciu liczby prowadzi onMorph, klatka po klatce.
        Wpisanie tu wartosci docelowej rozjechaloby je z tym, co widac na
@@ -117,7 +117,7 @@
     b.onclick = onClick;
     if (onDelete) {
       var x = document.createElement('span');
-      x.className = 'del'; x.textContent = '×'; x.title = 'Usun';
+      x.className = 'del'; x.textContent = '×'; x.title = 'Usuń';
       x.onclick = function (e) { e.stopPropagation(); onDelete(); };
       b.appendChild(x);
     }
@@ -147,7 +147,7 @@
         function () {
           store(STORE, load(STORE, []).filter(function (x) { return x.name !== c.name; }));
           buildMine();
-          say('Usunieto "' + c.name + '"', 'ok');
+          say('Usunięto "' + c.name + '"', 'ok');
         });
     });
     markActive(state.name);
@@ -155,8 +155,8 @@
 
   function saveCurve() {
     var name = el('saveName').value.trim();
-    if (!name) { say('Podaj nazwe krzywej', 'err'); el('saveName').focus(); return; }
-    if (state.fn) { say('Bounce nie jest bezierem — nie da sie go zapisac', 'err'); return; }
+    if (!name) { say('Podaj nazwę krzywej', 'err'); el('saveName').focus(); return; }
+    if (state.fn) { say('Bounce nie jest bezierem — nie da się go zapisać', 'err'); return; }
     var list = load(STORE, []).filter(function (x) { return x.name !== name; });
     list.push({ name: name, bezier: state.bezier.slice() });
     store(STORE, list);
@@ -174,7 +174,7 @@
     nums[0] = Math.max(0, Math.min(1, nums[0]));
     nums[2] = Math.max(0, Math.min(1, nums[2]));
     el('bez').blur();
-    selectCurve('Wlasna', nums, null, true);
+    selectCurve('Własna', nums, null, true);
   }
 
   // --- gestosc ---
@@ -182,11 +182,11 @@
     if (frameDur > 0) {
       var fps = Math.round(100 / frameDur) / 100;
       el('densityInfo').textContent = '1 kf / klatka · ' + fps + ' fps';
-      el('densityInfo').title = 'Keyframe na kazdej klatce - Premiere pokaze krzywa dokladnie. ' +
-                                'Limit ' + Easing.MAX_STEPS + ' na przejscie.';
+      el('densityInfo').title = 'Keyframe na każdej klatce - Premiere pokaże krzywą dokładnie. ' +
+                                'Limit ' + Easing.MAX_STEPS + ' na przejście.';
     } else {
-      el('densityInfo').textContent = Easing.FALLBACK_STEPS + ' kf / przejscie';
-      el('densityInfo').title = 'Nie udalo sie odczytac fps sekwencji - stala gestosc.';
+      el('densityInfo').textContent = Easing.FALLBACK_STEPS + ' kf / przejście';
+      el('densityInfo').title = 'Nie udało się odczytać fps sekwencji - stała gęstość.';
     }
   }
 
@@ -239,7 +239,7 @@
       if (!targets.length) {
         noTargets('Brak keyframe\'ow na klipie');
         setClipLine('<b>' + esc(r.clipName) + '</b> · brak animacji', false);
-        if (!quiet) say('Ustaw min. 2 keyframe\'y na dowolnej wlasciwosci', 'err');
+        if (!quiet) say('Ustaw min. 2 keyframe\'y na dowolnej właściwości', 'err');
         return;
       }
 
@@ -279,7 +279,7 @@
       for (i = 0; i < r.keys.length - 1; i++) {
         a = r.keys[i]; b = r.keys[i + 1];
         if (a.value === null || b.value === null) {
-          return { label: t.label, ok: false, error: 'nie odczytano wartosci' };
+          return { label: t.label, ok: false, error: 'nie odczytano wartości' };
         }
         Easing.bakeSegment(a.time, b.time, a.value, b.value, fn,
                            Easing.stepsFor(a.time, b.time, r.frameDur))
@@ -325,7 +325,7 @@
     var list = chosenTargets();
     if (!list.length) return;
     var fn = currentFn(), name = state.name;
-    say('Nakladam ' + name + '...');
+    say('Nakładam ' + name + '...');
     withBusy(el('apply'), function () {
       return runSeries(list, function (t) { return applyToTarget(t, fn); })
         .then(function (res) { report(res, name); });
@@ -348,7 +348,7 @@
 
   // --- auto-odswiezanie ---
   // Zdarzenia Premiere lapia zmiane zaznaczenia i struktury sekwencji.
-  // Zmiany keyframe'ow w Effect Controls NIE wysylaja zdarzenia, dlatego
+  // Zmiany keyframe'ów w Effect Controls NIE wysylaja zdarzenia, dlatego
   // dodatkowo porownujemy lekki odcisk stanu co sekunde.
   // Kazde wywolanie ExtendScript zajmuje glowny watek Premiere. Gdy uzytkownik
   // jest w panelu, auto-odswiezanie milczy - inaczej zlapanie uchwytu trafia
@@ -451,8 +451,8 @@
       if (clip.error) throw clip.error;
       if (!clip.files || !clip.files.length) {
         throw CEP.isWin()
-          ? 'Schowek pusty: skopiuj plik w Eksploratorze albo zrob zrzut ekranu do schowka (Win+Shift+S).'
-          : 'Schowek pusty: skopiuj plik w Finderze albo zrob screenshot do schowka (Cmd+Ctrl+Shift+4).';
+          ? 'Schowek pusty: skopiuj plik w Eksploratorze albo zrób zrzut ekranu do schowka (Win+Shift+S).'
+          : 'Schowek pusty: skopiuj plik w Finderze albo zrób screenshot do schowka (Cmd+Ctrl+Shift+4).';
       }
       say('Wklejam ' + clip.files.length + '...', '', 'statusPaste');
       return CEP.call('ptPasteImport(' + JSON.stringify(JSON.stringify(clip.files)) + ')');
@@ -528,10 +528,10 @@
   });
   editor.onMorph = writeBez;
   editor.onDragEnd = function (b) {
-    if (state.name !== 'Wlasna') {
-      state.name = 'Wlasna';
-      el('curveName').textContent = 'Wlasna';
-      markActive('Wlasna');
+    if (state.name !== 'Własna') {
+      state.name = 'Własna';
+      el('curveName').textContent = 'Własna';
+      markActive('Własna');
     }
     rememberLast(b);
   };
@@ -576,7 +576,7 @@
   // Bez say(): menu nie ma paska statusu.
   el('reload').onclick = function () {
     stopPolling();
-    this.querySelector('span').textContent = 'Przeladowuje...';
+    this.querySelector('span').textContent = 'Przeładowuje...';
     this.classList.add('busy');
     this.disabled = true;
     CEP.reload();
@@ -593,7 +593,7 @@
     if (!t) { say('Zaznacz klip z keyframe\'ami', 'err'); return; }
     CEP.call('ptProbeProperty(' + t.comp + ',' + t.prop + ')').then(function (r) {
       el('dump').textContent = t.label + '\n' + JSON.stringify(r, null, 1);
-      say(r.ok ? 'Wynik sondy ponizej' : r.error, r.ok ? 'ok' : 'err');
+      say(r.ok ? 'Wynik sondy poniżej' : r.error, r.ok ? 'ok' : 'err');
     });
   };
 
@@ -606,7 +606,7 @@
       };
       el('dumpPaste').textContent = 'ptProbeImport\n' + JSON.stringify(r, null, 1) +
         '\n\nlokalnie (panel)\n' + JSON.stringify(local, null, 1);
-      say(r.ok ? 'Wynik sondy wklejania ponizej' : r.error, r.ok ? 'ok' : 'err', 'statusPaste');
+      say(r.ok ? 'Wynik sondy wklejania poniżej' : r.error, r.ok ? 'ok' : 'err', 'statusPaste');
     });
   };
 
@@ -633,15 +633,15 @@
     }
     types.forEach(function (t) { window.addEventListener(t, rec, true); });
     editor.resetStats();
-    say('Test myszy: przeciagnij uchwyt w ciagu 8 s', '');
+    say('Test myszy: przeciągnij uchwyt w ciągu 8 s', '');
     el('dump').textContent = 'nagrywam...';
     setTimeout(function () {
       types.forEach(function (t) { window.removeEventListener(t, rec, true); });
       var st = editor.stats, f = function (n) { return n.toFixed(1); };
       el('dump').textContent = 'Chromium: ' + (navigator.userAgent.match(/Chrome\/[\d.]+/) || ['?'])[0] +
-        '\nmousemove z wcisnietym przyciskiem: ' + movesHeld +
-        '\nmousemove bez wcisniecia: ' + movesIdle +
-        '\nrysowanie: ' + st.draws + ' razy, srednio ' +
+        '\nmousemove z wciśniętym przyciskiem: ' + movesHeld +
+        '\nmousemove bez wciśnięcia: ' + movesIdle +
+        '\nrysowanie: ' + st.draws + ' razy, średnio ' +
           f(st.draws ? st.drawTotal / st.draws : 0) + ' ms, max ' + f(st.drawMax) + ' ms' +
         '\nruchy uchwytu: ' + st.moves +
         '\nExtendScript (sr / max ms): ' + (Object.keys(CEP.stats).map(function (k) {
@@ -649,15 +649,15 @@
           return k + ' ' + f(c.total / c.n) + '/' + f(c.max) + ' x' + c.n;
         }).join(', ') || 'brak') +
         '\ndevicePixelRatio: ' + (window.devicePixelRatio || 1) +
-        '\n\n' + (log.join('\n') || '(brak zdarzen)');
-      say('Test myszy gotowy - wynik ponizej', 'ok');
+        '\n\n' + (log.join('\n') || '(brak zdarzeń)');
+      say('Test myszy gotowy - wynik poniżej', 'ok');
     }, 8000);
   };
 
   // Kopiowanie wyniku diagnostyki.
   el('copyDump').onclick = function () {
     ExtrasUI.copyText(el('dump').textContent).then(function (ok) {
-      say(ok ? 'Skopiowano wynik testu' : 'Nie udalo sie skopiowac - zaznacz tekst recznie', ok ? 'ok' : 'err');
+      say(ok ? 'Skopiowano wynik testu' : 'Nie udało się skopiować - zaznacz tekst ręcznie', ok ? 'ok' : 'err');
     });
   };
 
@@ -671,11 +671,11 @@
 
   CEP.call('ptPing()').then(function (r) {
     if (!r.ok) { say(r.error, 'err', 'status'); return; }
-    say('Polaczono z Premiere ' + r.app, 'ok', 'status');
+    say('Połączono z Premiere ' + r.app, 'ok', 'status');
 
     CEP.on('pl.mateusz.prtoolkit.changed', function () { quiet = 0; refresh(false); });
     CEP.call('ptInstallListeners()').then(function (li) {
-      if (!li.ok) el('dump').textContent = 'Nasluch zdarzen: ' + li.error;
+      if (!li.ok) el('dump').textContent = 'Nasłuch zdarzeń: ' + li.error;
       connected = true;
       setAuto(load('prtoolkit.auto', true));
     });

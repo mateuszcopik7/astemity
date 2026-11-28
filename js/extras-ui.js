@@ -87,16 +87,16 @@
         li.textContent = p;
         list.appendChild(li);
       });
-      if (!r.markers.length) say('statusChapters', 'Brak markerow w sekwencji "' + r.seq + '".', 'err');
-      else if (ch.valid) say('statusChapters', P(ch.items.length, 'rozdzial', 'rozdzialy', 'rozdzialow') + ' · gotowe do wklejenia', 'ok');
-      else say('statusChapters', P(ch.items.length, 'rozdzial', 'rozdzialy', 'rozdzialow') + ' · YouTube ich nie pokaze - zobacz uwagi', 'err');
+      if (!r.markers.length) say('statusChapters', 'Brak markerów w sekwencji "' + r.seq + '".', 'err');
+      else if (ch.valid) say('statusChapters', P(ch.items.length, 'rozdział', 'rozdziały', 'rozdziałów') + ' · gotowe do wklejenia', 'ok');
+      else say('statusChapters', P(ch.items.length, 'rozdział', 'rozdziały', 'rozdziałów') + ' · YouTube ich nie pokaże - zobacz uwagi', 'err');
     });
   }
 
   el('chRead').onclick = readChapters;
   el('chCopy').onclick = function () {
     copyText(chapterText).then(function (ok) {
-      say('statusChapters', ok ? 'Skopiowano - wklej do opisu filmu' : 'Nie udalo sie skopiowac - zaznacz tekst recznie',
+      say('statusChapters', ok ? 'Skopiowano - wklej do opisu filmu' : 'Nie udało się skopiować - zaznacz tekst ręcznie',
           ok ? 'ok' : 'err');
     });
   };
@@ -143,7 +143,7 @@
       if (r.error) return r;
       var f = window.cep.fs.readFile(tmp, window.cep.encoding.Base64);
       window.cep.fs.deleteFile(tmp);
-      if (f.err) return { error: 'Nie udalo sie odczytac analizy (cep.fs ' + f.err + ')' };
+      if (f.err) return { error: 'Nie udało się odczytać analizy (cep.fs ' + f.err + ')' };
       var raw = atob(f.data), bytes = new Uint8Array(raw.length), i;
       for (i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
       return { pcm: toFloat32(bytes) };
@@ -176,12 +176,12 @@
     var r = beat.result;
     el('btBpm').textContent = r && r.bpm ? r.bpm + ' BPM' : '—';
     var n = r ? beatTimes().length : 0;
-    el('btCount').textContent = r ? P(n, 'marker', 'markery', 'markerow') : '—';
+    el('btCount').textContent = r ? P(n, 'marker', 'markery', 'markerów') : '—';
     el('btApply').disabled = !n;
     // Zolty jest zawsze nastepny krok: najpierw Analizuj, potem Wstaw.
     el('btAnalyze').className = (n ? 'secondary' : 'primary') +
       (el('btAnalyze').classList.contains('busy') ? ' busy' : '');
-    el('btApply').textContent = n ? 'Wstaw ' + P(n, 'marker', 'markery', 'markerow') : 'Wstaw markery';
+    el('btApply').textContent = n ? 'Wstaw ' + P(n, 'marker', 'markery', 'markerów') : 'Wstaw markery';
   }
 
   function analyze() {
@@ -198,7 +198,7 @@
       beat.clip = c;
       el('btClip').innerHTML = '<b>' + esc(c.name) + '</b> · ' + Extras.clock(c.end - c.start);
       el('btDot').classList.add('live');
-      say('statusBeats', 'Analizuje ' + Extras.clock(c.srcOut - c.srcIn) + '...');
+      say('statusBeats', 'Analizuję ' + Extras.clock(c.srcOut - c.srcIn) + '...');
       return decode(c);
     }).then(function (d) {
       if (d.error) throw d.error;
@@ -218,10 +218,10 @@
     var ms = Math.round(performance.now() - t0);
     showBeats();
     el('btDump').textContent += '\n\nanaliza: ' + ms + ' ms, ' + beat.result.beats.length +
-      ' beatow, ' + beat.result.bpm + ' BPM' +
-      (beat.clip.speed !== 1 ? '\nuwaga: predkosc klipu ' + beat.clip.speed : '');
+      ' beatów, ' + beat.result.bpm + ' BPM' +
+      (beat.clip.speed !== 1 ? '\nuwaga: prędkość klipu ' + beat.clip.speed : '');
     if (!beat.result.beats.length) say('statusBeats', 'Nie znaleziono rytmu w tym klipie.', 'err');
-    else say('statusBeats', 'Tempo ' + beat.result.bpm + ' BPM · sprawdz, potem wstaw', 'ok');
+    else say('statusBeats', 'Tempo ' + beat.result.bpm + ' BPM · sprawdź, potem wstaw', 'ok');
   }
 
   function applyBeats() {
@@ -234,8 +234,8 @@
         .then(function (a) {
           el('btDump').textContent += '\n\nptAddBeatMarkers\n' + JSON.stringify(a, null, 1);
           if (!a.ok) throw a.error;
-          say('statusBeats', 'Wstawiono ' + P(a.added, 'marker', 'markery', 'markerow') +
-              (r.removed ? ' · usunieto ' + r.removed + ' starych' : ''), 'ok');
+          say('statusBeats', 'Wstawiono ' + P(a.added, 'marker', 'markery', 'markerów') +
+              (r.removed ? ' · usunięto ' + r.removed + ' starych' : ''), 'ok');
         });
     }).catch(function (e) {
       say('statusBeats', String(e), 'err');
@@ -262,7 +262,7 @@
 
   function showBlocks() {
     var gap = Number(String(el('exGap').value).replace(',', '.'));
-    if (!(gap >= 0)) { say('statusExports', 'Przerwa musi byc liczba, np. 1', 'err'); return; }
+    if (!(gap >= 0)) { say('statusExports', 'Przerwa musi być liczbą, np. 1', 'err'); return; }
     store('prtoolkit.exGap', gap);
     var list = el('exList'), bl = Extras.blocks(exClips, gap);
     list.innerHTML = '';
@@ -270,11 +270,11 @@
       var li = document.createElement('li');
       li.innerHTML = '<span class="tc">' + Extras.clock(b.start) + ' – ' + Extras.clock(b.end) + '</span>' +
         '<span class="meta">' + Math.round(b.end - b.start) + ' s · ' +
-        P(b.clips, 'klip', 'klipy', 'klipow') + '</span>';
+        P(b.clips, 'klip', 'klipy', 'klipów') + '</span>';
       list.appendChild(li);
     });
     el('exRun').textContent = bl.length ? 'Eksportuj ' + bl.length : 'Eksportuj';
-    say('statusExports', bl.length ? P(bl.length, 'blok', 'bloki', 'blokow') + ' · eksport jeszcze niepodlaczony' : 'Pusta sekwencja.',
+    say('statusExports', bl.length ? P(bl.length, 'blok', 'bloki', 'bloków') + ' · eksport jeszcze niepodłączony' : 'Pusta sekwencja.',
         bl.length ? '' : 'err');
   }
 
@@ -338,13 +338,13 @@
     el('sfxDir').title = sfx.dir || '';
     if (!sfx.dir) { renderSfx(); return Promise.resolve(); }
     var fs = req ? req('fs') : (window.cep && window.cep.fs ? cepFsAsync : null);
-    if (!fs) { say('statusSfx', 'Brak dostepu do plikow - ' + CEP.restartHint() + '.', 'err'); return Promise.resolve(); }
+    if (!fs) { say('statusSfx', 'Brak dostępu do plików - ' + CEP.restartHint() + '.', 'err'); return Promise.resolve(); }
     var t0 = performance.now();
-    say('statusSfx', 'Skanuje folder...');
+    say('statusSfx', 'Skanuję folder...');
     return walk(fs, sfx.dir).then(function (files) {
       sfx.files = files;
       sfx.scanned = sfx.dir;
-      el('sfxDump').textContent = 'skan: ' + files.length + ' plikow w ' +
+      el('sfxDump').textContent = 'skan: ' + files.length + ' plików w ' +
         Math.round(performance.now() - t0) + ' ms' + (files.length >= SFX_MAX ? ' (limit)' : '');
       renderSfx();
     });
@@ -363,10 +363,10 @@
       li.onclick = function () { pickSfx(f, li); };
       list.appendChild(li);
     });
-    if (!sfx.dir) say('statusSfx', 'Wybierz folder z dzwiekami.');
-    else if (!sfx.files.length) say('statusSfx', 'Brak plikow audio w folderze.', 'err');
-    else say('statusSfx', (q ? P(hits.length, 'trafienie', 'trafienia', 'trafien') : P(sfx.files.length, 'dzwiek', 'dzwieki', 'dzwiekow')) +
-             (hits.length >= SFX_SHOW ? ' (pokazane ' + SFX_SHOW + ')' : '') + ' · klik = odsluch');
+    if (!sfx.dir) say('statusSfx', 'Wybierz folder z dźwiękami.');
+    else if (!sfx.files.length) say('statusSfx', 'Brak plików audio w folderze.', 'err');
+    else say('statusSfx', (q ? P(hits.length, 'trafienie', 'trafienia', 'trafień') : P(sfx.files.length, 'dźwięk', 'dźwięki', 'dźwięków')) +
+             (hits.length >= SFX_SHOW ? ' (pokazane ' + SFX_SHOW + ')' : '') + ' · klik = odsłuch');
   }
 
   function fileUrl(p) {
@@ -382,12 +382,12 @@
     el('sfxInsert').disabled = true;      // szkic: wstawianie niepodlaczone
     if (same) return;
     sfx.audio = new Audio(fileUrl(f.path));
-    sfx.audio.play().catch(function (e) { say('statusSfx', 'Odsluch nie dziala: ' + e.message, 'err'); });
+    sfx.audio.play().catch(function (e) { say('statusSfx', 'Odsłuch nie działa: ' + e.message, 'err'); });
   }
 
   el('sfxPick').onclick = function () {
     var d = window.cep && window.cep.fs && window.cep.fs.showOpenDialog(false, true, 'Folder z SFX', sfx.dir || '');
-    if (!d) { say('statusSfx', 'Wybor folderu dziala tylko w Premiere.', 'err'); return; }
+    if (!d) { say('statusSfx', 'Wybór folderu działa tylko w Premiere.', 'err'); return; }
     if (d.err || !d.data || !d.data.length) return;       // anulowane
     sfx.dir = d.data[0];
     store(SFX_DIR, sfx.dir);
@@ -416,7 +416,7 @@
     if (CEP.isWin()) {
       bin = CEP.resolveBin('powershell',
         [CEP.slash(CEP.sysEnv().SystemRoot || 'C:/Windows') + '/System32/WindowsPowerShell/v1.0/powershell.exe']);
-      if (!bin) return Promise.resolve({ error: 'Nie znalazlem PowerShella - schowek nie zadziala.', env: CEP.env() });
+      if (!bin) return Promise.resolve({ error: 'Nie znalazłem PowerShella - schowek nie zadziała.', env: CEP.env() });
       args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', CEP.slash(base + 'clipboard.ps1'), dir];
     } else {
       bin = '/usr/bin/osascript';

@@ -116,7 +116,7 @@
     state.plan = null;
     el('cuResult').hidden = true;
     el('cuRun').disabled = true;
-    say('Ustawienia zmienione - kliknij Sprawdz jeszcze raz.');
+    say('Ustawienia zmienione - kliknij Sprawdź jeszcze raz.');
   }
 
   // Sekwencja i zakres, dla ktorych liczony byl plan. Inne w chwili ciecia = stop.
@@ -160,8 +160,8 @@
       b.className = on ? 'on' : '';
       b.disabled = x.muted || state.source === 'mix';
       b.textContent = 'A' + x.n + (x.name && !/^Audio \d+$/.test(x.name) ? ' ' + x.name : '');
-      b.title = x.muted ? 'Tor wyciszony - pomijany' : (on ? 'Liczy sie jako mowa - kliknij, zeby pominac (np. gra, muzyka)' : 'Pomijany - kliknij, zeby liczyl sie jako mowa') +
-                ' · ' + x.clips + ' klipow';
+      b.title = x.muted ? 'Tor wyciszony - pomijany' : (on ? 'Liczy się jako mowa - kliknij, żeby pominąć (np. gra, muzyka)' : 'Pomijany - kliknij, żeby liczył się jako mowa') +
+                ' · ' + x.clips + ' klipów';
       b.onclick = function () {
         var k = state.skip.indexOf(x.n);
         if (k >= 0) state.skip.splice(k, 1); else state.skip.push(x.n);
@@ -187,7 +187,7 @@
         state.plan = null;
         el('cuResult').hidden = true;
         el('cuRun').disabled = true;
-        say('Sekwencja albo In/Out zmienione - kliknij Sprawdz jeszcze raz.');
+        say('Sekwencja albo In/Out zmienione - kliknij Sprawdź jeszcze raz.');
       }
       return r;
     });
@@ -209,7 +209,7 @@
           if (same >= 2) { resolve(s.size); return; }
         }
         if (Date.now() - t0 > EXPORT_WAIT) {
-          reject('Premiere nie zapisal dzwieku w 15 minut. Sprawdz, czy eksport nie stoi w Media Encoderze.');
+          reject('Premiere nie zapisał dźwięku w 15 minut. Sprawdź, czy eksport nie stoi w Media Encoderze.');
           return;
         }
         onTick(Math.round((Date.now() - t0) / 1000));
@@ -250,7 +250,7 @@
   function showPlan(plan) {
     var s = plan.stats;
     el('cuResult').hidden = false;
-    el('cuCount').textContent = P(s.count, 'ciecie', 'ciecia', 'ciec');
+    el('cuCount').textContent = P(s.count, 'cięcie', 'cięcia', 'cięć');
     el('cuRemoved').textContent = AutoCut.clock(s.removed) + ' (' + s.percent.toFixed(0) + '%)';
     el('cuAfter').textContent = AutoCut.clock(s.after);
     el('cuRun').disabled = s.count === 0;
@@ -262,21 +262,21 @@
   function fromFiles(useInOut, o, t0) {
     var bin = ExtrasUI.ffmpegPath(), use = speechTracks();
     if (!bin) return Promise.reject(ExtrasUI.ffmpegHint());
-    if (!use.length) return Promise.reject('Zaden tor audio nie jest zaznaczony jako mowa.');
+    if (!use.length) return Promise.reject('Żaden tor audio nie jest zaznaczony jako mowa.');
     return CEP.call('ptAutoCutSources(' + (useInOut ? 'true' : 'false') + ')').then(function (r) {
       if (!r.ok) throw r.error;
       var bad = AudioSrc.badText(r.bad, use), clips;
-      if (bad) return { fallback: 'nie da sie czytac z pliku: ' + bad, src: r };
-      say('Sprawdzam sciezki w plikach...');
+      if (bad) return { fallback: 'nie da się czytać z pliku: ' + bad, src: r };
+      say('Sprawdzam ścieżki w plikach...');
       // Proba strumieni na wszystkich klipach (grupa to caly plik), analiza na wybranych torach.
       return AudioSrc.prepare(bin, r.clips).then(function () {
         clips = r.clips.filter(function (c) { return use.indexOf(c.track) >= 0; });
-        if (!clips.length) return { fallback: 'brak klipow audio na wybranych torach', src: r };
+        if (!clips.length) return { fallback: 'brak klipów audio na wybranych torach', src: r };
         var jobs = AutoCut.sourceJobs(clips, r.from, r.to);
         return AudioSrc.run(bin, jobs, function (j, out) { return AutoCut.sourceArgs(j, out, o); },
           function () { return tmpPath('cisza', 'txt'); },
           function (i, n) {
-            say('Czytam dzwiek z plikow' + (n > 1 ? ' ' + i + '/' + n : '') + '... ' +
+            say('Czytam dźwięk z plików' + (n > 1 ? ' ' + i + '/' + n : '') + '... ' +
                 Math.round((Date.now() - t0) / 1000) + ' s');
           }).then(function () {
           return { sil: AutoCut.sourceSilences(clips, jobs, r.from, r.to, o), from: r.from,
@@ -290,11 +290,11 @@
 
   // Wolna droga: mixdown calej sekwencji z Premiere, potem ffmpeg na WAV.
   function fromMixdown(useInOut, o, info, keep) {
-    say('Premiere renderuje dzwiek sekwencji...');
+    say('Premiere renderuje dźwięk sekwencji...');
     return exportAudio(useInOut).then(function (exp) {
       keep.wav = exp.path;
       dump('Eksport', exp);
-      return waitFile(exp.path, function (sec) { say('Premiere renderuje dzwiek... ' + sec + ' s'); });
+      return waitFile(exp.path, function (sec) { say('Premiere renderuje dźwięk... ' + sec + ' s'); });
     }).then(function () {
       say('Szukam ciszy...');
       return detect(keep.wav, o);
@@ -313,7 +313,7 @@
     el('cuResult').hidden = true;
     el('cuRun').disabled = true;
     notes([]);
-    say(how === 'files' ? 'Czytam klipy...' : 'Eksportuje dzwiek sekwencji...');
+    say(how === 'files' ? 'Czytam klipy...' : 'Eksportuję dźwięk sekwencji...');
 
     readInfo().then(function (info) {
       if (!info.ok) throw info.error;
@@ -324,7 +324,7 @@
         // Szybka droga nie przejdzie - wolna, ale zawsze dziala.
         why = res.fallback;
         how = 'mix';
-        dump('Z plikow nie da sie', res.src);
+        dump('Z plików nie da się', res.src);
         return fromMixdown(useInOut, o, info, keep);
       });
     }).then(function (res) {
@@ -343,19 +343,19 @@
                             wyciszoneTory: res.src ? res.src.mutedTracks : undefined,
                             ustawienia: o, cisze: res.sil.length, ciecia: plan.cuts.length,
                             pierwsze: plan.cuts.slice(0, 5), stats: plan.stats });
-      if (why) notes(['Dzwiek z Premiere zamiast z plikow - ' + why + '.']);
+      if (why) notes(['Dźwięk z Premiere zamiast z plików - ' + why + '.']);
       var sec = ((Date.now() - t0) / 1000).toFixed(1) + ' s';
       if (!plan.cuts.length) {
-        say('Nie znalazlem ciszy przy tych ustawieniach (' + sec + '). Podnies prog albo skroc "Cisza od".', 'err');
+        say('Nie znalazłem ciszy przy tych ustawieniach (' + sec + '). Podnieś próg albo skróć "Cisza od".', 'err');
       } else {
-        say('Znalazlem ' + P(plan.cuts.length, 'ciecie', 'ciecia', 'ciec') + ' · wylatuje ' +
+        say('Znalazłem ' + P(plan.cuts.length, 'cięcie', 'cięcia', 'cięć') + ' · wylatuje ' +
             AutoCut.clock(plan.stats.removed) + ' · ' + sec, 'ok');
       }
     })['catch'](function (e) {
       say(String(e), 'err');
       var ff = null;
       try { ff = ExtrasUI.ffmpegPath(); } catch (x) {}
-      dump('Blad', { blad: String(e), system: CEP.platform(), ffmpeg: ff, zrodlo: state.source });
+      dump('Błąd', { blad: String(e), system: CEP.platform(), ffmpeg: ff, zrodlo: state.source });
     }).then(function () {
       if (keep.wav) CEP.removeFile(keep.wav);
       setBusy(el('cuCheck'), false);
@@ -378,23 +378,23 @@
       if (seqKey(info) !== plan.seq) {
         state.plan = null;
         el('cuResult').hidden = true;
-        throw 'Sekwencja zmienila sie od sprawdzenia (inna albo inna dlugosc). Kliknij Sprawdz jeszcze raz.';
+        throw 'Sekwencja zmieniła się od sprawdzenia (inna albo inna długość). Kliknij Sprawdź jeszcze raz.';
       }
-      say('Tne ' + P(cuts.length, 'ciecie', 'ciecia', 'ciec') + '... Premiere stanie na chwile.');
+      say('Tnę ' + P(cuts.length, 'cięcie', 'cięcia', 'cięć') + '... Premiere stanie na chwilę.');
       return CEP.call('ptAutoCutApply(' + JSON.stringify(JSON.stringify(cuts)) + ', false)');
     }).then(function (r) {
-      dump('Ciecie', { sekundy: ((Date.now() - t0) / 1000).toFixed(1), wynik: r, probe: state.probe });
+      dump('Cięcie', { sekundy: ((Date.now() - t0) / 1000).toFixed(1), wynik: r, probe: state.probe });
       notes(r.notes || []);
       // Host oddaje ok tylko wtedy, gdy usunal wszystko, co zaplanowal, i
       // dopiero potem przesuwal. Nieudane usuniecie wraca jako blad z Cmd+Z.
       if (!r.ok) { say(r.error, 'err'); return; }
-      var msg = 'Gotowe: wyciete ' + P(r.removed, 'klip', 'klipy', 'klipow') + ' · przesuniete ' +
+      var msg = 'Gotowe: wycięte ' + P(r.removed, 'klip', 'klipy', 'klipów') + ' · przesunięte ' +
                 r.shifted + '. Cofasz przez Cmd+Z.';
       state.plan = null;
       el('cuResult').hidden = true;
       return moveOut(plan).then(function (m) {
-        if (m && m.ok) msg += '\nOut przesuniety na ' + AutoCut.clock(m.out) + ' - obejmuje ten sam material.';
-        else if (m) msg += '\nOut zostal w starym miejscu - przesun go recznie (' + AutoCut.clock(m.want) + ').';
+        if (m && m.ok) msg += '\nOut przesunięty na ' + AutoCut.clock(m.out) + ' - obejmuje ten sam materiał.';
+        else if (m) msg += '\nOut został w starym miejscu - przesuń go ręcznie (' + AutoCut.clock(m.want) + ').';
         say(msg, 'ok');
         return readInfo();
       });
@@ -452,7 +452,7 @@
     state.plan = null;
     el('cuResult').hidden = true;
     el('cuRun').disabled = true;
-    say('Ustawienia wrocily do domyslnych.');
+    say('Ustawienia wróciły do domyślnych.');
   };
   el('cuCheck').onclick = check;
   el('cuRun').onclick = run;

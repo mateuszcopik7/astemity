@@ -18,7 +18,10 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 
 ## Zasady
 
-- Bez diakrytykow w UI i w kodzie. Akcent `#fff700`.
+- Teksty UI z polskimi znakami (od 2026-11-28, wybor uzytkownika): `index.html` i napisy w `js/`.
+  Bez diakrytykow: identyfikatory, klucze, sciezki, komentarze i caly `jsx/host.jsx`
+  (ExtendScript czyta plik w kodowaniu systemu - na Windowsie polskie litery by sie
+  rozsypaly). Komunikaty z host.jsx zostaja na razie bez ogonkow. Akcent `#fff700`.
 - CEP = Chromium 99. ExtendScript to ES3 - zadnego `let`, `const`, `=>`,
   `JSON` po stronie host.jsx poza wlasnym serializatorem.
 - Kazda funkcja w `jsx/host.jsx` zwraca STRING z JSON-em (`ptStr` / `ptFail`).
@@ -1204,6 +1207,21 @@ Prosba uzytkownika: efektowne README na GitHubie i nowe logo, takze w panelu.
 | Ekrany w budowie w sekcji "Wkrotce" | Wybor uzytkownika: lokalna transkrypcja, Exploder, Szkice. |
 | Bez CTA do zakupu | Wybor uzytkownika. Tylko informacja o koncie pxel.pl. |
 | Zip wydania bez `docs/`, `.github/`, `README.en.md` | Grafiki i dokumentacja nie sa potrzebne panelowi. |
+
+## Odswiezenie wygladu i polskie znaki (2026-11-28)
+
+Prosba uzytkownika: "przebuduj wyglad, bardziej user friendly". Wywiad: przeszkadza
+wyglad ogolnie, zakres = odswiezenie stylu (te same ekrany i uklad), ogonki w UI.
+
+| Decyzja | Powod |
+|---|---|
+| Poppins 600/700 (`assets/fonts`, woff2, ok. 27 KB) w naglowkach, tytulach menu, etykietach sekcji i przyciskach; tekst ciagly w czcionce systemu | Spojnosc z logo. Tekst ciagly czytelniejszy w czcionce systemu. |
+| Kropka stanu i etykiety sekcji jako romb (keyframe) | Motyw z logo, bez zmiany ukladu. |
+| Karty z lekkim swiatlem od gory, cieplejszy hover w menu, wyrazniejszy wlaczony segment | Odswiezenie bez ruszania ukladu. |
+| Ogonki wstawione automatycznie (slownik pl_PL + przeglad dwuznacznych slow), kod i klucze bez zmian | 600 tekstow - recznie za duzo bledow. Testy przepisane pod nowe teksty. |
+
+Sprawdzone w atrapie (zrzuty), testy node przechodza. W Premiere NIESPRAWDZONE:
+czy CEP laduje czcionke z `assets/fonts` i czy polskie znaki w `data-win` dzialaja na Windowsie.
 
 Social preview (`.github/assets/social.png`, 1280x640) ustawia sie recznie:
 GitHub > repo > Settings > General > Social preview. API tego nie obsluguje.

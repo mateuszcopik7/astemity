@@ -30,7 +30,7 @@
     var list = markers
       .map(function (m, i) {
         var title = String(m.name || '').trim() || String(m.comment || '').trim() ||
-                    'Rozdzial ' + (i + 1);
+                    'Rozdział ' + (i + 1);
         return { sec: Math.max(0, m.sec), title: title };
       })
       .sort(function (a, b) { return a.sec - b.sec; });
@@ -50,7 +50,7 @@
       problems.push('Brak markera na 0:00 - dopisano "Intro".');
     }
     if (list.length < CH_MIN_COUNT) {
-      problems.push('YouTube wymaga min. ' + CH_MIN_COUNT + ' rozdzialow, jest ' + list.length + '.');
+      problems.push('YouTube wymaga min. ' + CH_MIN_COUNT + ' rozdziałów, jest ' + list.length + '.');
     }
     for (i = 0; i < list.length; i++) {
       len = (i + 1 < list.length ? list[i + 1].sec : end) - list[i].sec;

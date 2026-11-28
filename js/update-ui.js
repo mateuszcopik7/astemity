@@ -51,7 +51,7 @@
      Bledy leca jako tekst - przy starcie panelu sa polykane. */
   function check() {
     var bin = CEP.curlPath(), dir, body;
-    if (!bin) return Promise.reject('Nie znalazlem programu curl.');
+    if (!bin) return Promise.reject('Nie znalazłem programu curl.');
     if (!CEP.node()) return Promise.reject('Brak Node w panelu - ' + CEP.restartHint() + '.');
     dir = tmpDir();
     body = dir + '/latest.json';
@@ -60,10 +60,10 @@
       var code = r.out.replace(/\s/g, '').slice(-3), txt = '', rel;
       try { txt = CEP.readText(body); } catch (e) {}
       CEP.removeDir(dir);
-      if (r.code !== 0 && !code) throw 'curl: ' + (r.err || 'blad ' + r.code);
+      if (r.code !== 0 && !code) throw 'curl: ' + (r.err || 'błąd ' + r.code);
       if (code !== '200') throw Update.httpError(code, txt);
       try { rel = Update.release(JSON.parse(txt)); }
-      catch (e) { throw 'GitHub odeslal cos, czego nie umiem odczytac.'; }
+      catch (e) { throw 'GitHub odesłał coś, czego nie umiem odczytać.'; }
       if (rel.error) throw rel.error;
       return Update.newer(rel.version, state.current) ? rel : null;
     }, function (e) { CEP.removeDir(dir); throw e; });
@@ -75,7 +75,7 @@
     if (state.done) {
       el('upText').textContent = 'Zaktualizowano do ' + l.version +
         (state.restart ? ' - ' + CEP.restartHint() : '');
-      el('upGo').textContent = 'Przeladuj';
+      el('upGo').textContent = 'Przeładuj';
       el('upGo').classList.remove('busy');
       el('upGo').disabled = false;
       el('upGo').hidden = state.restart;
@@ -95,7 +95,7 @@
     return check().then(function (rel) {
       state.latest = rel;
       showBar();
-      if (loud) say(rel ? 'Jest nowa wersja ' + rel.version : 'Masz najnowsza wersje (' + state.current + ')', 'ok');
+      if (loud) say(rel ? 'Jest nowa wersja ' + rel.version : 'Masz najnowszą wersję (' + state.current + ')', 'ok');
     }, function (e) {
       if (loud) say(String(e), 'err');
     }).then(function () {
@@ -134,7 +134,7 @@
     el('upGo').disabled = true;
 
     Promise.resolve().then(function () {
-      if (!bin) throw 'Nie znalazlem programu curl.';
+      if (!bin) throw 'Nie znalazłem programu curl.';
       barText('Pobieram ' + rel.version + '...');
       CEP.makeDir(dir);
       timer = setInterval(function () {
@@ -146,18 +146,18 @@
       var c;
       clearInterval(timer);
       if (r.code !== 0) throw 'Pobieranie przerwane: ' + (r.err || 'curl ' + r.code);
-      if (rel.size && CEP.stat(zip).size !== rel.size) throw 'Pobrany plik ma zly rozmiar - sprobuj jeszcze raz.';
-      barText('Rozpakowuje...');
+      if (rel.size && CEP.stat(zip).size !== rel.size) throw 'Pobrany plik ma zły rozmiar - spróbuj jeszcze raz.';
+      barText('Rozpakowuję...');
       c = Update.listCmd(s, zip);
       return run(c.file, c.args);
     }).then(function (r) {
       // Brak listy = brak procentow, ale instalacja idzie dalej.
       total = r.code === 0 ? Update.countFiles(r.out) : 0;
       CEP.makeDir(xdir);
-      return runCounted(Update.unzipCmd(s, zip, xdir), 'unzip', 'Rozpakowuje', total);
+      return runCounted(Update.unzipCmd(s, zip, xdir), 'unzip', 'Rozpakowuję', total);
     }).then(function (r) {
       var src;
-      if (r.code !== 0) throw 'Rozpakowanie nie wyszlo: ' + (r.err || 'kod ' + r.code);
+      if (r.code !== 0) throw 'Rozpakowanie nie wyszło: ' + (r.err || 'kod ' + r.code);
       src = Update.sourceCandidates(xdir, rel.version).filter(function (d) {
         return CEP.fileExists(d + '/CSXS/manifest.xml');
       })[0];
@@ -168,15 +168,15 @@
       } catch (e) { state.restart = true; }
       return runCounted(Update.copyCmd(s, src, ext()), 'copy', 'Podmieniam pliki', total);
     }).then(function (r) {
-      if (!Update.copyOk(s, r.code)) throw 'Kopia plikow nie wyszla (kod ' + r.code + '): ' + r.err;
+      if (!Update.copyOk(s, r.code)) throw 'Kopia plików nie wyszła (kod ' + r.code + '): ' + r.err;
       if (currentVersion() !== rel.version) throw 'Po kopii manifest nadal ma ' + currentVersion() + '.';
       CEP.removeDir(dir);
       state.done = true;
       state.busy = false;
       showBar();
       say('Zaktualizowano do ' + rel.version + (state.restart
-        ? '. Zmienil sie manifest - ' + CEP.restartHint() + '.'
-        : '. Kliknij Przeladuj - panel wczyta nowa wersje.'), 'ok');
+        ? '. Zmienił się manifest - ' + CEP.restartHint() + '.'
+        : '. Kliknij Przeładuj - panel wczyta nową wersję.'), 'ok');
     }).catch(function (e) {
       clearInterval(timer);
       CEP.removeDir(dir);
@@ -202,7 +202,7 @@
   state.dev = CEP.isDev();
   if (state.dev) {
     el('upCheck').disabled = true;
-    say('Folder roboczy (.git) - aktualizacje wylaczone', '');
+    say('Folder roboczy (.git) - aktualizacje wyłączone', '');
     return;
   }
   checkNow(false);

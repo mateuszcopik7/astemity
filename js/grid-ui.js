@@ -60,7 +60,7 @@
     try {
       path = presetPath();
       if (!CEP.fileExists(path) && CEP.fileExists(oldPresetPath())) path = oldPresetPath();
-    } catch (e) { return { list: [], error: 'Nie znam folderu ustawien.' }; }
+    } catch (e) { return { list: [], error: 'Nie znam folderu ustawień.' }; }
     try {
       if (req) {
         if (!req('fs').existsSync(path)) return { list: [] };
@@ -68,16 +68,16 @@
       } else if (c) {
         r = c.readFile(path);
         if (r.err === 3) return { list: [] };            // ERR_NOT_FOUND
-        if (r.err) return { list: [], error: 'Nie udalo sie odczytac presetow (cep.fs ' + r.err + ').' };
+        if (r.err) return { list: [], error: 'Nie udało się odczytać presetów (cep.fs ' + r.err + ').' };
         txt = r.data;
       } else {
-        return { list: [], error: 'Brak dostepu do plikow - ' + CEP.restartHint() + '.' };
+        return { list: [], error: 'Brak dostępu do plików - ' + CEP.restartHint() + '.' };
       }
       data = JSON.parse(txt);
       list = ((data && data.presets) || []).filter(Grid.validPreset);
       return { list: list, dropped: ((data && data.presets) || []).length - list.length };
     } catch (e) {
-      return { list: [], error: 'Plik presetow jest uszkodzony (' + e.message + '). Popraw albo usun ' + PRESET_FILE + '.' };
+      return { list: [], error: 'Plik presetów jest uszkodzony (' + e.message + '). Popraw albo usuń ' + PRESET_FILE + '.' };
     }
   }
 
@@ -91,9 +91,9 @@
       req('fs').renameSync(path + '.tmp', path);
       return;
     }
-    if (!c) throw 'Brak dostepu do plikow - ' + CEP.restartHint() + '.';
+    if (!c) throw 'Brak dostępu do plików - ' + CEP.restartHint() + '.';
     r = c.writeFile(path, txt);
-    if (r.err) throw 'Nie udalo sie zapisac presetow (cep.fs ' + r.err + ').';
+    if (r.err) throw 'Nie udało się zapisać presetów (cep.fs ' + r.err + ').';
   }
 
   function loadPresets() {
@@ -101,7 +101,7 @@
     state.presets = r.list;
     state.presetError = r.error || null;
     if (r.error) say(r.error, 'err');
-    else if (r.dropped) say('Pominieto ' + r.dropped + ' uszkodzonych presetow w ' + PRESET_FILE + '.', 'err');
+    else if (r.dropped) say('Pominięto ' + r.dropped + ' uszkodzonych presetów w ' + PRESET_FILE + '.', 'err');
   }
 
   function matchingPresets() {
@@ -130,7 +130,7 @@
   function base() {
     var k = state.key;
     if (!k || !state.frame || !state.items.length) return null;
-    if (k === 'custom') return state.custom && { key: k, type: 'custom', label: 'Wlasny', slots: state.custom.slots };
+    if (k === 'custom') return state.custom && { key: k, type: 'custom', label: 'Własny', slots: state.custom.slots };
     if (k.slice(0, 2) === 'p:') {
       var p = matchingPresets().filter(function (x) { return presetKey(x) === k; })[0];
       return p ? presetLayout(p) : null;
@@ -160,7 +160,7 @@
     var list = state.filter === 'preset' ? [] : Grid.pick(state.all, state.filter);
     var mine = state.filter === 'all' || state.filter === 'preset' ? matchingPresets().map(presetLayout) : [];
     if (state.custom && (state.filter === 'all' || state.key === 'custom')) {
-      mine.unshift({ key: 'custom', type: 'custom', label: 'Wlasny', slots: state.custom.slots });
+      mine.unshift({ key: 'custom', type: 'custom', label: 'Własny', slots: state.custom.slots });
     }
     return mine.concat(list);
   }
@@ -236,14 +236,14 @@
     box.innerHTML = '';
     if (!list.length) {
       box.innerHTML = '<p class="hint">' + (state.filter === 'preset'
-        ? 'Brak presetow na ' + state.items.length + ' el. Uloz uklad i kliknij Zapisz jako preset.'
-        : 'Brak ukladow tego typu dla tych elementow.') + '</p>';
+        ? 'Brak presetów na ' + state.items.length + ' el. Ułóż układ i kliknij Zapisz jako preset.'
+        : 'Brak układów tego typu dla tych elementów.') + '</p>';
       return;
     }
     list.forEach(function (l) {
       var b = document.createElement('button');
       b.className = 'grThumb' + (l.key === state.key ? ' on' : '') + (l.preset ? ' mine' : '');
-      if (l.score !== undefined) b.title = 'Wypelnienie kadru ' + Math.round(l.score * 100) + ' pkt';
+      if (l.score !== undefined) b.title = 'Wypełnienie kadru ' + Math.round(l.score * 100) + ' pkt';
       b.appendChild(thumbBox(l));
       var s = document.createElement('span');
       s.textContent = l.label;
@@ -253,7 +253,7 @@
         var d = document.createElement('span');
         d.className = 'grThumbDel';
         d.textContent = '×';
-        d.title = 'Usun preset';
+        d.title = 'Usuń preset';
         d.onclick = function (e) {
           e.stopPropagation();
           removePreset(l.preset, b);
@@ -289,7 +289,7 @@
   function renderNotes(pl) {
     var notes = [];
     pl.forEach(function (p, i) {
-      if (p.scale > UPSCALE) notes.push((i + 1) + '. ' + state.items[i].name + ' powiekszony do ' + Math.round(p.scale) + '% - moze byc nieostry');
+      if (p.scale > UPSCALE) notes.push((i + 1) + '. ' + state.items[i].name + ' powiększony do ' + Math.round(p.scale) + '% - może być nieostry');
     });
     el('grNotes').innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
   }
@@ -301,7 +301,7 @@
       var b = document.createElement('button');
       b.className = v === state.snap ? 'on' : '';
       b.textContent = v ? v.replace('x', '×') : 'Wyl.';
-      b.title = v ? 'Siatka ' + v.replace('x', ' kolumn x ') + ' rzedow - pola przyciagaja sie do komorek' : 'Bez siatki';
+      b.title = v ? 'Siatka ' + v.replace('x', ' kolumn x ') + ' rzędów - pola przyciągają się do komórek' : 'Bez siatki';
       b.onclick = function () {
         state.snap = v;
         store(K.snap, v);
@@ -322,7 +322,7 @@
     state.custom.slots = state.custom.slots.map(function (r) { return Grid.fitCells(r, c); });
     edit.draw();
     api.commit();
-    say('Pola dopasowane do siatki ' + state.snap.replace('x', '×') + '. Przeciagnij, zeby zmienic, Alt wylacza przyciaganie.', 'ok');
+    say('Pola dopasowane do siatki ' + state.snap.replace('x', '×') + '. Przeciągnij, żeby zmienić, Alt wyłącza przyciąganie.', 'ok');
   }
 
   // Pola liczbowe zaznaczonego elementu. X, Y = srodek pola w px sekwencji.
@@ -345,20 +345,20 @@
     el('grPan').hidden = !crop;
     el('grPanReset').hidden = !crop || (!pan(it).x && !pan(it).y);
     el('grSwap').classList.toggle('on', state.swapFrom >= 0);
-    el('grSwap').textContent = state.swapFrom >= 0 ? 'Kliknij pole... (Esc)' : 'Zamien z...';
+    el('grSwap').textContent = state.swapFrom >= 0 ? 'Kliknij pole... (Esc)' : 'Zamień z...';
   }
 
   function renderItems() {
     var list = el('grItems');
     list.innerHTML = state.items.map(function (it, i) {
       var size = it.w + '×' + it.h + (it.par && it.par !== 1 ? ' (' + it.par + ')' : '');
-      return '<li class="' + (i === state.sel ? 'sel' : '') + '" data-i="' + i + '" draggable="true" title="Przeciagnij, zeby zmienic kolejnosc">' +
+      return '<li class="' + (i === state.sel ? 'sel' : '') + '" data-i="' + i + '" draggable="true" title="Przeciągnij, żeby zmienić kolejność">' +
         '<b class="grNum">' + (i + 1) + '</b>' +
         '<span class="name">' + esc(it.name) + '</span>' +
         '<span class="meta">' + size + ' · ' + (it.kind === 'clip' ? 'na osi' : 'plik') + '</span>' +
-        '<button class="grMove" data-i="' + i + '" data-to="' + (i - 1) + '" title="W gore" aria-label="W gore"' + (i ? '' : ' disabled') + '>↑</button>' +
-        '<button class="grMove" data-i="' + i + '" data-to="' + (i + 1) + '" title="W dol" aria-label="W dol"' + (i < state.items.length - 1 ? '' : ' disabled') + '>↓</button>' +
-        '<button class="grDel" data-i="' + i + '" title="Usun z gridu" aria-label="Usun">×</button></li>';
+        '<button class="grMove" data-i="' + i + '" data-to="' + (i - 1) + '" title="W górę" aria-label="W górę"' + (i ? '' : ' disabled') + '>↑</button>' +
+        '<button class="grMove" data-i="' + i + '" data-to="' + (i + 1) + '" title="W dół" aria-label="W dół"' + (i < state.items.length - 1 ? '' : ' disabled') + '>↓</button>' +
+        '<button class="grDel" data-i="' + i + '" title="Usuń z gridu" aria-label="Usuń">×</button></li>';
     }).join('');
     [].forEach.call(list.querySelectorAll('li'), function (li) {
       li.onclick = function () { select(Number(li.dataset.i)); };
@@ -477,14 +477,14 @@
     },
     carrying: function (kind) {
       el('grStageHint').textContent = !kind ? HINT
-        : kind === 'pan' ? 'Ruszaj myszka, aby przesunac obraz w polu. Klik konczy, Esc cofa.'
-        : 'Pole podaza za kursorem. Klik upuszcza, Esc cofa, Alt wylacza przyciaganie.';
+        : kind === 'pan' ? 'Ruszaj myszką, aby przesunąć obraz w polu. Klik kończy, Esc cofa.'
+        : 'Pole podąża za kursorem. Klik upuszcza, Esc cofa, Alt wyłącza przyciąganie.';
       el('grStageHint').classList.toggle('on', !!kind);
     }
   };
 
-  var HINT = 'Klik zaznacza, drugi klik podnosi pole (albo przeciagnij). Narozniki skaluja. ' +
-             'Strzalki przesuwaja o 1 px, z Shift o 10.';
+  var HINT = 'Klik zaznacza, drugi klik podnosi pole (albo przeciągnij). Narożniki skalują. ' +
+             'Strzałki przesuwają o 1 px, z Shift o 10.';
   var edit = new GridEdit(el('grStage'), api);
 
   // Zmiana z pola liczbowego albo strzalek: wlasny uklad, jedna zmiana.
@@ -506,7 +506,7 @@
     input.onchange = function () {
       var v = Number(String(input.value).replace(',', '.'));
       if (!isFinite(v) || v < lim[0] || v > lim[1]) {
-        say('Wartosc od ' + lim[0] + ' do ' + lim[1] + '.', 'err');
+        say('Wartość od ' + lim[0] + ' do ' + lim[1] + '.', 'err');
         renderInspector();
         return;
       }
@@ -545,7 +545,7 @@
     state.key = state.custom.back;
     state.custom = null;
     recompute();
-    say('Wrocono do propozycji.');
+    say('Wrócono do propozycji.');
   };
 
   el('grCrop').checked = state.opts.crop;
@@ -553,8 +553,8 @@
     state.opts.crop = this.checked;
     store(K.crop, state.opts.crop);
     recompute();
-    say(state.opts.crop ? 'Kadrowanie wlaczone: elementy wypelniaja pola (efekt Przyciecie).'
-                        : 'Kadrowanie wylaczone: elementy w pelnych proporcjach.');
+    say(state.opts.crop ? 'Kadrowanie włączone: elementy wypełniają pola (efekt Przycięcie).'
+                        : 'Kadrowanie wyłączone: elementy w pełnych proporcjach.');
   };
 
   // ---------------------------------------------------------------
@@ -574,7 +574,7 @@
   function savePreset() {
     var name = el('grSaveName').value.trim(), l = current();
     if (!l) return;
-    if (!name) { say('Wpisz nazwe presetu.', 'err'); return; }
+    if (!name) { say('Wpisz nazwę presetu.', 'err'); return; }
     if (state.presetError) { say('Nie zapisuje - ' + state.presetError, 'err'); return; }
     var p = Grid.toPreset(name, state.frame, placesFor(l, state.opts.crop).map(function (x, i) {
       return state.opts.crop ? l.slots[i] : x.rect;
@@ -596,7 +596,7 @@
   function removePreset(p, thumb) {
     if (!thumb.classList.contains('confirm')) {
       thumb.classList.add('confirm');
-      say('Kliknij × jeszcze raz, aby usunac preset "' + p.name + '".');
+      say('Kliknij × jeszcze raz, aby usunąć preset "' + p.name + '".');
       setTimeout(function () { thumb.classList.remove('confirm'); }, 3000);
       return;
     }
@@ -609,7 +609,7 @@
     }
     state.presets = list;
     render();
-    say('Usunieto preset "' + p.name + '".', 'ok');
+    say('Usunięto preset "' + p.name + '".', 'ok');
   }
 
   el('grSaveOpen').onclick = function () { openSave(true); };
@@ -639,8 +639,8 @@
     });
     recompute();
     var msg = added ? 'Dodano ' + added + ' · razem ' + state.items.length
-      : skipped.length ? 'Nic nie dodano.' : 'Te elementy juz sa na liscie.';
-    if (skipped.length) msg += '\nPominiete: ' + skipped.join(', ');
+      : skipped.length ? 'Nic nie dodano.' : 'Te elementy już są na liście.';
+    if (skipped.length) msg += '\nPominięte: ' + skipped.join(', ');
     say(msg, skipped.length || !added ? 'err' : 'ok');
   }
 
@@ -658,7 +658,7 @@
 
   function importFiles(paths) {
     if (!paths.length) return Promise.resolve();
-    say('Importuje ' + paths.length + '...');
+    say('Importuję ' + paths.length + '...');
     return CEP.call('ptGridImport(' + JSON.stringify(JSON.stringify(paths)) + ')').then(function (r) {
       dump('ptGridImport', r);
       if (!r.ok) throw r.error;
@@ -685,7 +685,7 @@
       return CEP.call('ptGridLayout()').then(function (r) {
         dump('ptGridLayout', r);
         if (!r.ok) throw r.error;
-        if (!r.clips.length) throw 'Zaznacz na osi klipy ulozone w kadrze.';
+        if (!r.clips.length) throw 'Zaznacz na osi klipy ułożone w kadrze.';
         var got = [], skipped = [], notes = [], crop = false;
         r.clips.slice(0, Grid.MAX).forEach(function (c) {
           if (!(c.w > 0 && c.h > 0)) { skipped.push(c.name + ' (nieznany rozmiar)'); return; }
@@ -700,7 +700,7 @@
           });
         });
         if (r.clips.length > Grid.MAX) skipped.push((r.clips.length - Grid.MAX) + ' ponad limit ' + Grid.MAX);
-        if (!got.length) throw 'Nic nie wczytano.\nPominiete: ' + skipped.join(', ');
+        if (!got.length) throw 'Nic nie wczytano.\nPominięte: ' + skipped.join(', ');
         var order = Grid.readingOrder(got.map(function (g) { return g.pose.slot; }));
         got = order.map(function (i) { return got[i]; });
 
@@ -719,9 +719,9 @@
         state.sel = -1;
         recompute();
         openSave(true);
-        var msg = 'Wczytano uklad ' + got.length + ' el. z osi' + (crop ? ' (z kadrowaniem)' : '') +
-                  '. Wpisz nazwe i kliknij Zapisz.';
-        if (skipped.length) msg += '\nPominiete: ' + skipped.join(', ');
+        var msg = 'Wczytano układ ' + got.length + ' el. z osi' + (crop ? ' (z kadrowaniem)' : '') +
+                  '. Wpisz nazwę i kliknij Zapisz.';
+        if (skipped.length) msg += '\nPominięte: ' + skipped.join(', ');
         if (notes.length) msg += '\n' + notes.join('\n');
         say(msg, skipped.length ? 'err' : notes.length ? '' : 'ok');
       });
@@ -745,7 +745,7 @@
 
   function fromDialog() {
     var fs = window.cep && window.cep.fs;
-    if (!fs) { say('Brak okna wyboru plikow - uzyj schowka.', 'err'); return; }
+    if (!fs) { say('Brak okna wyboru plików - użyj schowka.', 'err'); return; }
     var r = fs.showOpenDialog(true, false, 'Pliki do gridu', '');
     if (!r || r.err || !r.data || !r.data.length) return;
     busy(el('grFromDlg'), function () { return importFiles([].slice.call(r.data)); });
@@ -776,7 +776,7 @@
     if (!paths.length) {
       dump('upuszczone', { types: [].slice.call(e.dataTransfer.types || []),
                            files: [].map.call(e.dataTransfer.files || [], function (f) { return f.name; }) });
-      say('Premiere nie podal sciezek plikow. Skopiuj je w ' + copyHint() + ' i kliknij Ze schowka.', 'err');
+      say('Premiere nie podal ścieżek plików. Skopiuj je w ' + copyHint() + ' i kliknij Ze schowka.', 'err');
       return;
     }
     busy(null, function () { return importFiles(paths); });
@@ -796,7 +796,7 @@
     input.onchange = function () {
       var v = readNum(id, lim);
       if (v === null) {
-        say('Wartosc od ' + lim[0] + ' do ' + lim[1] + ' ' + unit + '.', 'err');
+        say('Wartość od ' + lim[0] + ' do ' + lim[1] + ' ' + unit + '.', 'err');
         input.value = name === 'len' ? load(key, 3) : state.opts[name];
         return;
       }
@@ -907,7 +907,7 @@
         });
         var msg = 'Rozstawiono ' + good + ' z ' + r.items.length + ' · ' + label;
         if (placed) msg += ' · wstawiono ' + placed;
-        if (cropped) msg += ' · dodano Przyciecie: ' + cropped;
+        if (cropped) msg += ' · dodano Przycięcie: ' + cropped;
         if (bad.length) msg += '\n' + bad.join('\n');
         if (notes.length) msg += '\n' + notes.join('\n');
         say(msg, bad.length ? 'err' : notes.length ? '' : 'ok');
@@ -929,7 +929,7 @@
         if (f && (f.w !== r.frame.w || f.h !== r.frame.h)) {
           // Wlasny uklad byl w px starej sekwencji - przenies proporcjonalnie.
           if (state.custom) state.custom.slots = Grid.fromPreset(Grid.toPreset('x', f, state.custom.slots, [], false), r.frame);
-          say('Nowa sekwencja ' + r.frame.w + '×' + r.frame.h + ' - uklady przeliczone.');
+          say('Nowa sekwencja ' + r.frame.w + '×' + r.frame.h + ' - układy przeliczone.');
         } else if (!state.items.length && !state.presetError) {
           say('Zaznacz klipy na osi albo dodaj pliki.');
         }

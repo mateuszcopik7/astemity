@@ -65,7 +65,7 @@
     state.plan = null;
     el('pdResult').hidden = true;
     el('pdRun').disabled = true;
-    say(msg || 'Ustawienia zmienione - kliknij Sprawdz jeszcze raz.');
+    say(msg || 'Ustawienia zmienione - kliknij Sprawdź jeszcze raz.');
   }
 
   // ---------------------------------------------------------------
@@ -94,7 +94,7 @@
         '<select data-k="' + k + '" data-f="audio" title="Tor z mikrofonem tej osoby">' + options(i.audioTracks, 'A', p.audio) + '</select>' +
         '<i>&rarr;</i>' +
         '<select data-k="' + k + '" data-f="video" title="Tor z kamera tej osoby">' + options(i.videoTracks, 'V', p.video) + '</select>' +
-        (state.pairs.length > 2 ? '<button class="zsIcon del" data-del="' + k + '" title="Usun osobe"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>' : '<span></span>') +
+        (state.pairs.length > 2 ? '<button class="zsIcon del" data-del="' + k + '" title="Usuń osobę"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>' : '<span></span>') +
         '</div>';
     }).join('');
     el('pdAdd').hidden = state.pairs.length >= MAX;
@@ -128,7 +128,7 @@
       state.info = r.ok ? r : null;
       showInfo();
       if (state.plan && !state.busy && state.plan.seq !== seqKey(state.info)) {
-        dropPlan('Sekwencja albo In/Out zmienione - kliknij Sprawdz jeszcze raz.');
+        dropPlan('Sekwencja albo In/Out zmienione - kliknij Sprawdź jeszcze raz.');
       }
       return r;
     });
@@ -149,7 +149,7 @@
   // ---------------------------------------------------------------
   function showResult(segs, st, range) {
     el('pdResult').hidden = false;
-    el('pdShots').textContent = P(st.shots, 'ujecie', 'ujecia', 'ujec') + ' · ' + P(st.cuts, 'ciecie', 'ciecia', 'ciec');
+    el('pdShots').textContent = P(st.shots, 'ujęcie', 'ujęcia', 'ujęć') + ' · ' + P(st.cuts, 'cięcie', 'cięcia', 'cięć');
     el('pdPer').innerHTML = st.per.map(function (p, k) {
       return '<span><span class="pdDot" style="background:' + COLORS[k % COLORS.length] + '"></span>Osoba ' + (k + 1) +
              ' <b>' + p.pct.toFixed(0) + '%</b> ' + AutoCut.clock(p.sec) + '</span>';
@@ -188,21 +188,21 @@
     }).then(function (r) {
       if (!r.ok) throw r.error;
       var tracks = pairs.map(function (p) { return p.audio; }), bad = AudioSrc.badText(r.bad, tracks);
-      if (bad) throw 'Nie da sie czytac z pliku: ' + bad + '. Podcast potrzebuje plikow nagran na torach audio.';
+      if (bad) throw 'Nie da się czytać z pliku: ' + bad + '. Podcast potrzebuje plików nagrań na torach audio.';
       range = { a: r.from, b: r.to };
-      say('Sprawdzam sciezki w plikach...');
+      say('Sprawdzam ścieżki w plikach...');
       return AudioSrc.prepare(bin, r.clips).then(function () {
         var per = pairs.map(function (p) {
           var clips = r.clips.filter(function (c) { return c.track === p.audio; });
           return { clips: clips, jobs: AutoCut.sourceJobs(clips, range.a, range.b) };
         });
         var empty = per.map(function (x, k) { return x.clips.length ? null : 'A' + pairs[k].audio; }).filter(Boolean);
-        if (empty.length) throw 'Brak klipow audio w zakresie na: ' + empty.join(', ') + '.';
+        if (empty.length) throw 'Brak klipów audio w zakresie na: ' + empty.join(', ') + '.';
         var all = [], done = 0;
         per.forEach(function (x) { all = all.concat(x.jobs); });
         return AudioSrc.run(bin, all, Podcast.levelArgs, tmpPath, function (i, n) {
           done = i;
-          say('Slucham mikrofonow ' + i + '/' + n + '... ' + Math.round((Date.now() - t0) / 1000) + ' s');
+          say('Słucham mikrofonów ' + i + '/' + n + '... ' + Math.round((Date.now() - t0) / 1000) + ' s');
         }).then(function () { return { per: per, jobs: all.length, clips: r.clips }; });
       });
     }).then(function (x) {
@@ -216,17 +216,17 @@
         var loud = l.filter(function (v) { return v >= o.thr; }).length;
         return loud / Math.max(1, l.length) < 0.02 ? 'A' + pairs[k].audio : null;
       }).filter(Boolean);
-      if (quiet.length) notes(['Prawie cisza na ' + quiet.join(', ') + ' - sprawdz przypisanie albo obniz Prog mowy.']);
+      if (quiet.length) notes(['Prawie cisza na ' + quiet.join(', ') + ' - sprawdź przypisanie albo obniż Próg mowy.']);
       dump('Sprawdzenie', { sekundy: ((Date.now() - t0) / 1000).toFixed(1), pary: pairs, ustawienia: o,
                             przebiegiFfmpeg: x.jobs, sciezki: x.clips.map(function (c) { return 'A' + c.track + '=' + (c.sel || 'a:' + (c.sub || 0)); })
                               .filter(function (v, k, arr) { return arr.indexOf(v) === k; }),
                             ujecia: st, pierwsze: state.plan.segs.slice(0, 6) });
       var sec = ((Date.now() - t0) / 1000).toFixed(1) + ' s';
-      say(st.cuts ? 'Wychodzi ' + P(st.shots, 'ujecie', 'ujecia', 'ujec') + ' · ' + sec + '. Kliknij Potnij.'
-                  : 'Caly zakres to jedna osoba (' + sec + ') - nie ma czego ciac.', st.cuts ? 'ok' : 'err');
+      say(st.cuts ? 'Wychodzi ' + P(st.shots, 'ujęcie', 'ujęcia', 'ujęć') + ' · ' + sec + '. Kliknij Potnij.'
+                  : 'Cały zakres to jedna osoba (' + sec + ') - nie ma czego ciąć.', st.cuts ? 'ok' : 'err');
     })['catch'](function (e) {
       say(String(e), 'err');
-      dump('Blad', String(e));
+      dump('Błąd', String(e));
     }).then(function () { setBusy(el('pdCheck'), false); });
   }
 
@@ -237,10 +237,10 @@
     if (state.busy || !state.plan) return;
     var plan = state.plan, t0 = Date.now();
     setBusy(el('pdRun'), true);
-    say('Tne tory wideo i ustawiam widocznosc...');
+    say('Tnę tory wideo i ustawiam widoczność...');
     readInfo().then(function (info) {
       if (!info.ok) throw info.error;
-      if (seqKey(info) !== plan.seq) throw 'Sekwencja albo In/Out zmienione od Sprawdz - kliknij Sprawdz jeszcze raz.';
+      if (seqKey(info) !== plan.seq) throw 'Sekwencja albo In/Out zmienione od Sprawdź - kliknij Sprawdź jeszcze raz.';
       return CEP.call('ptPodcastApply(' + JSON.stringify(JSON.stringify(plan)) + ')');
     }).then(function (r) {
       dump('ptPodcastApply', r);
@@ -248,8 +248,8 @@
       if (!r.ok) throw r.error;
       state.plan = null;
       el('pdRun').disabled = true;
-      say('Gotowe w ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: ' + P(r.razors, 'ciecie', 'ciecia', 'ciec') +
-          ', widoczne ' + r.on + ', wylaczone ' + r.off + '. Cmd+Z cofa.', 'ok');
+      say('Gotowe w ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: ' + P(r.razors, 'cięcie', 'cięcia', 'cięć') +
+          ', widoczne ' + r.on + ', wyłączone ' + r.off + '. Cmd+Z cofa.', 'ok');
     })['catch'](function (e) {
       say(String(e), 'err');
     }).then(function () { setBusy(el('pdRun'), false); el('pdRun').disabled = !state.plan; });

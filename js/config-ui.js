@@ -42,7 +42,7 @@
     try { data = snapshot(withKey); } catch (e) { say(String(e.message || e), 'err'); return; }
     name = Config.fileName(data.created);
     if (fs && fs.showSaveDialogEx) {
-      r = fs.showSaveDialogEx('Zapisz konfiguracje', CEP.homeDir() + '/Desktop', ['json'], name);
+      r = fs.showSaveDialogEx('Zapisz konfigurację', CEP.homeDir() + '/Desktop', ['json'], name);
       if (!r || r.err || !r.data) return;           // anulowane
       path = String(r.data);
       if (!/\.json$/i.test(path)) path += '.json';
@@ -51,14 +51,14 @@
     }
     try { CEP.writeText(path, JSON.stringify(data, null, 2) + '\n'); }
     catch (e) { say(String(e.message || e), 'err'); return; }
-    say('Zapisano: ' + path + '\n' + data.sets.length + ' zestawow, ' + data.gridPresets.length +
-        ' presetow Grid, ' + Object.keys(data.storage).length + ' ustawien' +
-        (data.groqKey ? ', klucz Groq - nie wysylaj tego pliku nikomu.' : '.'), 'ok');
+    say('Zapisano: ' + path + '\n' + data.sets.length + ' zestawów, ' + data.gridPresets.length +
+        ' presetów Grid, ' + Object.keys(data.storage).length + ' ustawień' +
+        (data.groqKey ? ', klucz Groq - nie wysyłaj tego pliku nikomu.' : '.'), 'ok');
   }
 
   function importCfg() {
     var fs = window.cep && window.cep.fs, r, text, cfg, sets, grid, k, n = 0, msg;
-    if (!fs) { say('Brak okna wyboru plikow - ' + CEP.restartHint() + '.', 'err'); return; }
+    if (!fs) { say('Brak okna wyboru plików - ' + CEP.restartHint() + '.', 'err'); return; }
     r = fs.showOpenDialog(false, false, 'Plik konfiguracji Astemity', CEP.homeDir() + '/Desktop', ['json']);
     if (!r || r.err || !r.data || !r.data.length) return;
     try { text = CEP.readText(String(r.data[0])); } catch (e) { say(String(e.message || e), 'err'); return; }
@@ -84,8 +84,8 @@
       (sets ? 'zestawy: ' + sets.added + ' nowych, ' + sets.replaced + ' podmienionych\n' : '') +
       (grid ? 'presety Grid: ' + grid.added + ' nowych, ' + grid.replaced + ' podmienionych\n' : '') +
       'ustawienia: ' + n + (cfg.groqKey ? '\nklucz Groq zapisany' : '') +
-      (cfg.bad ? '\npominiete uszkodzone wpisy: ' + cfg.bad : '') +
-      '\nKopia poprzedniego stanu: ' + cfgFile(BACKUP) + '\nPrzeladuj panel, zeby ekrany wczytaly nowe dane.';
+      (cfg.bad ? '\npominięte uszkodzone wpisy: ' + cfg.bad : '') +
+      '\nKopia poprzedniego stanu: ' + cfgFile(BACKUP) + '\nPrzeładuj panel, żeby ekrany wczytały nowe dane.';
     say(msg, 'ok');
     el('cfgReload').hidden = false;
   }
@@ -109,23 +109,23 @@
       CEP.removeFile(CEP.tempDir() + '/astemity-groq-check.json');
       var code = String(r.out || '').replace(/\s/g, '').slice(-3);
       if (code === '200') return null;
-      if (code === '401') throw 'Groq odrzucil klucz (401). Sprawdz, czy skopiowales calosc.';
-      throw 'Zapisany, ale Groq nie odpowiedzial' + (r.error ? ': ' + r.error : ' (HTTP ' + (code || '?') + ')') + '.';
+      if (code === '401') throw 'Groq odrzucił klucz (401). Sprawdź, czy skopiowałeś całość.';
+      throw 'Zapisany, ale Groq nie odpowiedział' + (r.error ? ': ' + r.error : ' (HTTP ' + (code || '?') + ')') + '.';
     });
   }
 
   function saveKey() {
     var key = Config.cleanKey(el('gqKey').value);
     if (!key) { ExtrasUI.say('gqStatus', 'Wklej klucz z console.groq.com.', 'err'); return; }
-    if (/\s/.test(key)) { ExtrasUI.say('gqStatus', 'Klucz nie moze zawierac spacji.', 'err'); return; }
+    if (/\s/.test(key)) { ExtrasUI.say('gqStatus', 'Klucz nie może zawierać spacji.', 'err'); return; }
     try { CEP.writeText(envPath(), Config.envWith(readOr(envPath()), key)); }
-    catch (e) { ExtrasUI.say('gqStatus', 'Nie zapisalem .env: ' + (e.message || e), 'err'); return; }
+    catch (e) { ExtrasUI.say('gqStatus', 'Nie zapisałem .env: ' + (e.message || e), 'err'); return; }
     el('gqKey').value = '';
     showKey();
     el('gqSave').disabled = true;
     ExtrasUI.say('gqStatus', 'Zapisany. Sprawdzam w Groq...', '');
     checkKey(key).then(function (warn) {
-      ExtrasUI.say('gqStatus', warn || 'Klucz dziala. Napisy uzyja go od razu.', warn ? 'warn' : 'ok');
+      ExtrasUI.say('gqStatus', warn || 'Klucz działa. Napisy użyją go od razu.', warn ? 'warn' : 'ok');
     }, function (e) {
       ExtrasUI.say('gqStatus', String(e), 'err');
     }).then(function () { el('gqSave').disabled = false; });

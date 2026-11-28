@@ -54,9 +54,9 @@ check('adres releases/latest', a[a.length - 1] === 'https://api.github.com/repos
 var dl = U.downloadArgs('https://github.com/x/y/releases/download/v0.3.1/a.zip', '/t/a.zip');
 check('pobranie z -L i --fail', dl.indexOf('-L') >= 0 && dl.indexOf('--fail') >= 0);
 check('pobranie bez naglowkow', dl.indexOf('-H') < 0);
-check('403 -> limit zapytan', /limit zapytan/.test(U.httpError('403', '{"message":"rate limit"}')));
+check('403 -> limit zapytan', /limit zapytań/.test(U.httpError('403', '{"message":"rate limit"}')));
 check('404 -> repo', /404/.test(U.httpError('404', '')));
-check('000 -> siec', /polaczenia/.test(U.httpError('000', '')));
+check('000 -> siec', /połączenia/.test(U.httpError('000', '')));
 check('500 z trescia', U.httpError('500', '{"message":"boom"}') === 'GitHub HTTP 500: boom');
 
 console.log('Rozpakowanie i kopia:');

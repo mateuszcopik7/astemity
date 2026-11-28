@@ -55,13 +55,13 @@
   function range(fromText, toText, duration) {
     var a = parseTime(fromText), b = parseTime(toText), d = Number(duration) || 0;
     if (a === null && b === null) return null;
-    if (a !== null && isNaN(a)) return { error: 'Zly czas "od" - wpisz np. 1:20.' };
-    if (b !== null && isNaN(b)) return { error: 'Zly czas "do" - wpisz np. 1:45.' };
+    if (a !== null && isNaN(a)) return { error: 'Zły czas "od" - wpisz np. 1:20.' };
+    if (b !== null && isNaN(b)) return { error: 'Zły czas "do" - wpisz np. 1:45.' };
     if (a === null) a = 0;
     if (b === null) b = d;
-    if (d && a >= d) return { error: 'Poczatek za koncem filmu (' + clock(d) + ').' };
+    if (d && a >= d) return { error: 'Początek za końcem filmu (' + clock(d) + ').' };
     if (d && b > d) b = d;
-    if (b - a < 0.5) return { error: 'Fragment musi trwac co najmniej pol sekundy.' };
+    if (b - a < 0.5) return { error: 'Fragment musi trwać co najmniej pół sekundy.' };
     if (a === 0 && d && b >= d) return null;             // caly film
     return { from: a, to: b };
   }
@@ -242,13 +242,13 @@
   function explain(err) {
     var s = String(err || ''), m = /ERROR:\s*(?:\[[^\]]+\]\s*[\w-]+:\s*)?(.+)/.exec(s), msg = m ? m[1].trim() : s.trim();
     if (/Sign in to confirm your age|age-restricted/i.test(s)) return 'Film 18+ - wymaga logowania, poza zakresem panelu.';
-    if (/Private video|members-only|Join this channel/i.test(s)) return 'Film prywatny albo dla czlonkow - wymaga logowania.';
-    if (/Video unavailable|This video is not available|removed/i.test(s)) return 'Film niedostepny (usuniety albo zablokowany w regionie).';
-    if (/Sign in to confirm you.re not a bot/i.test(s)) return 'YouTube pyta, czy nie jestes botem. Zaktualizuj yt-dlp i sprobuj za chwile.';
+    if (/Private video|members-only|Join this channel/i.test(s)) return 'Film prywatny albo dla członków - wymaga logowania.';
+    if (/Video unavailable|This video is not available|removed/i.test(s)) return 'Film niedostępny (usunięty albo zablokowany w regionie).';
+    if (/Sign in to confirm you.re not a bot/i.test(s)) return 'YouTube pyta, czy nie jesteś botem. Zaktualizuj yt-dlp i spróbuj za chwilę.';
     if (/HTTP Error 403|Requested format is not available|nsig|signature/i.test(s)) {
-      return 'YouTube zmienil cos po swojej stronie - zaktualizuj yt-dlp. (' + msg.slice(0, 160) + ')';
+      return 'YouTube zmienił coś po swojej stronie - zaktualizuj yt-dlp. (' + msg.slice(0, 160) + ')';
     }
-    return msg.slice(0, 300) || 'yt-dlp zakonczyl sie bledem.';
+    return msg.slice(0, 300) || 'yt-dlp zakończył się błędem.';
   }
 
   root.YouTube = {

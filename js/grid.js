@@ -14,7 +14,7 @@
   var MIN = 16;               // najmniejszy bok pola przy edycji
   var PIP_AREA = 0.07;        // okno w obrazie: czesc powierzchni kadru
   var TYPES = ['rows', 'cols', 'grid', 'hero', 'mosaic', 'pip'];
-  var NAMES = { rows: 'Rzedy', cols: 'Kolumny', grid: 'Siatka', hero: 'Duzy + male',
+  var NAMES = { rows: 'Rzędy', cols: 'Kolumny', grid: 'Siatka', hero: 'Duży + małe',
                 mosaic: 'Mozaika', pip: 'W obrazie' };
 
   function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
@@ -186,7 +186,7 @@
   function classify(t, fit) {
     var kids = t.c, m = fit.m, rects = fit.rects;
     if (kids.every(function (k) { return k === 1; })) {
-      return { type: t.o === 'H' ? 'rows' : 'cols', label: t.o === 'H' ? '1 rzad' : '1 kolumna', fit: 1 };
+      return { type: t.o === 'H' ? 'rows' : 'cols', label: t.o === 'H' ? '1 rząd' : '1 kolumna', fit: 1 };
     }
     if (kids.length === 2 && (kids[0] === 1 || kids[1] === 1)) {
       var main = kids[0] === 1 ? 0 : rects.length - 1, big = area(rects[main]);
@@ -196,13 +196,13 @@
         var how = small.c.every(function (x) { return x === 1; }) ? String(rest.length)
           : small.c.map(leaves).join('+');
         return { type: 'hero', main: main, fit: balance(rest),
-                 label: 'Duzy, ' + how + ' ' + HERO_SIDE[t.o + (main ? 1 : 0)] };
+                 label: 'Duży, ' + how + ' ' + HERO_SIDE[t.o + (main ? 1 : 0)] };
       }
     }
     if (kids.every(function (k) { return k === 1 || k.c.every(function (x) { return x === 1; }); })) {
       var rows = t.o === 'V', sizes = m.kids.map(function (k) { return rows ? k.h : k.w; });
       return { type: rows ? 'rows' : 'cols', fit: Math.pow(balance(sizes), 2),
-               label: (rows ? 'Rzedy ' : 'Kolumny ') + kids.map(leaves).join(' + ') };
+               label: (rows ? 'Rzędy ' : 'Kolumny ') + kids.map(leaves).join(' + ') };
     }
     return { type: 'mosaic', fit: balance(rects.map(area)),
              label: 'Mozaika ' + kids.map(leaves).join(t.o === 'H' ? ' | ' : ' / ') };
@@ -246,8 +246,8 @@
     return out;
   }
 
-  var PIP = { br: 'prawy dol', bl: 'lewy dol', tr: 'prawa gora', tl: 'lewa gora',
-              b: 'dol', t: 'gora', r: 'prawa', l: 'lewa' };
+  var PIP = { br: 'prawy dół', bl: 'lewy dół', tr: 'prawa góra', tl: 'lewa góra',
+              b: 'dół', t: 'góra', r: 'prawa', l: 'lewa' };
 
   /* Element 1 na caly kadr (bez marginesu), reszta jako okna przy brzegu.
      Okna maja rowna powierzchnie; z kadrowaniem - proporcje kadru.
@@ -751,9 +751,9 @@
     var r = clamp(c[2] || 0, 0, 100), b = clamp(c[3] || 0, 0, 100);
     var slot = { x: full.x + full.w * l / 100, y: full.y + full.h * t / 100,
                  w: full.w * (100 - l - r) / 100, h: full.h * (100 - t - b) / 100 };
-    if (!(slot.w >= 1 && slot.h >= 1)) return { error: 'Przyciecie zakrywa caly obraz' };
-    if (Math.abs(kx / ky - 1) > 0.005) notes.push('rozne skale szerokosci i wysokosci - proporcje wziete z pola');
-    if (pose.rot && Math.abs(pose.rot) > 0.01) notes.push('obrot ' + Math.round(pose.rot * 10) / 10 + ' st. pominiety');
+    if (!(slot.w >= 1 && slot.h >= 1)) return { error: 'Przycięcie zakrywa cały obraz' };
+    if (Math.abs(kx / ky - 1) > 0.005) notes.push('różne skale szerokości i wysokości - proporcje wzięte z pola');
+    if (pose.rot && Math.abs(pose.rot) > 0.01) notes.push('obrót ' + Math.round(pose.rot * 10) / 10 + ' st. pominięty');
     var side = function (p, q) { return p + q > 0.01 ? (p - q) / (p + q) : 0; };
     return { slot: slot, full: full, pan: { x: side(l, r), y: side(t, b) },
              cropped: l + t + r + b > 0.01, notes: notes };

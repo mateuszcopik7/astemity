@@ -266,7 +266,7 @@
     }
 
     if (!comps.length) {
-      return { ok: false, error: rejected.length ? rejected[0].error : 'Preset bez komponentow.',
+      return { ok: false, error: rejected.length ? rejected[0].error : 'Preset bez komponentów.',
                name: name, rejected: rejected };
     }
     return { ok: true, kind: 'preset', fmt: FMT, name: name, comps: comps, rejected: rejected };
@@ -284,7 +284,7 @@
 
     if (!comp) return { ok: false, error: 'Brak komponentu dla ' + matchName + '.' };
     if (comp.xml.indexOf(PRIVATE) >= 0) {
-      return { ok: false, error: 'Efekt trzyma ustawienia w zamknietym bloku (' +
+      return { ok: false, error: 'Efekt trzyma ustawienia w zamkniętym bloku (' +
                (tag(comp.xml, 'DisplayName') || matchName) + '). Panel go nie odtworzy.',
                matchName: matchName, privateData: true };
     }
@@ -587,10 +587,10 @@
 
   function addFolder(file, name) {
     name = cleanName(name);
-    if (!name) return 'Wpisz nazwe folderu.';
-    if (name.length > 40) return 'Nazwa folderu do 40 znakow.';
+    if (!name) return 'Wpisz nazwę folderu.';
+    if (name.length > 40) return 'Nazwa folderu do 40 znaków.';
     file.folders = folderList(file);
-    if (file.folders.indexOf(name) >= 0) return 'Folder "' + name + '" juz jest.';
+    if (file.folders.indexOf(name) >= 0) return 'Folder "' + name + '" już jest.';
     file.folders.push(name);
     return null;
   }
@@ -607,8 +607,8 @@
 
   function renameFolder(file, from, to) {
     to = cleanName(to);
-    if (!to) return 'Wpisz nazwe folderu.';
-    if (to !== from && folderList(file).indexOf(to) >= 0) return 'Folder "' + to + '" juz jest.';
+    if (!to) return 'Wpisz nazwę folderu.';
+    if (to !== from && folderList(file).indexOf(to) >= 0) return 'Folder "' + to + '" już jest.';
     file.folders = folderList(file).map(function (f) { return f === from ? to : f; });
     file.sets.forEach(function (s) { if (s.folder === from) s.folder = to; });
     return null;

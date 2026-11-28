@@ -55,7 +55,7 @@
     return a + (b - a) * p;
   }
 
-  /* Wypala krzywa jako liste posrednich keyframe'ow miedzy dwoma punktami.
+  /* Wypala krzywa jako liste posrednich keyframe'ów miedzy dwoma punktami.
      Zwraca [{ time, value }] BEZ punktow skrajnych - te juz istnieja. */
   function bakeSegment(t0, t1, v0, v1, easeFn, steps) {
     var out = [], i, p, dur = t1 - t0;

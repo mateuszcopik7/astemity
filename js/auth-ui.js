@@ -13,10 +13,10 @@
   var API = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://api.pxel.pl';
   var TICK_MS = 60000;
   var TITLES = {
-    checking: 'Sprawdzam dostep',
-    no_access: 'Brak dostepu',
-    expired: 'Dostep wygasl',
-    offline: 'Polacz sie z internetem'
+    checking: 'Sprawdzam dostęp',
+    no_access: 'Brak dostępu',
+    expired: 'Dostęp wygasł',
+    offline: 'Połącz się z internetem'
   };
 
   var state = load();
@@ -86,10 +86,10 @@
   }
 
   function lockText(v) {
-    if (v === 'checking') return 'Lacze sie z pxel.pl.';
-    if (v === 'no_access') return 'Konto ' + state.email + ' nie ma dostepu do Astemity. Nada go albo przedluzy administrator.';
-    if (v === 'expired') return 'Dostep skonczyl sie ' + Auth.fmtDate(state.expiresAt) + '. Przedluzyc go moze administrator.';
-    return 'Bez internetu panel dziala ' + Auth.OFFLINE_DAYS + ' dni od ostatniego sprawdzenia (' + Auth.fmtDate(state.checkedAt) + ').';
+    if (v === 'checking') return 'Łączę się z pxel.pl.';
+    if (v === 'no_access') return 'Konto ' + state.email + ' nie ma dostępu do Astemity. Nada go albo przedłuży administrator.';
+    if (v === 'expired') return 'Dostęp skończył się ' + Auth.fmtDate(state.expiresAt) + '. Przedłużyć go może administrator.';
+    return 'Bez internetu panel działa ' + Auth.OFFLINE_DAYS + ' dni od ostatniego sprawdzenia (' + Auth.fmtDate(state.checkedAt) + ').';
   }
 
   // Karta "Konto" w menu > Panel.
@@ -97,7 +97,7 @@
     el('acEmail').textContent = state && state.token ? state.email : '-';
     var info = '';
     if (state && state.access) {
-      info = 'Dostep ' + (state.tier === 'pro' ? 'Pro' : 'Free') +
+      info = 'Dostęp ' + (state.tier === 'pro' ? 'Pro' : 'Free') +
         (state.expiresAt == null ? ', bez limitu czasu.' : ' do ' + Auth.fmtDate(state.expiresAt) + '.');
     }
     el('acInfo').textContent = info;
@@ -111,9 +111,9 @@
   el('authLogin').onsubmit = function (e) {
     e.preventDefault();
     var email = el('authEmail').value.trim().toLowerCase(), pass = el('authPass').value, btn = el('authGo');
-    if (!email || !pass) { say('authStatus', 'Wpisz email i haslo.', 'err'); return; }
+    if (!email || !pass) { say('authStatus', 'Wpisz email i hasło.', 'err'); return; }
     btn.classList.add('busy');
-    say('authStatus', 'Loguje...');
+    say('authStatus', 'Loguję...');
     request('POST', '/auth/login', {
       email: email, password: pass, device_id: deviceId(), device_name: Auth.deviceName(CEP.hostName())
     }).then(function (r) {

@@ -202,7 +202,7 @@
   // Pary osoba -> (audio, wideo): kazdy tor raz, co najmniej dwie osoby.
   function checkPairs(pairs) {
     var a = {}, v = {}, i;
-    if (!pairs || pairs.length < 2) return 'Potrzeba co najmniej dwoch osob.';
+    if (!pairs || pairs.length < 2) return 'Potrzeba co najmniej dwóch osób.';
     for (i = 0; i < pairs.length; i++) {
       if (!(pairs[i].audio > 0) || !(pairs[i].video > 0)) return 'Osoba ' + (i + 1) + ': wybierz tor audio i tor wideo.';
       if (a[pairs[i].audio]) return 'Tor A' + pairs[i].audio + ' jest przypisany dwa razy.';

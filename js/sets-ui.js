@@ -51,7 +51,7 @@
       CEP.writeText(cfgPath(), JSON.stringify(file, null, 1));
       return true;
     } catch (e) {
-      ExtrasUI.say('zsStatus', 'Nie moge zapisac: ' + e, 'err');
+      ExtrasUI.say('zsStatus', 'Nie mogę zapisać: ' + e, 'err');
       return false;
     }
   }
@@ -72,8 +72,8 @@
     path = CEP.presetLibrary();
     if (!path) {
       lib.state = 'err';
-      lib.error = CEP.node() ? 'Nie znalazlem biblioteki presetow Premiere.'
-                             : 'Biblioteka presetow wymaga Node - ' + CEP.restartHint() + '.';
+      lib.error = CEP.node() ? 'Nie znalazłem biblioteki presetów Premiere.'
+                             : 'Biblioteka presetów wymaga Node - ' + CEP.restartHint() + '.';
       paintLib();
       return Promise.resolve(lib);
     }
@@ -112,11 +112,11 @@
 
   function paintLib() {
     var parts = [];
-    if (lib.state === 'busy') parts.push('Czytam biblioteke presetow...');
-    else if (lib.state === 'ok') parts.push(lib.entries.length + ' presetow');
+    if (lib.state === 'busy') parts.push('Czytam bibliotekę presetów...');
+    else if (lib.state === 'ok') parts.push(lib.entries.length + ' presetów');
     else if (lib.state === 'err') parts.push('Presety: ' + lib.error);
-    if (fx.state === 'busy') parts.push('pobieram liste efektow...');
-    else if (fx.state === 'ok') parts.push((fx.video.length + fx.audio.length) + ' efektow');
+    if (fx.state === 'busy') parts.push('pobieram listę efektów...');
+    else if (fx.state === 'ok') parts.push((fx.video.length + fx.audio.length) + ' efektów');
     else if (fx.state === 'err') parts.push('Efekty: ' + fx.error);
     if (el('zsSource')) el('zsSource').textContent = parts.join(' | ');
   }
@@ -244,13 +244,13 @@
     var rd = new FileReader();
     if (!isPresetFile(f.name)) return;
     rd.onload = function () { addPresetText(rd.result, f.name); };
-    rd.onerror = function () { ExtrasUI.say('zsStatus', 'Nie moge odczytac pliku.', 'err'); };
+    rd.onerror = function () { ExtrasUI.say('zsStatus', 'Nie mogę odczytać pliku.', 'err'); };
     rd.readAsText(f);
   }
 
   function addFromDialog() {
     var fs = window.cep && window.cep.fs, r;
-    if (!fs) { ExtrasUI.say('zsStatus', 'Brak okna wyboru plikow.', 'err'); return; }
+    if (!fs) { ExtrasUI.say('zsStatus', 'Brak okna wyboru plików.', 'err'); return; }
     r = fs.showOpenDialog(true, false, 'Presety .prfpset', '', ['prfpset']);
     if (!r || r.err || !r.data || !r.data.length) return;
     [].slice.call(r.data).forEach(function (p) {
@@ -265,7 +265,7 @@
   function skippedNote(comps) {
     var sk = [];
     comps.forEach(function (c) { sk = sk.concat(c.skipped || []); });
-    return sk.length ? ' (pominiete: ' + sk.join(', ') + ')' : '';
+    return sk.length ? ' (pominięte: ' + sk.join(', ') + ')' : '';
   }
 
   /* Zrzut z klipu. To jest droga dla presetow i efektow z panelu Effects:
@@ -277,11 +277,11 @@
       var items, skipped;
       if (!r.ok) { ExtrasUI.say('zsStatus', r.error, 'err'); return; }
       items = Sets.fromGrab(r);
-      if (!items.length) { ExtrasUI.say('zsStatus', 'Klip nie ma czytelnych efektow.', 'err'); return; }
+      if (!items.length) { ExtrasUI.say('zsStatus', 'Klip nie ma czytelnych efektów.', 'err'); return; }
       draft.items = draft.items.concat(items);
       skipped = r.skipped || [];
-      ExtrasUI.say('zsStatus', 'Pobrane z "' + r.clip.name + '": ' + items.length + ' efektow' +
-        (skipped.length ? ', pominiete: ' + skipped.join('; ') : ''), 'ok');
+      ExtrasUI.say('zsStatus', 'Pobrane z "' + r.clip.name + '": ' + items.length + ' efektów' +
+        (skipped.length ? ', pominięte: ' + skipped.join('; ') : ''), 'ok');
       paintDraft();
     });
   }
@@ -292,14 +292,14 @@
            (it.comps.length > 1 ? ' (' + it.comps.length + ' efekty)' : '');
   }
 
-  var ANCHOR = { 'in': 'od poczatku klipu', out: 'do konca klipu', scale: 'rozciagniety na klip' };
+  var ANCHOR = { 'in': 'od początku klipu', out: 'do końca klipu', scale: 'rozciągnięty na klip' };
 
   function itemDetail(it) {
     var keys = 0, i, j;
-    if (it.kind === 'effect') return 'efekt, wartosci domyslne';
+    if (it.kind === 'effect') return 'efekt, wartości domyślne';
     if (Sets.stale(it)) return it.grabbed ? 'stary zapis - pobierz z klipu jeszcze raz'
-                                         : 'stary zapis - odswieze przy nakladaniu';
-    if (Sets.legacyColor(it)) return 'kolor zapisany przed poprawka moze byc przesuniety - pobierz z klipu jeszcze raz';
+                                         : 'stary zapis - odświeżę przy nakładaniu';
+    if (Sets.legacyColor(it)) return 'kolor zapisany przed poprawka może być przesunięty - pobierz z klipu jeszcze raz';
     for (i = 0; i < it.comps.length; i++) {
       for (j = 0; j < it.comps[i].params.length; j++) {
         if (it.comps[i].params[j].keys.length) keys++;
@@ -330,7 +330,7 @@
       if (!c.intrinsic) return;
       (c.params || []).forEach(function (p, pi) {
         html += '<button class="zsPar' + (p.off ? '' : ' on') + '" data-par="' + i + '.' + ci + '.' + pi + '"' +
-                ' title="' + (p.off ? 'Wlacz - wartosc z klipu pojdzie na inne klipy' : 'Wylacz - zostanie wartosc klipu') + '">' +
+                ' title="' + (p.off ? 'Włącz - wartość z klipu pójdzie na inne klipy' : 'Wyłącz - zostanie wartość klipu') + '">' +
                 esc(p.name || ('#' + p.index)) + (p.keys && p.keys.length ? ' *' : '') + '</button>';
       });
     });
@@ -349,24 +349,24 @@
   function paintDraft() {
     var list = el('zsItems');
     if (!draft.items.length) {
-      list.innerHTML = '<div class="hint">Pusto. Znajdz preset albo efekt powyzej, ' +
-                       'albo przeciagnij go w Premiere na klip i kliknij Pobierz z klipu.</div>';
+      list.innerHTML = '<div class="hint">Pusto. Znajdź preset albo efekt powyżej, ' +
+                       'albo przeciągnij go w Premiere na klip i kliknij Pobierz z klipu.</div>';
     } else {
       list.innerHTML = draft.items.map(function (it, i) {
         return '<div class="zsItem">' +
           '<span class="zsNum">' + (i + 1) + '</span>' +
           '<span class="zsItemText"><b>' + esc(itemLabel(it)) + '</b>' +
           '<span class="zsItemSub">' + esc(itemDetail(it)) + '</span>' + paramChips(it, i) + '</span>' +
-          '<button class="zsIcon" data-up="' + i + '" title="Wyzej"' +
+          '<button class="zsIcon" data-up="' + i + '" title="Wyżej"' +
             (i === 0 ? ' disabled' : '') + '>' + ICON.up + '</button>' +
-          '<button class="zsIcon" data-down="' + i + '" title="Nizej"' +
+          '<button class="zsIcon" data-down="' + i + '" title="Niżej"' +
             (i === draft.items.length - 1 ? ' disabled' : '') + '>' + ICON.down + '</button>' +
-          '<button class="zsIcon del" data-del="' + i + '" title="Usun">' + ICON.del + '</button>' +
+          '<button class="zsIcon del" data-del="' + i + '" title="Usuń">' + ICON.del + '</button>' +
           '</div>';
       }).join('');
     }
     el('zsCount').textContent = draft.items.length
-      ? Sets.countEffects(draft) + ' efektow na klip' : '';
+      ? Sets.countEffects(draft) + ' efektów na klip' : '';
     if (el('zsSearch')) paintHits();
   }
 
@@ -401,14 +401,14 @@
     var it = draft.items.splice(i, 1)[0], s = el('zsStatus');
     removed = { item: it, at: i };
     paintDraft();
-    ExtrasUI.say('zsStatus', 'Usunieto: ' + itemLabel(it) + ' ', 'ok');
+    ExtrasUI.say('zsStatus', 'Usunięto: ' + itemLabel(it) + ' ', 'ok');
     s.insertAdjacentHTML('beforeend', '<button class="plain small" data-undo="1">Cofnij</button>');
   }
 
   function undoRemove() {
     if (!removed) return;
     draft.items.splice(Math.min(removed.at, draft.items.length), 0, removed.item);
-    ExtrasUI.say('zsStatus', 'Przywrocono: ' + itemLabel(removed.item), 'ok');
+    ExtrasUI.say('zsStatus', 'Przywrócono: ' + itemLabel(removed.item), 'ok');
     removed = null;
     paintDraft();
   }
@@ -430,14 +430,14 @@
   }
 
   function setCard(s) {
-    return '<div class="zsSet" draggable="true" data-set="' + esc(s.id) + '" title="Przeciagnij na folder">' +
+    return '<div class="zsSet" draggable="true" data-set="' + esc(s.id) + '" title="Przeciągnij na folder">' +
       '<div class="zsSetHead"><b>' + esc(s.name) + '</b>' +
       '<span class="zsItemSub">' + s.items.length + ' pozycji, ' +
-      Sets.countEffects(s) + ' efektow</span></div>' +
+      Sets.countEffects(s) + ' efektów</span></div>' +
       '<div class="zsSetBtns">' +
-      '<button class="primary small" data-apply="' + s.id + '">Naloz</button>' +
+      '<button class="primary small" data-apply="' + s.id + '">Nałóż</button>' +
       '<button class="plain small" data-edit="' + s.id + '">Edytuj</button>' +
-      '<button class="plain small" data-drop="' + s.id + '">Usun</button>' +
+      '<button class="plain small" data-drop="' + s.id + '">Usuń</button>' +
       '</div></div>';
   }
 
@@ -447,7 +447,7 @@
   function paintList() {
     var box = el('zsList'), groups = Sets.grouped(file), shut = collapsed();
     if (!file.sets.length && groups.length === 1) {
-      box.innerHTML = '<div class="hint">Nie masz jeszcze zadnego zestawu.</div>';
+      box.innerHTML = '<div class="hint">Nie masz jeszcze żadnego zestawu.</div>';
       return;
     }
     box.innerHTML = groups.map(function (g) {
@@ -459,12 +459,12 @@
       return '<div class="zsGroup zsFolderBox' + (closed ? ' closed' : '') + '" data-folder="' + esc(g.folder) + '">' +
         '<div class="zsFolderHead" data-toggle="' + esc(g.folder) + '">' +
         '<span class="zsChev">' + CHEV + '</span>' +
-        '<b class="zsFolderTitle" title="Podwojny klik zmienia nazwe">' + esc(g.folder) + '</b>' +
+        '<b class="zsFolderTitle" title="Podwójny klik zmienia nazwę">' + esc(g.folder) + '</b>' +
         '<span class="zsItemSub">' + g.sets.length + '</span>' +
-        '<button class="plain small zsFolderDel" data-fdel="' + esc(g.folder) + '" title="Usun folder - zestawy zostaja, bez folderu">Usun</button>' +
+        '<button class="plain small zsFolderDel" data-fdel="' + esc(g.folder) + '" title="Usuń folder - zestawy zostają, bez folderu">Usuń</button>' +
         '</div>' +
         '<div class="zsFolderBody">' + (g.sets.length ? g.sets.map(setCard).join('')
-          : '<div class="hint zsFolderEmpty">Pusto - przeciagnij tu zestaw.</div>') + '</div></div>';
+          : '<div class="hint zsFolderEmpty">Pusto - przeciągnij tu zestaw.</div>') + '</div></div>';
     }).join('');
   }
 
@@ -484,20 +484,20 @@
     var name = el('zsFolderName').value, err = Sets.addFolder(file, name);
     if (err) { ExtrasUI.say('zsStatus', err, 'err'); return; }
     openFolderForm(false);
-    folderSaved('Folder "' + file.folders[file.folders.length - 1] + '". Przeciagnij na niego zestaw.');
+    folderSaved('Folder "' + file.folders[file.folders.length - 1] + '". Przeciągnij na niego zestaw.');
   }
 
   function dropFolder(name, btn) {
     if (!btn.classList.contains('confirm')) {
       btn.classList.add('confirm');
       btn.textContent = 'Na pewno?';
-      ExtrasUI.say('zsStatus', 'Kliknij jeszcze raz, aby usunac folder "' + name + '". Zestawy z niego zostaja, trafiaja pod foldery.', '');
-      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = 'Usun'; }, 3000);
+      ExtrasUI.say('zsStatus', 'Kliknij jeszcze raz, aby usunąć folder "' + name + '". Zestawy z niego zostają, trafiają pod foldery.', '');
+      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = 'Usuń'; }, 3000);
       return;
     }
     Sets.removeFolder(file, name);
     setCollapsed(name, false);
-    folderSaved('Usunieto folder "' + name + '". Zestawy sa teraz bez folderu.');
+    folderSaved('Usunięto folder "' + name + '". Zestawy są teraz bez folderu.');
   }
 
   // Zmiana nazwy w miejscu: podwojny klik na nazwie, Enter zapisuje, Esc cofa.
@@ -517,7 +517,7 @@
       if (err) { ExtrasUI.say('zsStatus', err, 'err'); paintList(); return; }
       var name = input.value.replace(/\s+/g, ' ').trim();
       if (collapsed()[old]) { setCollapsed(old, false); setCollapsed(name, true); }
-      folderSaved('Folder nazywa sie teraz "' + name + '".');
+      folderSaved('Folder nazywa się teraz "' + name + '".');
     };
     input.onkeydown = function (e) {
       e.stopPropagation();
@@ -687,11 +687,11 @@
     el('zsList').classList.add('busy');
     if (btn) btn.classList.add('busy');
     el('zsOut').hidden = true;
-    ExtrasUI.say('zsStatus', 'Nakladam...', '');
+    ExtrasUI.say('zsStatus', 'Nakładam...', '');
     refresh(set).then(function (l) {
       lost = l;
       if (set.items.some(function (it) { return Sets.stale(it); })) {
-        throw new Error('Zestaw ma pozycje w starym zapisie - otworz Edytuj i dodaj je jeszcze raz.');
+        throw new Error('Zestaw ma pozycje w starym zapisie - otwórz Edytuj i dodaj je jeszcze raz.');
       }
       return host('ptSetsClips()');
     }).then(function (c) {
@@ -715,10 +715,10 @@
         failed = failed.concat(r.results[i].failed);
         warn = warn.concat(r.results[i].warnings);
       }
-      if (lost.length) failed.unshift('Nie ma juz w bibliotece: ' + lost.join(', '));
+      if (lost.length) failed.unshift('Nie ma już w bibliotece: ' + lost.join(', '));
       ExtrasUI.say('zsStatus',
-        r.clips + ' klipow, ' + ok + ' efektow' +
-        (failed.length ? ', nie weszlo: ' + failed.length : ''),
+        r.clips + ' klipów, ' + ok + ' efektów' +
+        (failed.length ? ', nie weszło: ' + failed.length : ''),
         failed.length ? 'err' : 'ok');
       el('zsOut').hidden = !(failed.length || warn.length);
       el('zsOut').textContent = failed.concat(warn).join('\n');
@@ -736,10 +736,10 @@
      'motion' - Reset Ruchu: Ruch i Krycie do domyslnych, efekty zostaja.
      Dwa klikniecia - oba kasuja prace na klipie. */
   var CLEAR = {
-    fx: { btn: 'zsClear', label: 'Wyczysc efekty', busy: 'Usuwam efekty...',
-          ask: 'Kliknij jeszcze raz: wszystkie efekty z zaznaczonych klipow znikna. Ruch i Krycie zostaja.' },
+    fx: { btn: 'zsClear', label: 'Wyczyść efekty', busy: 'Usuwam efekty...',
+          ask: 'Kliknij jeszcze raz: wszystkie efekty z zaznaczonych klipów znikną. Ruch i Krycie zostają.' },
     motion: { btn: 'zsReset', label: 'Reset Ruchu', busy: 'Przywracam Ruch i Krycie...',
-              ask: 'Kliknij jeszcze raz: Ruch i Krycie zaznaczonych klipow wroca do domyslnych, keyframe\'y znikna. Efekty zostaja.' }
+              ask: 'Kliknij jeszcze raz: Ruch i Krycie zaznaczonych klipów wrócą do domyślnych, keyframe\'y znikną. Efekty zostają.' }
   };
 
   function clearClips(what) {
@@ -764,12 +764,12 @@
       r.clips.forEach(function (k) {
         removed += k.removed;
         reset += k.reset.length;
-        if (k.left.length) lines.push(k.clip + ': nie zeszlo ' + k.left.join(', '));
+        if (k.left.length) lines.push(k.clip + ': nie zeszło ' + k.left.join(', '));
         k.notes.forEach(function (n) { lines.push(k.clip + ': ' + n); });
       });
       msg = what === 'fx'
-        ? 'Usuniete efekty: ' + removed + ' z ' + r.clips.length + ' klipow.'
-        : 'Ruch i Krycie przywrocone na ' + r.clips.length + ' klipach' + (reset ? ' (' + reset + ' param.)' : ' - juz byly domyslne') + '.';
+        ? 'Usunięte efekty: ' + removed + ' z ' + r.clips.length + ' klipów.'
+        : 'Ruch i Krycie przywrócone na ' + r.clips.length + ' klipach' + (reset ? ' (' + reset + ' param.)' : ' - już były domyślne') + '.';
       ExtrasUI.say('zsStatus', msg + ' Cmd+Z cofa.',
         r.clips.some(function (k) { return k.left.length; }) ? 'err' : 'ok');
       el('zsOut').hidden = !lines.length;
@@ -789,15 +789,15 @@
     if (!btn.classList.contains('confirm')) {
       btn.classList.add('confirm');
       btn.textContent = 'Na pewno?';
-      ExtrasUI.say('zsStatus', 'Kliknij jeszcze raz, aby usunac "' + s.name + '".', '');
+      ExtrasUI.say('zsStatus', 'Kliknij jeszcze raz, aby usunąć "' + s.name + '".', '');
       setTimeout(function () {
         btn.classList.remove('confirm');
-        btn.textContent = 'Usun';
+        btn.textContent = 'Usuń';
       }, 3000);
       return;
     }
     file.sets.splice(file.sets.indexOf(s), 1);
-    if (save()) { paintList(); ExtrasUI.say('zsStatus', 'Usunieto zestaw "' + s.name + '".', 'ok'); }
+    if (save()) { paintList(); ExtrasUI.say('zsStatus', 'Usunięto zestaw "' + s.name + '".', 'ok'); }
   }
 
   // ---------------------------------------------------------------
@@ -818,8 +818,8 @@
         return;
       }
       // Z panelu Effects Premiere nie wysyla nic, co webview moze odczytac.
-      ExtrasUI.say('zsStatus', 'Premiere nie przekazuje efektow z panelu Effects do rozszerzen. ' +
-        'Przeciagnij je na klip i kliknij Pobierz z klipu.', 'err');
+      ExtrasUI.say('zsStatus', 'Premiere nie przekazuje efektów z panelu Effects do rozszerzeń. ' +
+        'Przeciągnij je na klip i kliknij Pobierz z klipu.', 'err');
     });
   }
 
@@ -836,13 +836,13 @@
     el('zsDiag').onclick = function () {
       host('ptSetsDiag()').then(function (r) {
         el('zsDebug').hidden = false;
-        ExtrasUI.say('zsStatus', r.ok ? 'Diagnostyka w debuggerze nizej.' : r.error,
+        ExtrasUI.say('zsStatus', r.ok ? 'Diagnostyka w debuggerze niżej.' : r.error,
                      r.ok ? 'ok' : 'err');
       });
     };
     el('zsLogCopy').onclick = function () {
       ExtrasUI.copyText(logLines.join('\n')).then(function (ok) {
-        ExtrasUI.say('zsStatus', ok ? 'Skopiowane' : 'Nie udalo sie skopiowac', ok ? 'ok' : 'err');
+        ExtrasUI.say('zsStatus', ok ? 'Skopiowane' : 'Nie udało się skopiować', ok ? 'ok' : 'err');
       });
     };
     el('zsLogClear').onclick = function () { logLines = []; el('zsLog').textContent = ''; };

@@ -214,7 +214,7 @@ if (!fs.existsSync(LIB)) {
   else {
     var rl = S.parsePreset(readEntry(lum));
     check('Lumetri odrzucony', rl.ok === false, JSON.stringify(rl).slice(0, 120));
-    check('powod nazwany', /zamknietym bloku/.test(rl.error || ''), rl.error);
+    check('powod nazwany', /zamkniętym bloku/.test(rl.error || ''), rl.error);
     check('odrzut oznaczony jako private data', rl.rejected && rl.rejected[0].privateData === true);
   }
 

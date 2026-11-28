@@ -183,7 +183,7 @@
 
     out.zgodne = out.start && out.niesionySledzi && Math.abs(out.poUpuszczeniu.split(',').map(Number)[0] - 0.12) <= 0.011 &&
                  Math.abs(out.poUpuszczeniu.split(',').map(Number)[1] - 1) <= 0.011 &&
-                 out.poUpuszczeniuNieRusza && out.nazwa === 'Wlasna' && out.escCofa && out.poEscNieRusza;
+                 out.poUpuszczeniuNieRusza && out.nazwa === 'Własna' && out.escCofa && out.poEscNieRusza;
     return out;
   };
 

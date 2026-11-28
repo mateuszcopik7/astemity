@@ -43,7 +43,7 @@
     if (ok) { el('suLocalState').textContent = 'gotowy (' + mb(Whisper.MODEL.size) + ' MB)'; return; }
     got = partial();
     el('suLocalState').textContent = got
-      ? 'niepelny (' + mb(got) + ' / ' + mb(Whisper.totalSize(plat())) + ' MB)'
+      ? 'niepełny (' + mb(got) + ' / ' + mb(Whisper.totalSize(plat())) + ' MB)'
       : 'brak (ok. ' + mb(Whisper.totalSize(plat())) + ' MB)';
   }
 
@@ -85,7 +85,7 @@
       var c;
       if (sum !== f.sha256) {
         CEP.removeFile(part);
-        throw 'Plik ' + f.name + ' ma zla sume kontrolna - usuniety. Sprobuj jeszcze raz.';
+        throw 'Plik ' + f.name + ' ma zła sumę kontrolna - usunięty. Spróbuj jeszcze raz.';
       }
       if (!f.unzip) {
         CEP.moveFile(part, dir() + '/' + f.path);
@@ -95,9 +95,9 @@
       CEP.removeDir(dir() + '/' + f.unzip);
       CEP.makeDir(dir() + '/' + f.unzip);
       c = Update.unzipCmd(sys(), part, dir() + '/' + f.unzip);
-      show('rozpakowuje ' + f.name + '...');
+      show('rozpakowuję ' + f.name + '...');
       return run(c.file, c.args).then(function (r) {
-        if (r.code !== 0) throw 'Rozpakowanie ' + f.name + ' nie wyszlo: ' + (r.err || 'kod ' + r.code);
+        if (r.code !== 0) throw 'Rozpakowanie ' + f.name + ' nie wyszło: ' + (r.err || 'kod ' + r.code);
         if (!CEP.fileExists(dir() + '/' + f.path)) throw 'W ' + f.name + ' nie ma ' + f.path + '.';
         CEP.removeFile(part);
       });
@@ -107,7 +107,7 @@
   function download() {
     var list = Whisper.files(plat()), total = Whisper.totalSize(plat()), missing = Whisper.unreleased(plat());
     if (state.busy) return;
-    if (!CEP.curlPath()) { say('Nie znalazlem programu curl.', 'err'); return; }
+    if (!CEP.curlPath()) { say('Nie znalazłem programu curl.', 'err'); return; }
     if (missing.length) { say('Program dla tego systemu nie jest jeszcze wydany: ' + missing.join(', ') + '.', 'err'); return; }
     state.busy = true;
     state.cancelled = false;
@@ -123,11 +123,11 @@
     }, Promise.resolve()).then(function () {
       state.busy = false;
       show();
-      say('Model lokalny gotowy. Napisy licza sie teraz na tym komputerze.', 'ok');
+      say('Model lokalny gotowy. Napisy liczą się teraz na tym komputerze.', 'ok');
     }).catch(function (e) {
       state.busy = false;
       show();
-      if (e === 'cancel') say('Pobieranie przerwane. Pobierz dokonczy od miejsca, w ktorym stanelo.');
+      if (e === 'cancel') say('Pobieranie przerwane. Pobierz dokończy od miejsca, w którym stanęło.');
       else say(String((e && e.message) || e), 'err');
     });
   }
@@ -143,15 +143,15 @@
     if (!btn.classList.contains('confirm')) {
       btn.classList.add('confirm');
       btn.textContent = 'Na pewno?';
-      say('Kliknij jeszcze raz, aby usunac model lokalny (' + mb(Whisper.totalSize(plat())) + ' MB z dysku).');
-      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = 'Usun'; }, 3000);
+      say('Kliknij jeszcze raz, aby usunąć model lokalny (' + mb(Whisper.totalSize(plat())) + ' MB z dysku).');
+      setTimeout(function () { btn.classList.remove('confirm'); btn.textContent = 'Usuń'; }, 3000);
       return;
     }
     btn.classList.remove('confirm');
-    btn.textContent = 'Usun';
+    btn.textContent = 'Usuń';
     CEP.removeDir(dir());
     show();
-    say(CEP.fileExists(dir()) ? 'Nie udalo sie usunac folderu ' + dir() + '.' : 'Model lokalny usuniety.',
+    say(CEP.fileExists(dir()) ? 'Nie udało się usunąć folderu ' + dir() + '.' : 'Model lokalny usunięty.',
         CEP.fileExists(dir()) ? 'err' : 'ok');
   }
 
@@ -174,7 +174,7 @@
         if (state.cancelled || r.killed) throw 'Transkrypcja przerwana.';
         if (r.code === 0 && CEP.fileExists(json)) return;
         if (i + 1 < progs.length) {
-          say('Karta graficzna nie ruszyla (' + (r.err || 'kod ' + r.code) + ') - licze na procesorze, wolniej...');
+          say('Karta graficzna nie ruszyła (' + (r.err || 'kod ' + r.code) + ') - liczę na procesorze, wolniej...');
           return attempt(i + 1);
         }
         throw 'whisper-cli: ' + (r.err || 'kod ' + r.code);

@@ -69,7 +69,7 @@
   // Plik z dysku: sprawdzony, zanim cokolwiek zostanie nadpisane.
   function parse(text) {
     var d = parseJson(text), k, bad = 0;
-    if (!d || typeof d !== 'object') return { error: 'To nie jest plik konfiguracji (zly JSON).' };
+    if (!d || typeof d !== 'object') return { error: 'To nie jest plik konfiguracji (zły JSON).' };
     if (d.app !== APP) return { error: 'To nie jest plik konfiguracji Astemity.' };
     if (!(d.version >= 1)) return { error: 'Nieznana wersja pliku konfiguracji.' };
     if (d.version > VERSION) return { error: 'Plik z nowszej wersji panelu - najpierw zaktualizuj panel.' };

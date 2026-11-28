@@ -68,7 +68,7 @@
   // ---------------------------------------------------------------
   function fs() { return CEP.node(); }
   function cfs() { return window.cep && window.cep.fs; }
-  function noFs() { return 'Brak dostepu do plikow - ' + CEP.restartHint() + '.'; }
+  function noFs() { return 'Brak dostępu do plików - ' + CEP.restartHint() + '.'; }
 
   function stat(path) {
     var req = fs(), c, r;
@@ -89,7 +89,7 @@
     c = cfs();
     if (!c) throw noFs();
     r = c.readFile(path);
-    if (r.err) throw 'Nie moge odczytac pliku (cep.fs ' + r.err + '): ' + path;
+    if (r.err) throw 'Nie mogę odczytać pliku (cep.fs ' + r.err + '): ' + path;
     return r.data;
   }
 
@@ -104,7 +104,7 @@
     c = cfs();
     if (!c) throw noFs();
     r = c.writeFile(path, txt);
-    if (r.err) throw 'Nie udalo sie zapisac pliku (cep.fs ' + r.err + '): ' + path;
+    if (r.err) throw 'Nie udało się zapisać pliku (cep.fs ' + r.err + '): ' + path;
   }
 
   function removeFile(path) {
@@ -132,7 +132,7 @@
     }
     m = /^[ \t]*GROQ_API_KEY[ \t]*=[ \t]*(.+)$/m.exec(readText(path));
     key = m ? String(m[1]).trim().replace(/^['"]|['"]$/g, '') : '';
-    if (!key) throw 'W pliku ' + ENV_FILE + ' nie ma GROQ_API_KEY. Klucz zakladasz na console.groq.com.';
+    if (!key) throw 'W pliku ' + ENV_FILE + ' nie ma GROQ_API_KEY. Klucz zakładasz na console.groq.com.';
     return key;
   }
 
@@ -152,7 +152,7 @@
           if (same >= 2) { resolve(s.size); return; }
         }
         if (Date.now() - t0 > EXPORT_WAIT) {
-          reject('Premiere nie zapisal dzwieku w 15 minut. Sprawdz, czy eksport nie stoi w Media Encoderze.');
+          reject('Premiere nie zapisał dźwięku w 15 minut. Sprawdź, czy eksport nie stoi w Media Encoderze.');
           return;
         }
         onTick(Math.round((Date.now() - t0) / 1000));
@@ -173,7 +173,7 @@
       var s;
       if (r.error) throw r.error;
       s = stat(out);
-      if (!s.exists || !s.size) throw 'ffmpeg nie zapisal pliku ' + out;
+      if (!s.exists || !s.size) throw 'ffmpeg nie zapisał pliku ' + out;
       return { path: out, size: s.size };
     });
   }
@@ -186,7 +186,7 @@
     return CEP.exec(bin, ['-hide_banner', '-loglevel', 'error', '-i', wav, '-vn',
                           '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-y', out], { timeout: 600000 }).then(function (r) {
       if (r.error) throw r.error;
-      if (!stat(out).size) throw 'ffmpeg nie zapisal pliku ' + out;
+      if (!stat(out).size) throw 'ffmpeg nie zapisał pliku ' + out;
       return out;
     });
   }
@@ -199,7 +199,7 @@
      wisial w argumentach widocznych dla calego systemu. */
   function transcribe(file, o, key) {
     var bin = CEP.curlPath(), conf, body, args;
-    if (!bin) return Promise.reject('Nie znalazlem programu curl - bez niego nie wysle nagrania.');
+    if (!bin) return Promise.reject('Nie znalazłem programu curl - bez niego nie wyśle nagrania.');
     conf = tmpPath('groq', 'conf');
     body = tmpPath('groq', 'json');
     writeText(conf, 'header = "Authorization: Bearer ' + key + '"\n');
@@ -220,12 +220,12 @@
       if (code !== '200') {
         msg = txt;
         try { msg = JSON.parse(txt).error.message; } catch (e) {}
-        if (code === '401') msg = 'Klucz GROQ_API_KEY jest nieprawidlowy.';
-        if (code === '413') msg = 'Nagranie za duze dla Groq. Ustaw In/Out na krotszy fragment.';
+        if (code === '401') msg = 'Klucz GROQ_API_KEY jest nieprawidłowy.';
+        if (code === '413') msg = 'Nagranie za duże dla Groq. Ustaw In/Out na krótszy fragment.';
         throw 'Groq HTTP ' + (code || '?') + ': ' + String(msg || 'brak odpowiedzi').slice(0, 300);
       }
       try { return JSON.parse(txt); }
-      catch (e) { throw 'Groq odeslal cos, czego nie umiem odczytac: ' + txt.slice(0, 200); }
+      catch (e) { throw 'Groq odesłał coś, czego nie umiem odczytać: ' + txt.slice(0, 200); }
     });
   }
 
@@ -300,8 +300,8 @@
     }
     el('suSeq').textContent = i.seq;
     inout.disabled = !i.hasInOut;
-    inout.title = i.hasInOut ? 'Fragment miedzy znacznikami In i Out'
-                             : 'Sekwencja nie ma znacznikow In i Out';
+    inout.title = i.hasInOut ? 'Fragment między znacznikami In i Out'
+                             : 'Sekwencja nie ma znaczników In i Out';
     pick('suScope', 'scope', state.scope === 'inout' && i.hasInOut ? 'inout' : 'all');
     el('suLen').textContent = state.scope === 'inout' && i.hasInOut
       ? clock(i.outSec - i.inSec) + ' (od ' + clock(i.inSec) + ')'
@@ -321,7 +321,7 @@
     el('suAgain').disabled = on;
     el(which || 'suRun').classList.toggle('busy', on);
     if (!on) el('suAgain').classList.remove('busy');
-    el('suRun').textContent = 'Zrob napisy';
+    el('suRun').textContent = 'Zrób napisy';
   }
 
   // Na czas lokalnej transkrypcji "Zrob napisy" zmienia sie w "Anuluj".
@@ -392,7 +392,7 @@
     var list = mogrtList(), sel = el('suMogrt');
     if (state.mogrt && list.indexOf(state.mogrt) < 0) state.mogrt = '';
     if (!state.mogrt && list.length) state.mogrt = list[0];
-    sel.innerHTML = (list.length ? '' : '<option value="">Brak szablonow</option>') +
+    sel.innerHTML = (list.length ? '' : '<option value="">Brak szablonów</option>') +
       list.map(function (p) {
         return '<option value="' + esc(p) + '"' + (p === state.mogrt ? ' selected' : '') + ' title="' + esc(p) + '">' + esc(baseName(p)) + '</option>';
       }).join('') + '<option value="' + PICK + '">Wybierz plik...</option>';
@@ -413,14 +413,14 @@
       return '<option value="' + esc(f) + '"' + (f === use ? ' selected' : '') + '>' + esc(f) + '</option>';
     }).join('');
     el('suField').disabled = !list.length;
-    el('suField').title = list.length ? 'Do ktorego pola szablonu idzie napis'
-                                      : 'Pola szablonu beda znane po pierwszym wstawieniu';
+    el('suField').title = list.length ? 'Do którego pola szablonu idzie napis'
+                                      : 'Pola szablonu będą znane po pierwszym wstawieniu';
   }
 
   function pickMogrt() {
     var fs2 = cfs(), r, dir = CEP.mogrtDir(), p, recent;
     if (!fs2) { say(noFs(), 'err'); showMogrts(); return; }
-    r = fs2.showOpenDialog(false, false, 'Szablon napisow .mogrt', CEP.fileExists(dir) ? dir : CEP.homeDir(), ['mogrt']);
+    r = fs2.showOpenDialog(false, false, 'Szablon napisów .mogrt', CEP.fileExists(dir) ? dir : CEP.homeDir(), ['mogrt']);
     if (r && !r.err && r.data && r.data.length) {
       p = CEP.slash(String(r.data[0]));
       recent = load(K.mogrts, []).filter(function (x) { return x !== p; });
@@ -438,8 +438,8 @@
     el('suMogrtRow').hidden = !m;
     el('suFieldRow').hidden = !m;
     el('suOutHint').textContent = m
-      ? 'Kazdy napis = klip szablonu na wolnym torze nad materialem. Wyglad i animacja z szablonu (np. darmowe paczki napisow .mogrt).'
-      : 'Wyglad napisow ustawiasz w Premiere: Essential Graphics > styl sciezki.';
+      ? 'Każdy napis = klip szablonu na wolnym torze nad materiałem. Wygląd i animacja z szablonu (np. darmowe paczki napisów .mogrt).'
+      : 'Wygląd napisów ustawiasz w Premiere: Essential Graphics > styl ścieżki.';
     if (m) showMogrts();
   }
 
@@ -477,7 +477,7 @@
     el('suAgain').hidden = !ok;
     el('suLast').hidden = !ok;
     if (ok) el('suLast').textContent = 'Ostatnia transkrypcja tej sekwencji: ' + ago(l.date) + ' (' + String(l.lang).toUpperCase() +
-                                      '). "Wstaw ponownie" wstawia ja w obecnym stylu bez wysylania do Groq.';
+                                      '). "Wstaw ponownie" wstawia ją w obecnym stylu bez wysyłania do Groq.';
   }
 
   // ---------------------------------------------------------------
@@ -486,7 +486,7 @@
   // Napisy do Premiere w wybranej postaci. Zwraca obietnice.
   function place(json, offset, o) {
     var built = Subs.build(json, o, offset), path;
-    if (!built.caps.length) throw 'Nie znalazlem mowy w tym fragmencie.';
+    if (!built.caps.length) throw 'Nie znalazłem mowy w tym fragmencie.';
     if (state.out === 'mogrt') return placeMogrt(built, offset, o);
     path = srtPath(state.info.projectDir, state.info.seq, o.lang);
     writeText(path, built.srt);
@@ -523,10 +523,10 @@
     }
     return batch(0).then(function () {
       var n = items.length, bad = n - Math.min(done.placed, done.texts, done.ends), msg;
-      msg = 'Gotowe: ' + P(done.placed, 'szablon', 'szablony', 'szablonow') + ' na V' + (track + 1) +
-            (added ? ' (nowy tor)' : '') + ' · ' + P(built.words, 'slowo', 'slowa', 'slow');
-      if (bad) msg += '\nProblem z ' + P(bad, 'napisem', 'napisami', 'napisami') + ' - lista nizej.';
-      if (done.texts === 0 && done.placed) msg = 'Szablony weszly, ale zaden nie przyjal tekstu. Wybierz inne "Pole tekstu".';
+      msg = 'Gotowe: ' + P(done.placed, 'szablon', 'szablony', 'szablonów') + ' na V' + (track + 1) +
+            (added ? ' (nowy tor)' : '') + ' · ' + P(built.words, 'słowo', 'słowa', 'słów');
+      if (bad) msg += '\nProblem z ' + P(bad, 'napisem', 'napisami', 'napisami') + ' - lista niżej.';
+      if (done.texts === 0 && done.placed) msg = 'Szablony weszły, ale żaden nie przyjął tekstu. Wybierz inne "Pole tekstu".';
       say(msg, bad ? (done.texts ? '' : 'err') : 'ok');
       notes(errors.slice(0, 20));
       dump('Szablony', { szablon: path, pole: param || '(auto)', pola: fields, tor: 'V' + (track + 1), nowyTor: added,
@@ -536,11 +536,11 @@
 
   function finish(built, path, im, o) {
     var n = built.stats.count, msg;
-    msg = 'Gotowe: ' + P(n, 'napis', 'napisy', 'napisow') +
-          ' · ' + P(built.words, 'slowo', 'slowa', 'slow');
-    if (!im.track) msg += '\nPremiere nie zrobil sciezki napisow - plik lezy w binie ' + im.bin +
-                          ', przeciagnij go na timeline.';
-    if (built.kind === 'segments') msg += '\nBrak czasow slow - napisy sa dlugie jak cale zdania.';
+    msg = 'Gotowe: ' + P(n, 'napis', 'napisy', 'napisów') +
+          ' · ' + P(built.words, 'słowo', 'słowa', 'słów');
+    if (!im.track) msg += '\nPremiere nie zrobił ścieżki napisów - plik leży w binie ' + im.bin +
+                          ', przeciągnij go na timeline.';
+    if (built.kind === 'segments') msg += '\nBrak czasów słów - napisy są długie jak cale zdania.';
     say(msg, im.track ? 'ok' : '');
     notes(im.notes);
     dump('Napisy', { plik: path, sciezka: im.track, jak: im.how, jezyk: o.lang, model: o.model,
@@ -552,7 +552,7 @@
     var o, wav = null, opus = null, small = null, offset = 0;
     notes([]);
     setBusy(true);
-    say('Sprawdzam sekwencje...');
+    say('Sprawdzam sekwencję...');
 
     Promise.resolve().then(function () {
       o = readOpts();
@@ -562,22 +562,22 @@
       if (!info.ok) throw info.error;
       state.info = info;
       showInfo();
-      if (!info.projectDir && state.out === 'captions') throw 'Zapisz projekt - plik SRT ma lezec obok pliku .prproj.';
+      if (!info.projectDir && state.out === 'captions') throw 'Zapisz projekt - plik SRT ma leżeć obok pliku .prproj.';
       if (!info.hasInOut) o.scope = 'all';   // wybor zostaje, ale bez znacznikow idzie calosc
       // Niech zabraknie klucza albo modelu teraz, nie po eksporcie.
       if (o.engine === 'local' && !WhisperUI.ready()) throw 'Brak modelu lokalnego - kliknij Pobierz przy "Model" albo wybierz Groq.';
       if (o.engine === 'groq') apiKey();
-      say('Eksportuje dzwiek z Premiere...');
+      say('Eksportuję dźwięk z Premiere...');
       return CEP.call('ptSubsExportAudio(' + (o.scope === 'inout') + ')');
     }).then(function (ex) {
       if (!ex.ok) throw ex.error;
       wav = ex.path;
       offset = ex.offset || 0;
       dump('Eksport', ex);
-      return waitFile(wav, function (s) { say('Eksportuje dzwiek... ' + s + ' s'); });
+      return waitFile(wav, function (s) { say('Eksportuję dźwięk... ' + s + ' s'); });
     }).then(function () {
       if (o.engine === 'local') {
-        say('Przygotowuje dzwiek...');
+        say('Przygotowuję dźwięk...');
         return toWav16(wav).then(function (w) {
           small = w;
           cancellable();
@@ -585,15 +585,15 @@
           return WhisperUI.transcribe(w, o.lang, w.replace(/\.wav$/i, ''));
         }).then(function (json) { setBusy(true); return json; });
       }
-      say('Przerabiam dzwiek na Opus...');
+      say('Przerabiam dźwięk na Opus...');
       return toOpus(wav).then(function (op) {
         var mb = op.size / 1048576;
         opus = op.path;
         if (mb > LIMIT_MB) {
           throw 'Nagranie wazy ' + mb.toFixed(1) + ' MB, a Groq przyjmuje 25 MB. ' +
-                'Ustaw In/Out na krotszy fragment.';
+                'Ustaw In/Out na krótszy fragment.';
         }
-        say('Wysylam do Groq (' + mb.toFixed(1) + ' MB) - to potrwa...');
+        say('Wysyłam do Groq (' + mb.toFixed(1) + ' MB) - to potrwa...');
         return transcribe(opus, o, apiKey());
       });
     }).then(function (json) {
@@ -624,7 +624,7 @@
       showInfo();
       l = loadLast();
       if (!l || l.seq !== info.seq) throw 'Brak zapisanej transkrypcji tej sekwencji.';
-      if (state.out === 'captions' && !info.projectDir) throw 'Zapisz projekt - plik SRT ma lezec obok pliku .prproj.';
+      if (state.out === 'captions' && !info.projectDir) throw 'Zapisz projekt - plik SRT ma leżeć obok pliku .prproj.';
       o.lang = l.lang;
       return place(l.json, l.offset, o);
     }).then(null, function (e) {
@@ -712,7 +712,7 @@
       showInfo();
       showLast();
       if (state.out === 'mogrt') showMogrts();
-      if (!r.projectDir) say('Zapisz projekt - plik SRT ma lezec obok pliku .prproj.', 'err');
+      if (!r.projectDir) say('Zapisz projekt - plik SRT ma leżeć obok pliku .prproj.', 'err');
       else say('Sekwencja ' + r.seq + ' · ' + clock(r.end));
     });
   });

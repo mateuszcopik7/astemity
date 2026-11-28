@@ -45,7 +45,7 @@ t('przyklad: 5 x 800x200 w 1920x1080 - jest 3 + 2', () => {
 
 t('4 x 16:9 w 16:9 - najlepszy 2 + 2, bez duplikatow', () => {
   const l = labels(many(4, HD), HD);
-  assert.strictEqual(l[0], 'Rzedy 2 + 2');
+  assert.strictEqual(l[0], 'Rzędy 2 + 2');
   assert(!l.includes('Kolumny 2 + 2'), 'ten sam uklad dwa razy: ' + l.join(' | '));
 });
 
@@ -140,7 +140,7 @@ t('rzedy: rowna wysokosc w rzedzie, rzad wypelnia szerokosc', () => {
   const items = [HD, { w: 800, h: 200 }, { w: 1024, h: 1024 }];
   const l = G.layout(items, { w: 1920, h: 5000 }, OPTS, 'rows:3');
   const r = l.slots;
-  assert.strictEqual(l.label, '1 rzad');
+  assert.strictEqual(l.label, '1 rząd');
   assert(near(r[0].h, r[1].h) && near(r[1].h, r[2].h));
   assert(near(r[0].x, 48) && near(r[2].x + r[2].w, 1920 - 48));
   assert(near(r[1].x - (r[0].x + r[0].w), 24));
@@ -160,7 +160,7 @@ t('klucz spoza liczby elementow albo uszkodzony - null', () => {
     assert.strictEqual(G.layout(many(2, HD), HD, OPTS, k), null, k));
   const l = G.layout(many(5, HD), HD, OPTS, 'rows:3-2');
   assert.strictEqual(l.key, 't:V(H(...)H(..))');
-  assert.strictEqual(G.layout(many(5, HD), HD, OPTS, l.key).label, 'Rzedy 3 + 2');
+  assert.strictEqual(G.layout(many(5, HD), HD, OPTS, l.key).label, 'Rzędy 3 + 2');
 });
 
 t('kadrowanie: element wypelnia pole, przyciecie i pozycja sie zgadzaja', () => {

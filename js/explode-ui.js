@@ -46,7 +46,7 @@
     return new Promise(function (resolve, reject) {
       var img = new Image();
       img.onload = function () { resolve(img); };
-      img.onerror = function () { reject('Nie moge wczytac PNG: ' + path); };
+      img.onerror = function () { reject('Nie mogę wczytać PNG: ' + path); };
       img.src = 'data:image/png;base64,' + CEP.readBase64(path);
     });
   }
@@ -64,7 +64,7 @@
       return waitFile(path, 15000);
     }).then(function (found) {
       file = found;
-      if (!found) throw 'Premiere nie zapisal PNG w 15 s.';
+      if (!found) throw 'Premiere nie zapisał PNG w 15 s.';
       return loadImage(found);
     });
     var restore = function () {
@@ -139,7 +139,7 @@
     state.unit = b.getAttribute('data-unit');
     if (!state.img || !state.result) return;
     state.result.segment = segInfo();
-    show('Podglad', state.result);
+    show('Podgląd', state.result);
   });
 
   el('xpFrame').onclick = function () {
@@ -152,10 +152,10 @@
       var px = pixels(f.img);
       state.result = { host: f.host, file: f.file, alpha: Explode.alphaStats(px.data, px.canvas.width, px.canvas.height) };
       state.result.segment = segInfo();
-      show('Podglad', state.result);
-      say('Podglad gotowy. Rozbij wstawi warstwy na os.', 'ok');
+      show('Podgląd', state.result);
+      say('Podgląd gotowy. Rozbij wstawi warstwy na oś.', 'ok');
     }).catch(function (e) {
-      show('Podglad', { error: String(e) });
+      show('Podgląd', { error: String(e) });
       say(String(e), 'err');
     }).then(function () { lock(false); });
   };
@@ -164,7 +164,7 @@
     if (state.busy) return;
     lock(true);
     var unit = state.unit, log = { unit: unit, clips: [] }, job = { clips: [] }, dir, keyed = [];
-    say('Szukam klipow...', '');
+    say('Szukam klipów...', '');
     host('ptExplodeDir()').then(function (r) {
       dir = CEP.slash(r.dir);
       return host('ptExplodeTargets()');
@@ -188,7 +188,7 @@
     }).then(function (r) {
       log.apply = r;
       var msg = 'Rozbite: ' + r.clips + (r.clips === 1 ? ' klip, ' : ' klipy, ') + r.layers + ' warstw.';
-      if (keyed.length) msg += ' Keyframe\'y w: ' + keyed.join(', ') + ' - warstwy maja wyglad ze srodka klipu.';
+      if (keyed.length) msg += ' Keyframe\'y w: ' + keyed.join(', ') + ' - warstwy mają wygląd ze środka klipu.';
       if (r.warnings.length) msg += ' Uwagi: ' + r.warnings.join('; ');
       say(msg, r.warnings.length || keyed.length ? 'warn' : 'ok');
     }).catch(function (e) {
@@ -201,6 +201,6 @@
   };
 
   el('xpCopyOut').onclick = function () {
-    ExtrasUI.copyText(state.out).then(function (ok) { say(ok ? 'Skopiowane.' : 'Nie udalo sie skopiowac - zaznacz tekst recznie.', ok ? 'ok' : 'err'); });
+    ExtrasUI.copyText(state.out).then(function (ok) { say(ok ? 'Skopiowane.' : 'Nie udało się skopiować - zaznacz tekst ręcznie.', ok ? 'ok' : 'err'); });
   };
 })();

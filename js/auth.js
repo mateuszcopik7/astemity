@@ -14,13 +14,13 @@
 
   var MESSAGES = {
     invalid_email: 'Niepoprawny adres email.',
-    invalid_credentials: 'Zly email lub haslo.',
-    email_not_verified: 'Najpierw potwierdz adres email. Wyslalismy link jeszcze raz.',
-    too_many_attempts: 'Za duzo prob. Sprobuj ponownie za 15 minut.',
-    device_limit: 'Limit 2 komputerow na konto. Usun stary komputer na pxel.pl/konto.',
-    unauthorized: 'Sesja wygasla. Zaloguj sie ponownie.',
-    network: 'Brak polaczenia z pxel.pl.',
-    server_error: 'Blad serwera. Sprobuj pozniej.'
+    invalid_credentials: 'Zły email lub hasło.',
+    email_not_verified: 'Najpierw potwierdź adres email. Wysłaliśmy link jeszcze raz.',
+    too_many_attempts: 'Za dużo prób. Spróbuj ponownie za 15 minut.',
+    device_limit: 'Limit 2 komputerów na konto. Usuń stary komputer na pxel.pl/konto.',
+    unauthorized: 'Sesja wygasła. Zaloguj się ponownie.',
+    network: 'Brak połączenia z pxel.pl.',
+    server_error: 'Błąd serwera. Spróbuj później.'
   };
 
   function message(code) { return MESSAGES[code] || MESSAGES.server_error; }

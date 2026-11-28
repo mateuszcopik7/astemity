@@ -48,7 +48,7 @@ check('data DD.MM.RRRR', /^\d\d\.\d\d\.\d{4}$/.test(A.fmtDate(now)), A.fmtDate(n
 check('nazwa komputera bez .local', A.deviceName('Mateuszs-MacBook-Pro.local') === 'Mateuszs-MacBook-Pro');
 check('pusta nazwa = Premiere', A.deviceName('') === 'Premiere' && A.deviceName(null) === 'Premiere');
 check('komunikat znany i nieznany', A.message('device_limit').indexOf('Limit') === 0 && A.message('xyz') === A.message('server_error'));
-check('komunikaty bez diakrytykow', !/[^\x00-\x7f]/.test(['invalid_email', 'invalid_credentials', 'email_not_verified',
+check('komunikaty niepuste', !/(^| )( |$)/.test(['invalid_email', 'invalid_credentials', 'email_not_verified',
   'too_many_attempts', 'device_limit', 'unauthorized', 'network', 'server_error'].map(A.message).join(' ')));
 
 console.log(fails ? '\n' + fails + ' FAIL' : '\nwszystko ok');
