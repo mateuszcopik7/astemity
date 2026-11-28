@@ -60,6 +60,40 @@ emoji, siatki, zestawy efektów i pobieranie z YouTube.
 
 <br>
 
+## Wybrane opinie
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+<b>★★★★★</b>
+
+„Świetne narzędzie. Jak ktoś ogarnia montaż, to jest w stanie zaoszczędzić wiele godzin pracy.”
+
+— <b>Dawid</b>
+
+</td>
+<td width="33%" valign="top">
+
+<b>★★★★★</b>
+
+„Goated. Auto-cut to jedno z najlepszych narzędzi, a easing zastępuje graph w Premiere Pro i jest 20x lepszy.”
+
+— <b>Mateusz</b>
+
+</td>
+<td width="33%" valign="top">
+
+<b>★★★★</b>☆
+
+„Świetne, czekam na update'y.”
+
+— <b>Piotrek</b>
+
+</td>
+</tr>
+</table>
+
 ## Pobieranie
 
 Wejdź w **[Releases](../../releases/latest)** i weź plik dla swojego systemu:

@@ -110,6 +110,42 @@ A file from Finder or a screenshot from the clipboard lands on the timeline at t
 
 <sup>beta</sup> = built and tested outside Premiere, waiting for a full test in the app.
 
+## Selected reviews
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+<b>★★★★★</b>
+
+"Great tool. If you know your way around editing, it can save you many hours of work."
+
+— <b>Dawid</b>
+
+</td>
+<td width="33%" valign="top">
+
+<b>★★★★★</b>
+
+"Goated. Auto-cut is one of the best tools, and the easing editor replaces the graph in Premiere Pro and is 20x better."
+
+— <b>Mateusz</b>
+
+</td>
+<td width="33%" valign="top">
+
+<b>★★★★</b>☆
+
+"Great, waiting for the updates."
+
+— <b>Piotrek</b>
+
+</td>
+</tr>
+</table>
+
+<sub>Translated from Polish.</sub>
+
 ## Coming soon
 
 | | |
