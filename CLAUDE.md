@@ -8,6 +8,12 @@ Od 2026-11-28 darmowy i open source (MIT), repo `mateuszcopik7/astemity`
 publiczne, bez konta pxel.pl. Powod: zgloszenie do programu Claude dla
 projektow open source. Szczegoly: sekcja "Open source" na koncu pliku.
 
+2026-12-11: logowanie kontem pxel.pl wraca jako OBOWIAZKOWE (wybor uzytkownika).
+Kod blokady przywrocony z historii (commit e3e7f74), kod nadal publiczny (MIT).
+Dostep ma byc nadawany automatycznie po potwierdzeniu konta (zmiana w Workerze
+pxel-konta, kod tylko na Macu). Nowe wydanie dopiero po wdrozeniu auto-dostepu,
+inaczej zablokuje wszystkich. Sekcja "Konto pxel.pl" nizej znow obowiazuje.
+
 Nazwa od 2026-09-19: Astemity (wczesniej PR Toolkit). Zmienione wszystko,
 co widac: menu Premiere, instalatory, zip, folder `AstemityImports`, repo
 `mateuszcopik7/astemity`. Celowo BEZ zmian identyfikatory wewnetrzne:
@@ -1142,7 +1148,7 @@ w piksel). Dziala na kilku zaznaczonych klipach naraz.
 
 ---
 
-# Konto pxel.pl - dostep do panelu (USUNIETE 2026-11-28)
+# Konto pxel.pl - dostep do panelu (USUNIETE 2026-11-28, PRZYWROCONE 2026-12-11)
 
 Blokada, logowanie, `js/auth*.js` i `test/test-auth.js` usuniete przy
 przejsciu na open source. Ponizej zapis historyczny - nic z tego nie dziala.
