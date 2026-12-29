@@ -44,7 +44,9 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --pattern "astemity-${{ steps.v.outputs.version }}.zip" \
             --dir .
-          unzip -q "astemity-${{ steps.v.outputs.version }}.zip" -d unpacked
+          # Systemowy tar: unzip zniknal z maszyn windows-latest (2026-12-29).
+          mkdir unpacked
+          "$SYSTEMROOT/System32/tar.exe" -xf "astemity-${{ steps.v.outputs.version }}.zip" -C unpacked
           # Zip ma folder astemity-X.Y.Z/ w srodku.
           mv "unpacked/astemity-${{ steps.v.outputs.version }}" payload
           test -f payload/CSXS/manifest.xml
