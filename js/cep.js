@@ -402,6 +402,7 @@
   /* Dlugi proces z postepem (yt-dlp, ffmpeg). exec oddaje wynik dopiero na
      koncu - tu linie stdout i stderr ida na biezaco, a kill() konczy proces
      razem z potomnymi (yt-dlp odpala ffmpeg). Tylko z Node.
+     opts: { onLine, env, cwd }.
      Zwraca { done: Promise<{ code, err, killed }>, kill() } albo { error }. */
   function spawn(file, args, opts) {
     var req = node(), cp, child, killed = false, tail = [], resolveDone;
@@ -422,7 +423,8 @@
     var done = new Promise(function (resolve) { resolveDone = resolve; });
     try {
       // Na Macu wlasna grupa procesow - kill() zabija cala grupe.
-      child = cp.spawn(file, args, { detached: !isWin(), windowsHide: true, env: opts.env || undefined });
+      child = cp.spawn(file, args, { detached: !isWin(), windowsHide: true,
+                                     env: opts.env || undefined, cwd: opts.cwd || undefined });
     } catch (e) { return { error: file.split(/[\\/]/).pop() + ': ' + e.message }; }
     lines(child.stdout, function (l) { if (opts.onLine) opts.onLine(l, 'out'); });
     lines(child.stderr, function (l) {

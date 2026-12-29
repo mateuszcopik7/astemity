@@ -263,7 +263,7 @@
     });
     o.scope = state.scope;
     o.lang = state.lang;
-    o.engine = engine();
+    o.engine = state.engine;
     o.model = o.engine === 'local' ? LOCAL_MODEL : state.model;
     // Po walidacji pola pokazuja to, co naprawde poszlo dalej.
     el('suWords').value = o.words;
@@ -334,11 +334,8 @@
   // ---------------------------------------------------------------
   // Silnik: lokalnie albo Groq
   // ---------------------------------------------------------------
-  // Wiersz silnika jest ekranem w budowie - w wydaniu ukryty, wtedy zawsze Groq.
-  function engine() { return el('suEngineRow').hidden ? 'groq' : state.engine; }
-
   function showEngine() {
-    var local = engine() === 'local';
+    var local = state.engine === 'local';
     pick('suEngine', 'engine', state.engine);
     el('suModelRow').hidden = local;
     el('suLocalRow').hidden = !local;
@@ -582,7 +579,7 @@
           small = w;
           cancellable();
           say('Transkrypcja lokalna: start...');
-          return WhisperUI.transcribe(w, o.lang, w.replace(/\.wav$/i, ''));
+          return WhisperUI.transcribe(w, o.lang);
         }).then(function (json) { setBusy(true); return json; });
       }
       say('Przerabiam dźwięk na Opus...');

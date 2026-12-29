@@ -20,11 +20,13 @@
      poznajemy, ze program jest na miejscu. */
   var PROGRAMS = {
     mac: [
-      { id: 'cli', name: 'whisper-cli-macos', url: BASE + 'whisper-cli-macos', size: 0, sha256: '',
+      { id: 'cli', name: 'whisper-cli-macos', url: BASE + 'whisper-cli-macos', size: 16175816,
+        sha256: '2ce347bf4f28b210673da85da16cac1997cb3f640093fe6641e4c8f759c3b6fe',
         path: 'whisper-cli', exec: true, gpu: true }
     ],
     win: [
-      { id: 'vulkan', name: 'whisper-vulkan-win-x64.zip', url: BASE + 'whisper-vulkan-win-x64.zip', size: 0, sha256: '',
+      { id: 'vulkan', name: 'whisper-vulkan-win-x64.zip', url: BASE + 'whisper-vulkan-win-x64.zip', size: 17861524,
+        sha256: '1fc366db1a051de3826bf987703a2c2f839e393d2a1858ae7989561aff69a52e',
         unzip: 'vulkan', path: 'vulkan/whisper-cli.exe', gpu: true },
       // Oficjalna paczka ggml-org (b5454 = v1.9.5), kopia w astemity-releases.
       { id: 'cpu', name: 'whisper-bin-x64.zip', url: BASE + 'whisper-bin-x64.zip', size: 8928640,

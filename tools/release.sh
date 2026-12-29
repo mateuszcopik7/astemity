@@ -12,6 +12,10 @@
 # dokleja do tego wydania GitHub Actions w repo publicznym (Inno Setup
 # kompiluje sie tylko na Windowsie).
 #
+# Poprawka do wydanej wersji bez tego, co juz jest na main: galaz wydanie/X.Y.Z
+# od taga poprzedniego wydania, cherry-pick, release.sh z tej galezi, na koniec
+# merge tej galezi do main (wersja w manifescie).
+#
 # Panele zobacza pasek "Jest X.Y.Z - Aktualizuj" przy starcie.
 set -euo pipefail
 
@@ -30,7 +34,8 @@ cd "$ROOT"
 [ -x "$GH" ] || die "brak gh (brew install gh)"
 "$GH" auth status >/dev/null 2>&1 || die "gh niezalogowany (gh auth login)"
 [ -z "$(git status --porcelain)" ] || die "niezacommitowane zmiany - najpierw commit"
-[ "$(git branch --show-current)" = "main" ] || die "wydanie tylko z galezi main"
+BRANCH="$(git branch --show-current)"
+[ "$BRANCH" = "main" ] || [ "$BRANCH" = "wydanie/$V" ] || die "wydanie tylko z galezi main albo wydanie/$V"
 git rev-parse "v$V" >/dev/null 2>&1 && die "tag v$V juz istnieje"
 
 OLD="$(sed -n 's/.*ExtensionBundleVersion="\([^"]*\)".*/\1/p' "$MANIFEST")"
@@ -66,7 +71,7 @@ bash "$ROOT/installer/build-dmg.sh" "$V" "$TMP/$NAME" "$DMG" >/dev/null
 ls -lh "$DMG" | awk '{print "   " $5}'
 
 echo "== Push do repo prywatnego"
-git push -q origin main
+git push -q origin "$BRANCH"
 git push -q origin "v$V"
 
 echo "== Wydanie w repo publicznym ($PUB)"

@@ -62,7 +62,16 @@ check('model z przypietego commitu', /\/resolve\/[0-9a-f]{40}\//.test(W.MODEL.ur
 check('kazdy plik ma sciezke docelowa', win.concat(mac).every(function (f) { return f.path && f.url && f.name; }));
 check('platforma', W.platform(true) === 'win' && W.platform(false) === 'mac');
 check('rozmiar sumowany', W.totalSize('win') >= W.MODEL.size + 8928640);
-check('niewydane pliki wykryte', W.unreleased('mac').indexOf('whisper-cli-macos') >= 0 || W.PROGRAMS.mac[0].sha256.length === 64);
+// release.sh nie wyda panelu, ktory nie umie pobrac Whispera (tak wyszlo 0.4.0-0.5.0).
+['mac', 'win'].forEach(function (p) {
+  check(p + ': wszystkie pliki wydane', W.unreleased(p).length === 0, W.unreleased(p).join(', '));
+  check(p + ': kazdy plik ma rozmiar i SHA-256', W.files(p).every(function (f) { return f.size > 0 && /^[0-9a-f]{64}$/.test(f.sha256); }));
+});
+
+console.log('Silnik lokalny widoczny w wydaniu:');
+var html = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+var row = /<div[^>]*id="suEngineRow"[^>]*>/.exec(html);
+check('wiersz Silnik bez data-test-only i hidden', row && !/data-test-only|hidden/.test(row[0]), row && row[0]);
 
 console.log(fails ? '\n' + fails + ' bledow' : '\nWszystko OK');
 process.exit(fails ? 1 : 0);
