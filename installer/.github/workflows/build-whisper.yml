@@ -8,6 +8,8 @@
 # Wydanie oznaczone jako NIE najnowsze: updater panelu czyta
 # releases/latest i nie moze trafic na to wydanie.
 # Po buildzie sumy SHA-256 i rozmiary trzeba wpisac do js/whisper.js.
+# Kazdy program przed wydaniem robi prawdziwa transkrypcje tak jak panel:
+# model z js/whisper.js, folder z polskimi literami, same nazwy plikow w argumentach.
 # Uruchamiany recznie: Actions > Whisper > Run workflow.
 name: Whisper
 
@@ -28,10 +30,15 @@ permissions:
 
 env:
   VULKAN_VERSION: 1.4.313.2
+  # Ten sam model co w js/whisper.js.
+  MODEL_URL: https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin
+  MODEL_SHA256: 317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1
 
 jobs:
   mac:
-    runs-on: macos-14
+    # Intel: na maszyny ARM kolejka potrafi przekroczyc limit czekania (2026-12-29).
+    # Program i tak wychodzi na oba procesory.
+    runs-on: macos-15-intel
     steps:
       - name: Zrodla whisper.cpp
         run: git clone -q --depth 1 --branch "v${{ inputs.version }}" https://github.com/ggml-org/whisper.cpp src
@@ -47,6 +54,19 @@ jobs:
           lipo whisper-cli-macos -verify_arch arm64 x86_64
           # Tylko biblioteki systemowe - nic z build/ ani z Homebrew.
           ! otool -L whisper-cli-macos | grep -E '@rpath|/opt/homebrew|/usr/local'
+
+      - name: Test transkrypcji
+        run: |
+          D="$RUNNER_TEMP/Zażółć Łukasz"
+          mkdir -p "$D"
+          cp whisper-cli-macos "$D/whisper-cli"
+          cp src/samples/jfk.wav "$D/transkrypcja.wav"
+          cd "$D"
+          curl -sSL --fail -o model.bin "$MODEL_URL"
+          echo "$MODEL_SHA256  model.bin" | shasum -a 256 -c
+          # -ng: maszyna GitHuba nie ma pelnego Metala.
+          ./whisper-cli -m model.bin -f transkrypcja.wav -l en -t 3 -ojf -of transkrypcja -np -pp -ng
+          grep -i 'country' transkrypcja.json
 
       - uses: actions/upload-artifact@v4
         with:
@@ -88,10 +108,41 @@ jobs:
           Get-ChildItem pack | Format-Table Name, Length
           Compress-Archive -Path pack\* -DestinationPath whisper-vulkan-win-x64.zip
 
+      - name: Paczka CPU z ggml-org
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ inputs.cpu_build }}" --repo ggml-org/whisper.cpp --pattern whisper-bin-x64.zip
+
+      # Rozpakowanie systemowym tar.exe i sciezki programow jak w js/whisper.js.
+      # Maszyna nie ma karty graficznej: program Vulkan musi sam zejsc na procesor.
+      - name: Test transkrypcji
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "Zażółć Łukasz"
+          New-Item -ItemType Directory "$d\vulkan", "$d\cpu" | Out-Null
+          Copy-Item whisper-vulkan-win-x64.zip, whisper-bin-x64.zip $d
+          Copy-Item src\samples\jfk.wav "$d\transkrypcja.wav"
+          Set-Location $d
+          curl.exe -sSL --fail -o model.bin $env:MODEL_URL
+          if ((Get-FileHash model.bin).Hash -ne $env:MODEL_SHA256) { throw "zla suma modelu" }
+          & "$env:SystemRoot\System32\tar.exe" -xf whisper-vulkan-win-x64.zip -C vulkan
+          & "$env:SystemRoot\System32\tar.exe" -xf whisper-bin-x64.zip -C cpu
+          foreach ($exe in "vulkan\whisper-cli.exe", "cpu\Release\whisper-cli.exe") {
+            Write-Host "== $exe"
+            Remove-Item transkrypcja.json -ErrorAction SilentlyContinue
+            $t = Measure-Command { & "$d\$exe" -m model.bin -f transkrypcja.wav -l en -t 4 -ojf -of transkrypcja -np -pp 2>&1 | Out-Host }
+            if ($LASTEXITCODE -ne 0) { throw "$exe zakonczyl sie kodem $LASTEXITCODE" }
+            if (-not (Select-String -Path transkrypcja.json -Pattern "country" -Quiet)) { throw "$exe - zly wynik" }
+            Write-Host "$exe OK, $([int]$t.TotalSeconds) s na 11 s nagrania"
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: win
-          path: whisper-vulkan-win-x64.zip
+          path: |
+            whisper-vulkan-win-x64.zip
+            whisper-bin-x64.zip
 
   release:
     needs: [mac, win]
@@ -101,13 +152,6 @@ jobs:
         with:
           path: out
           merge-multiple: true
-
-      - name: Paczka CPU z ggml-org
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download "${{ inputs.cpu_build }}" --repo ggml-org/whisper.cpp \
-            --pattern whisper-bin-x64.zip --dir out
 
       - name: Wydanie whisper-${{ inputs.version }}
         env:

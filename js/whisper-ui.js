@@ -7,6 +7,7 @@
   var el = function (id) { return document.getElementById(id); };
   var POLL_MS = 700;
   var MB = 1000000;              // jak w opisie modelu (874 MB)
+  var JOB = 'transkrypcja';      // .wav i .json biezacej transkrypcji w folderze whisper
 
   var state = { busy: false, job: null, cancelled: false };
 
@@ -48,9 +49,12 @@
   }
 
   /* Program do konca: { code, err, killed }. Biezacy proces w state.job,
-     zeby Anuluj mogl go zabic. */
+     zeby Anuluj mogl go zabic.
+     Zawsze z folderu whisper i z samymi nazwami plikow w argumentach:
+     whisper-cli na Windowsie nie otwiera sciezek z polskimi literami
+     (C:/Users/Łukasz/...), a caly folder lezy w profilu uzytkownika. */
   function run(file, args, onLine) {
-    var p = CEP.spawn(file, args, { onLine: onLine });
+    var p = CEP.spawn(file, args, { onLine: onLine, cwd: dir() });
     if (p.error) return Promise.reject(p.error);
     state.job = p;
     return p.done.then(function (r) {
@@ -74,7 +78,7 @@
       if (CEP.stat(part).size === f.size) return { code: 0 };
       timer = setInterval(bar, POLL_MS);
       bar();
-      return run(CEP.curlPath(), ['-sS', '-L', '--fail', '-C', '-', '--max-time', '7200', '-o', part, f.url]);
+      return run(CEP.curlPath(), ['-sS', '-L', '--fail', '-C', '-', '--max-time', '7200', '-o', f.name + '.part', f.url]);
     }).then(function (r) {
       clearInterval(timer);
       if (state.cancelled) throw 'cancel';
@@ -94,7 +98,7 @@
       }
       CEP.removeDir(dir() + '/' + f.unzip);
       CEP.makeDir(dir() + '/' + f.unzip);
-      c = Update.unzipCmd(sys(), part, dir() + '/' + f.unzip);
+      c = Update.unzipCmd(sys(), f.name + '.part', f.unzip);
       show('rozpakowuję ' + f.name + '...');
       return run(c.file, c.args).then(function (r) {
         if (r.code !== 0) throw 'Rozpakowanie ' + f.name + ' nie wyszło: ' + (r.err || 'kod ' + r.code);
@@ -158,14 +162,17 @@
   // ---------------------------------------------------------------
   // Transkrypcja
   // ---------------------------------------------------------------
-  /* wav: plik 16 kHz mono. Zwraca { words, segments } jak Groq.
+  /* wav: plik 16 kHz mono, przenoszony do folderu whisper (patrz run).
+     Zwraca { words, segments } jak Groq.
      Najpierw program GPU; gdy nie ruszy - zapasowy na procesorze. */
-  function transcribe(wav, lang, out) {
-    var progs = Whisper.programs(plat()).filter(present), json = out + '.json';
+  function transcribe(wav, lang) {
+    var progs = Whisper.programs(plat()).filter(present);
+    var job = dir() + '/' + JOB + '.wav', json = dir() + '/' + JOB + '.json';
     state.cancelled = false;
+    function clean() { CEP.removeFile(job); CEP.removeFile(json); }
     function attempt(i) {
       var p = progs[i], args;
-      args = Whisper.args({ model: dir() + '/' + Whisper.MODEL.path, wav: wav, out: out, lang: lang,
+      args = Whisper.args({ model: Whisper.MODEL.path, wav: JOB + '.wav', out: JOB, lang: lang,
                             threads: Whisper.threads(CEP.cpuCount(), p.gpu) });
       return run(dir() + '/' + p.path, args, function (l, k) {
         var pc = k === 'err' ? Whisper.progress(l) : null;
@@ -184,11 +191,13 @@
       });
     }
     if (!progs.length || !present(Whisper.MODEL)) return Promise.reject('Brak modelu lokalnego - kliknij Pobierz.');
+    clean();                     // stary wynik nie moze udawac nowego
+    try { CEP.moveFile(wav, job); } catch (e) { return Promise.reject(e); }
     return attempt(0).then(function () {
       var data = JSON.parse(CEP.readText(json));
-      CEP.removeFile(json);
+      clean();
       return Whisper.parse(data);
-    }, function (e) { CEP.removeFile(json); throw e; });
+    }, function (e) { clean(); throw e; });
   }
 
   function init() {

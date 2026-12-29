@@ -51,7 +51,7 @@ Premiere nie pozwala skryptom ustawiać uchwytów beziera, więc panel wypala kr
 <td width="33%" valign="top">
 
 #### Napisy z mowy
-Transkrypcja z podziałem na słowa i style: 1 słowo, Krótkie, Narasta, Klasyczne. Wchodzą jako ścieżka napisów albo szablon `.mogrt` z animacją. „Wstaw ponownie" zmienia styl bez ponownej transkrypcji.
+Transkrypcja na Twoim komputerze (Whisper, bez klucza i bez internetu po pobraniu modelu) albo w Groq. Podział na słowa i style: 1 słowo, Krótkie, Narasta, Klasyczne. Wchodzą jako ścieżka napisów albo szablon `.mogrt` z animacją. „Wstaw ponownie" zmienia styl bez ponownej transkrypcji.
 
 </td>
 <td width="33%" valign="top">
@@ -122,7 +122,6 @@ Plik z Findera albo screenshot ze schowka ląduje na timeline w miejscu playhead
 
 | | |
 |---|---|
-| **Lokalna transkrypcja** | Napisy bez internetu i bez klucza API: whisper.cpp (large-v3-turbo) na GPU. Na M2 Pro ok. 15 s na 3 minuty nagrania. |
 | **Exploder** | Klip tekstowy rozbity na osobne warstwy słów albo liter, piksel w piksel w tym samym miejscu. Gotowe do animowania. |
 | **Szkice** | Rozdziały, beaty pod muzykę, eksport shortów, biblioteka SFX. |
 

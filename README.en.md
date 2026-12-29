@@ -53,7 +53,7 @@ Premiere does not let scripts set bezier handles, so the panel bakes the curve i
 <td width="33%" valign="top">
 
 #### Captions from speech
-Transcription split into words, with styles: 1 word, Short, Build-up, Classic. Inserted as a caption track or as an animated `.mogrt` template. "Insert again" swaps the style without transcribing twice.
+Transcription on your own computer (Whisper, no key, offline once the model is downloaded) or through Groq. Split into words, with styles: 1 word, Short, Build-up, Classic. Inserted as a caption track or as an animated `.mogrt` template. "Insert again" swaps the style without transcribing twice.
 
 </td>
 <td width="33%" valign="top">
@@ -126,7 +126,6 @@ A file from Finder or a screenshot from the clipboard lands on the timeline at t
 
 | | |
 |---|---|
-| **Local transcription** | Captions offline, no API key: whisper.cpp (large-v3-turbo) on the GPU. About 15 s per 3 minutes of audio on an M2 Pro. |
 | **Exploder** | A text clip split into separate word or letter layers, pixel-perfect in the same place. Ready to animate. |
 | **Drafts** | Chapters, beats to music, shorts export, SFX library. |
 
