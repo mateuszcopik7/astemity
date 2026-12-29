@@ -13,6 +13,9 @@ Kod blokady przywrocony z historii (commit e3e7f74), kod nadal publiczny (MIT).
 Dostep ma byc nadawany automatycznie po potwierdzeniu konta (zmiana w Workerze
 pxel-konta, kod tylko na Macu). Nowe wydanie dopiero po wdrozeniu auto-dostepu,
 inaczej zablokuje wszystkich. Sekcja "Konto pxel.pl" nizej znow obowiazuje.
+2026-12-29: 0.5.1 wydane BEZ logowania (wybor uzytkownika) z galezi `wydanie/0.5.1`
+od taga v0.5.0. `main` ma logowanie - wydanie wprost z `main` dalej zablokuje wszystkich.
+Kolejne poprawki bez logowania: tak samo, galaz `wydanie/X.Y.Z` od ostatniego taga.
 
 Nazwa od 2026-09-19: Astemity (wczesniej PR Toolkit). Zmienione wszystko,
 co widac: menu Premiere, instalatory, zip, folder `AstemityImports`, repo
@@ -57,7 +60,7 @@ Ten plik trzyma zasady projektu i ustalenia dla rzeczy w budowie.
 | Podcast (kamera na mowiacej osobie) | zbudowany 2026-09-28; logika + prawdziwy ffmpeg + ptPodcastApply na atrapie; NIEPRZETESTOWANY w Premiere |
 | Klucz Groq (menu > Panel) | 2026-10-26: w budowie (`data-test-only`). Pole + Zapisz: `GROQ_API_KEY` w `.env` panelu (`Config.envWith`), maska `gsk_...1234`, sprawdzenie `curl GET /openai/v1/models` (200 ok, 401 zly). Na tym Macu panel to link do repo - zapis zmienia `.env` w repo. Sprawdzone w atrapie, w Premiere NIESPRAWDZONE. `curlPath` przeniesiony do `CEP.curlPath` |
 | Konto pxel.pl (logowanie, blokada) | 2026-10-29: dziala. Atrapa na lokalnym API (logowanie, zly login, brak dostepu, offline 2/8 dni, wygasniecie offline, wylogowanie) i Premiere na macOS (logowanie do api.pxel.pl, panel odblokowany, urzadzenie zapisane). Windows NIESPRAWDZONY. Sekcja "Konto pxel.pl" nizej |
-| Lokalna transkrypcja (Napisy, whisper.cpp) | 2026-11-02: zbudowana, w budowie (`data-test-only`). Logika + atrapa (przelacznik, wiersz modelu, Mac i Windows) sprawdzone, ta sama droga co panel na prawdziwym pliku (ffmpeg, whisper-cli, Subs.build) dziala. W Premiere NIESPRAWDZONA. Programy nie wydane - na tym Macu program i model wgrane recznie do `pr-toolkit/whisper`. Sekcja "Lokalna transkrypcja" nizej |
+| Lokalna transkrypcja (Napisy, whisper.cpp) | 2026-12-29: wydana w 0.5.1 na Macu i Windowsie. Pobierz + transkrypcja z opublikowanych plikow sprawdzone na Macu poza Premiere; programy na Windowsa sprawdzone na maszynie GitHuba bez karty graficznej. W Premiere, na prawdziwym Windowsie i na GPU przez Vulkan NIESPRAWDZONE. Sekcja "Lokalna transkrypcja" nizej |
 | Exploder (tekst na warstwy slow) | 2026-10-05: w budowie (`data-test-only`). Klatka PNG z alfa i podzial sprawdzone w Premiere. Rozbij (wycinanie PNG + wstawianie na os) zbudowany, w Premiere NIESPRAWDZONY. Sekcja "Exploder" nizej |
 
 ## Folder roboczy i ekrany w budowie (2026-11-01)
@@ -549,7 +552,7 @@ Szczegoly: docs/TECHNICZNE.md, "Napisy".
 
 ---
 
-# Lokalna transkrypcja — whisper.cpp w Napisach (2026-11-02, w budowie)
+# Lokalna transkrypcja — whisper.cpp w Napisach (2026-11-02, wydana 2026-12-29 w 0.5.1)
 
 Prosba uzytkownika 2026-10-26: lokalna transkrypcja obok Groq, model
 wybrany pod jakosc i szybkosc. Napisy bez klucza Groq i bez internetu
@@ -601,8 +604,8 @@ Survival #01, jvras 100 dni hardcore). Wzorzec: Groq whisper-large-v3.
 
 | Co | Skad | Rozmiar |
 |---|---|---|
-| whisper-cli macOS (arm64 + x86_64, statyczny, Metal wbudowany) | wlasny build z tagu v1.9.5 w GitHub Actions, plik `whisper-cli-macos` w astemity-releases | 16 MB (build lokalny) |
-| whisper-cli Windows x64 (Vulkan + CPU) | wlasny build z tagu v1.9.5 w GitHub Actions (`-DGGML_VULKAN=ON -DGGML_BACKEND_DL=ON`), `whisper-vulkan-win-x64.zip` w astemity-releases | do zmierzenia |
+| whisper-cli macOS (arm64 + x86_64, statyczny, Metal wbudowany) | wlasny build z tagu v1.9.5 w GitHub Actions, plik `whisper-cli-macos` w astemity-releases | 16,2 MB |
+| whisper-cli Windows x64 (Vulkan + CPU) | wlasny build z tagu v1.9.5 w GitHub Actions (`-DGGML_VULKAN=ON -DGGML_BACKEND_DL=ON`), `whisper-vulkan-win-x64.zip` w astemity-releases | 17,9 MB |
 | whisper-cli Windows x64 (tylko CPU, zapas) | `whisper-bin-x64.zip` z ggml-org/whisper.cpp `b5454` (ten sam dzien co v1.9.5), kopia w astemity-releases | 8,9 MB |
 | Model `ggml-large-v3-turbo-q8_0.bin` | Hugging Face `ggerganov/whisper.cpp`, SHA256 `317eb69c...e259a1` | 874 MB |
 
@@ -622,7 +625,8 @@ Folder: `whisper/` w `CEP.configDir()` (`pr-toolkit`).
 | Build programow w GitHub Actions w astemity-releases | Windows nie da sie zbudowac na tym Macu. Repo publiczne = Actions za darmo, kod whisper.cpp jest otwarty. Workflow uruchamiany recznie, tylko na slowo uzytkownika. |
 | Domyslnie Lokalnie, Groq zostaje jako przelacznik | Wybor uzytkownika. |
 | Pobranie z panelu, nie w instalatorze | Wybor uzytkownika. Zip panelu zostaje maly (~50 MB). |
-| Najpierw w budowie (`data-test-only`, widac tylko z repo) | Jak inne nowe funkcje. W wydaniu wiersz Silnik ukryty - Napisy zawsze przez Groq. |
+| Od 2026-12-29 widoczna w wydaniu, na Macu i Windowsie | Prosba uzytkownika: "musi byc whisper wszedzie". Wczesniej w budowie (`data-test-only`), w wydaniu Napisy szly zawsze przez Groq. |
+| Programy uruchamiane z folderu `whisper` (`cwd`), w argumentach same nazwy plikow | `whisper-cli` 1.9.5 na Windowsie dostaje argumenty w kodowaniu systemu, a sciezke modelu czyta jako UTF-8 - przy `C:/Users/Łukasz` nie otworzylby modelu. WAV jest na czas pracy przenoszony do tego folderu. |
 | Windows bez GPU: watki = rdzenie - 2 | Premiere zostaje responsywny. Przy GPU 4 watki. Zgoda uzytkownika 2026-11-02 ("rob" na plan). |
 | Rozmiary i SHA256 programow wpisane po buildzie | Pusty `sha256` w `js/whisper.js` = plik niewydany, Pobierz mowi o tym zamiast pobierac. |
 | Licencje: whisper.cpp MIT, model Whisper MIT | Sprzedaz na Naffy dozwolona. Wpis w README. |
@@ -645,8 +649,21 @@ Folder: `whisper/` w `CEP.configDir()` (`pr-toolkit`).
    Poza panelem sprawdzone: build statyczny, sciezki z polskimi znakami i
    spacjami, postep `whisper_print_progress_callback: progress =  15%`.
 4. Film 10-20 min: czas, RAM, wymyslone zdania na muzyce.
-5. Workflow `build-whisper.yml` nigdy nie uruchomiony: Vulkan SDK na
-   windows-latest, nazwy dll w zipie.
+5. Vulkan na prawdziwej karcie (NVIDIA, AMD, Intel) - maszyna GitHuba jej nie ma.
+
+Sprawdzone 2026-12-29 w workflow `build-whisper.yml` (model turbo q8_0, folder
+`Zażółć Łukasz`, 11 s nagrania): oba programy na Windowsie, 28 s na 4 rdzeniach
+bez karty - program Vulkan sam schodzi na procesor. Program na Maca budowany na
+`macos-15-intel`: `macos-14` wycofany, maszyny ARM nie byly dostepne.
+
+## Brak Whispera u znajomego (2026-12-29)
+
+Znajomy pobral wydanie 0.5.0 na Windowsa - Napisy bez Whispera. Dwie przyczyny:
+wiersz Silnik ukryty w wydaniu i programy nigdy nie opublikowane (pusty SHA256).
+Naprawione w 0.5.1. Nowa wersja whisper.cpp: `tools/sync-releases-repo.sh`,
+workflow Whisper, rozmiary i SHA256 do `js/whisper.js`, wydanie panelu.
+`test/test-whisper.js` nie przechodzi, gdy brakuje sumy albo wiersz jest ukryty -
+`release.sh` wtedy nie wyda panelu.
 
 ## Kryterium sukcesu
 
@@ -663,7 +680,7 @@ Folder: `whisper/` w `CEP.configDir()` (`pr-toolkit`).
                             whisper-cli (najpierw GPU, potem zapasowy CPU)
     js/subs-ui.js           przelacznik Silnik, ffmpeg do WAV 16 kHz, Anuluj na "Zrob napisy"
     js/cep.js               cpuCount, sha256File, makeExecutable
-    index.html, css         wiersze Silnik (data-test-only) i Model
+    index.html, css         wiersze Silnik i Model
     test/test-whisper.js    logika na test/whisper-sample.json (prawdziwy wynik -ojf)
     installer/.github/workflows/build-whisper.yml
                             build w astemity-releases (wysyla tools/sync-releases-repo.sh):
